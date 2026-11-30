@@ -1,1 +1,111 @@
-
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELBERG | Klientportal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+main{max-width:600px;margin:auto;padding:24px}
+header{text-align:center;padding:35px 0}
+h1{font-size:30px;letter-spacing:5px;margin:0}
+.subtitle{font-size:11px;letter-spacing:3px;color:#bbb}
+.card{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:20px;margin-bottom:16px}
+h2{font-size:20px}
+label{display:block;color:#bbb;margin-top:12px}
+input,button{width:100%;padding:15px;margin-top:8px;border-radius:8px;font-size:16px}
+input{background:#111;color:white;border:1px solid #444}
+button{background:#eee;color:#111;border:0;font-weight:bold}
+button:disabled{opacity:.5}
+.hidden{display:none}
+.muted{color:#aaa;font-size:14px}
+.entry{padding:12px 0;border-bottom:1px solid #333;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>ELBERG</h1>
+<p class="subtitle">HUMAN PERFORMANCE</p>
+<p class="muted">PERSONLIG KLIENTPORTAL</p>
+</header>
+<form id="loginBox" class="card">
+<h2>Klientlogin</h2>
+<label>E-mail</label>
+<input id="email" type="email" autocomplete="username" required>
+<label>Adgangskode</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button id="login">Log ind</button>
+<p id="status" class="muted" role="status"></p>
+</form>
+<div id="portal" class="hidden">
+<div class="card">
+<h2 id="welcome">Velkommen</h2>
+<p class="muted">Dit personlige coachingforløb</p>
+</div>
+<div class="card"><h2>Min profil</h2><div id="profile"></div></div>
+<div class="card"><h2>Min kostplan</h2><div id="nutrition"></div></div>
+<div class="card"><h2>Mit træningsprogram</h2><div id="training"></div></div>
+<div class="card"><h2>Mine fremskridt</h2><p class="muted">Registrering kommer i næste version.</p></div>
+<button id="logout">Log ud</button>
+</div>
+<footer>NEVER TOO OLD</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const api=window.supabase?.createClient(
+'https://exkjvpwrusvacicnrsqj.supabase.co',
+'sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',
+{auth:{persistSession:false}}
+);
+function show(id,lines){
+const el=$(id);
+el.replaceChildren();
+for(const line of lines){
+const p=document.createElement('div');
+p.className='entry';
+p.textContent=line;
+el.appendChild(p);
+}
+}
+$('loginBox').onsubmit=async e=>{
+e.preventDefault();
+$('login').disabled=true;
+$('status').textContent='Logger ind...';
+try{
+if(!api)throw Error('Ingen forbindelse.');
+const {data,error}=await api.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('password').value
+});
+if(error)throw error;
+const r=await api.from('client_portal')
+.select('profile,nutrition_plan,training_plan')
+.eq('client_id',data.user.id).maybeSingle();
+if(r.error)throw r.error;
+if(!r.data)throw Error('Ingen klientadgang.');
+const p=r.data.profile||{};
+const n=r.data.nutrition_plan||{};
+const t=r.data.training_plan||{};
+$('welcome').textContent='Velkommen, '+(p.name||'klient');
+show('profile',['Navn: '+(p.name||'Ikke angivet'),'Mål: '+(p.goal||'Ikke angivet')]);
+show('nutrition',Array.isArray(n.meals)&&n.meals.length?n.meals.map(m=>m.name+' · '+m.kcal+' kcal'):['Din kostplan er endnu ikke klar.']);
+show('training',Array.isArray(t.exercises)&&t.exercises.length?t.exercises.map(x=>x.name+' · '+x.sets+' × '+x.reps):['Dit træningsprogram er endnu ikke klar.']);
+$('password').value='';
+$('loginBox').classList.add('hidden');
+$('portal').classList.remove('hidden');
+}catch(err){
+if(api)await api.auth.signOut();
+$('status').textContent=err.message;
+}finally{$('login').disabled=false;}
+};
+$('logout').onclick=async()=>{
+await api.auth.signOut();
+location.reload();
+};
+</script>
+</body>
+</html>
