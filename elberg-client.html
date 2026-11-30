@@ -14,8 +14,8 @@ h1{font-size:30px;letter-spacing:5px;margin:0}
 .card{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:20px;margin-bottom:16px}
 h2{font-size:20px}
 label{display:block;color:#bbb;margin-top:12px}
-input,button{width:100%;padding:15px;margin-top:8px;border-radius:8px;font-size:16px}
-input{background:#111;color:white;border:1px solid #444}
+input,button,textarea{width:100%;padding:15px;margin-top:8px;border-radius:8px;font-size:16px}
+input,textarea{background:#111;color:white;border:1px solid #444}
 button{background:#eee;color:#111;border:0;font-weight:bold}
 button:disabled{opacity:.5}
 .hidden{display:none}
@@ -31,6 +31,7 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <p class="subtitle">HUMAN PERFORMANCE</p>
 <p class="muted">PERSONLIG KLIENTPORTAL</p>
 </header>
+
 <form id="loginBox" class="card">
 <h2>Klientlogin</h2>
 <label>E-mail</label>
@@ -40,27 +41,71 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <button id="login">Log ind</button>
 <p id="status" class="muted" role="status"></p>
 </form>
+
 <div id="portal" class="hidden">
 <div class="card">
 <h2 id="welcome">Velkommen</h2>
 <p class="muted">Dit personlige coachingforløb</p>
 </div>
-<div class="card"><h2>Min profil</h2><div id="profile"></div></div>
-<div class="card"><h2>Min kostplan</h2><div id="nutrition"></div></div>
-<div class="card"><h2>Mit træningsprogram</h2><div id="training"></div></div>
-<div class="card"><h2>Mine fremskridt</h2><p class="muted">Registrering kommer i næste version.</p></div>
+
+<div class="card">
+<h2>Min profil</h2>
+<div id="profile"></div>
+</div>
+
+<div class="card">
+<h2>Min kostplan</h2>
+<div id="nutrition"></div>
+</div>
+
+<div class="card">
+<h2>Mit træningsprogram</h2>
+<div id="training"></div>
+</div>
+
+<form id="checkin" class="card">
+<h2>Min registrering</h2>
+
+<label>Vægt i kg</label>
+<input id="weight" type="number" min="1" max="500" step="0.1" required>
+
+<label>Energiniveau (1-10)</label>
+<input id="energy" type="number" min="1" max="10" step="1" required>
+
+<label>Søvn i timer</label>
+<input id="sleep" type="number" min="0" max="24" step="0.1" required>
+
+<label>Kommentar til coach</label>
+<textarea id="note" rows="4" maxlength="2000"></textarea>
+
+<button id="save">Gem registrering</button>
+<p id="checkstatus" class="muted" role="status"></p>
+</form>
+
+<div class="card">
+<h2>Mine fremskridt</h2>
+<div id="history"></div>
+<button id="refresh" type="button">Opdatér historik</button>
+</div>
+
 <button id="logout">Log ud</button>
 </div>
+
 <footer>NEVER TOO OLD</footer>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
+
 const api=window.supabase?.createClient(
 'https://exkjvpwrusvacicnrsqj.supabase.co',
 'sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',
 {auth:{persistSession:false}}
 );
+
+let userId=null;
+
 function show(id,lines){
 const el=$(id);
 el.replaceChildren();
@@ -71,39 +116,127 @@ p.textContent=line;
 el.appendChild(p);
 }
 }
+
+function getList(value,key){
+if(Array.isArray(value))return value;
+if(Array.isArray(value?.[key]))return value[key];
+return [];
+}
+
+async function history(){
+try{
+const {data,error}=await api
+.from('client_checkins')
+.select('weight,energy,sleep_hours,note')
+.eq('client_id',userId);
+
+if(error)throw error;
+
+show('history',data.length?data.map(x=>
+'Vægt: '+(x.weight??'-')+' kg\n'+
+'Energi: '+(x.energy??'-')+'/10\n'+
+'Søvn: '+(x.sleep_hours??'-')+' timer\n'+
+'Kommentar: '+(x.note||'Ingen')
+):['Ingen registreringer endnu.']);
+}catch(err){
+show('history',['Historikken kunne ikke hentes.']);
+}
+}
+
 $('loginBox').onsubmit=async e=>{
 e.preventDefault();
 $('login').disabled=true;
 $('status').textContent='Logger ind...';
+
 try{
 if(!api)throw Error('Ingen forbindelse.');
+
 const {data,error}=await api.auth.signInWithPassword({
 email:$('email').value.trim(),
 password:$('password').value
 });
+
 if(error)throw error;
+
+userId=data.user.id;
+
 const r=await api.from('client_portal')
 .select('profile,nutrition_plan,training_plan')
-.eq('client_id',data.user.id).maybeSingle();
+.eq('client_id',userId).maybeSingle();
+
 if(r.error)throw r.error;
 if(!r.data)throw Error('Ingen klientadgang.');
+
 const p=r.data.profile||{};
-const n=r.data.nutrition_plan||{};
-const t=r.data.training_plan||{};
+const n=getList(r.data.nutrition_plan,'meals');
+const t=getList(r.data.training_plan,'exercises');
+
 $('welcome').textContent='Velkommen, '+(p.name||'klient');
-show('profile',['Navn: '+(p.name||'Ikke angivet'),'Mål: '+(p.goal||'Ikke angivet')]);
-show('nutrition',Array.isArray(n.meals)&&n.meals.length?n.meals.map(m=>m.name+' · '+m.kcal+' kcal'):['Din kostplan er endnu ikke klar.']);
-show('training',Array.isArray(t.exercises)&&t.exercises.length?t.exercises.map(x=>x.name+' · '+x.sets+' × '+x.reps):['Dit træningsprogram er endnu ikke klar.']);
+
+show('profile',[
+'Navn: '+(p.name||'Ikke angivet'),
+'Mål: '+(p.goal||'Ikke angivet')
+]);
+
+show('nutrition',n.length?n.map(m=>
+m.name+' · '+(m.kcal??'-')+' kcal'+
+(m.protein!=null?'\nProtein: '+m.protein+' g':'')
+):['Din kostplan er endnu ikke klar.']);
+
+show('training',t.length?t.map(x=>
+x.name+' · '+x.sets+' × '+x.reps+
+(x.note?'\n'+x.note:'')
+):['Dit træningsprogram er endnu ikke klar.']);
+
 $('password').value='';
 $('loginBox').classList.add('hidden');
 $('portal').classList.remove('hidden');
+
+await history();
+
 }catch(err){
+userId=null;
 if(api)await api.auth.signOut();
 $('status').textContent=err.message;
-}finally{$('login').disabled=false;}
+}finally{
+$('login').disabled=false;
+}
 };
+
+$('checkin').onsubmit=async e=>{
+e.preventDefault();
+if(!userId)return;
+
+$('save').disabled=true;
+$('checkstatus').textContent='Gemmer...';
+
+try{
+const {error}=await api.from('client_checkins').insert({
+client_id:userId,
+weight:Number($('weight').value),
+energy:Number($('energy').value),
+sleep_hours:Number($('sleep').value),
+note:$('note').value.trim()
+});
+
+if(error)throw error;
+
+$('checkin').reset();
+$('checkstatus').textContent='Registrering gemt!';
+await history();
+
+}catch(err){
+$('checkstatus').textContent='Kunne ikke gemme: '+err.message;
+}finally{
+$('save').disabled=false;
+}
+};
+
+$('refresh').onclick=history;
+
 $('logout').onclick=async()=>{
 await api.auth.signOut();
+userId=null;
 location.reload();
 };
 </script>
