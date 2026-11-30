@@ -82,6 +82,106 @@ originalOpenProfile(id);
 if(account&&db.clients.some(x=>x.id===id)){
 void loadCheckins(id);
 }
+};
+      const graphBox=document.createElement('div');
+graphBox.className='profile-stat';
+checkinBox.before(graphBox);
+
+const previousLoadCheckins=loadCheckins;
+
+loadCheckins=async function(id){
+graphBox.textContent='Henter vægtudvikling...';
+
+const task=previousLoadCheckins(id);
+const request=checkinRequest;
+
+try{
+const links=await api.from('client_portal')
+.select('client_id')
+.eq('coach_id',account)
+.eq('workspace_client_id',id);
+
+if(links.error)throw links.error;
+if(request!==checkinRequest)return;
+
+if(!links.data.length){
+graphBox.textContent='Ingen tilknyttet klient.';
+return;
+}
+
+const result=await api.from('client_checkins')
+.select('weight,created_at')
+.in('client_id',links.data.map(x=>x.client_id))
+.not('weight','is',null)
+.order('created_at',{ascending:false})
+.limit(1000);
+
+if(result.error)throw result.error;
+if(request!==checkinRequest)return;
+
+const rows=result.data.filter(x=>
+Number(x.weight)>0 &&
+Number.isFinite(Date.parse(x.created_at))
+).reverse();
+
+if(!rows.length){
+graphBox.textContent='Ingen vægtdata endnu.';
+return;
+}
+
+const weights=rows.map(x=>Number(x.weight));
+const times=rows.map(x=>Date.parse(x.created_at));
+const first=weights[0];
+const last=weights[weights.length-1];
+const change=last-first;
+const min=Math.min(...weights)-0.5;
+const max=Math.max(...weights)+0.5;
+
+const format=n=>n.toLocaleString('da-DK',{
+minimumFractionDigits:1,
+maximumFractionDigits:1
+});
+
+const points=weights.map((w,i)=>[
+times[times.length-1]===times[0]?180:
+45+290*(times[i]-times[0])/
+(times[times.length-1]-times[0]),
+20+130*(max-w)/(max-min)
+]);
+
+const line=points.map(p=>p.join(',')).join(' ');
+
+let grid='';
+for(let i=0;i<5;i++){
+const y=20+i*32.5;
+const value=max-i*(max-min)/4;
+grid+=`<line x1="45" y1="${y}" x2="335" y2="${y}" stroke="#444"/>
+<text x="39" y="${y+4}" fill="#aaa" font-size="10" text-anchor="end">${format(value)}</text>`;
+}
+
+graphBox.innerHTML=`
+<b>Vægtudvikling</b>
+<svg viewBox="0 0 350 175" width="100%" role="img" aria-label="Graf over vægtudvikling">
+${grid}
+<polyline points="${line}" fill="none" stroke="#e6b65e" stroke-width="3"/>
+${points.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#e6b65e"/>`).join('')}
+</svg>
+<div class="grid">
+<div><small>Startvægt i perioden</small><p><b>${format(first)} kg</b></p></div>
+<div><small>Seneste vægt</small><p><b>${format(last)} kg</b></p></div>
+</div>
+<p>Vægtændring: <b>${change>0?'+':''}${format(change)} kg</b></p>
+<p class="muted">${rows.length} registreringer</p>
+<p class="muted">${new Date(times[0]).toLocaleDateString('da-DK')} – ${new Date(times[times.length-1]).toLocaleDateString('da-DK')}</p>
+`;
+
+}catch(err){
+if(request===checkinRequest){
+graphBox.textContent='Vægtgraf kunne ikke hentes.';
+}
+}finally{
+await task;
+}
 };render()})();
 
 </script></body></html>
