@@ -65,18 +65,19 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 
 <form id="checkin" class="card">
 <h2>Min registrering</h2>
+<p class="muted">Udfyld kun de oplysninger, du ønsker at registrere.</p>
 
-<label>Vægt i kg</label>
-<input id="weight" type="number" min="1" max="500" step="0.1" required>
+<label>Vægt i kg (valgfrit)</label>
+<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="F.eks. 80">
 
-<label>Energiniveau (1-10)</label>
-<input id="energy" type="number" min="1" max="10" step="1" required>
+<label>Energiniveau 1-10 (valgfrit)</label>
+<input id="energy" type="number" min="1" max="10" step="1" placeholder="F.eks. 8">
 
-<label>Søvn i timer</label>
-<input id="sleep" type="number" min="0" max="24" step="0.1" required>
+<label>Søvn i timer (valgfrit)</label>
+<input id="sleep" type="number" min="0" max="24" step="0.1" placeholder="F.eks. 7,5">
 
-<label>Kommentar til coach</label>
-<textarea id="note" rows="4" maxlength="2000"></textarea>
+<label>Kommentar til coach (valgfrit)</label>
+<textarea id="note" rows="4" maxlength="2000" placeholder="Skriv eventuelt en kommentar"></textarea>
 
 <button id="save">Gem registrering</button>
 <p id="checkstatus" class="muted" role="status"></p>
@@ -123,6 +124,11 @@ if(Array.isArray(value?.[key]))return value[key];
 return [];
 }
 
+function optionalNumber(id){
+const value=$(id).value.trim();
+return value===''?null:Number(value);
+}
+
 async function history(){
 try{
 const {data,error}=await api
@@ -132,12 +138,15 @@ const {data,error}=await api
 
 if(error)throw error;
 
-show('history',data.length?data.map(x=>
-'Vægt: '+(x.weight??'-')+' kg\n'+
-'Energi: '+(x.energy??'-')+'/10\n'+
-'Søvn: '+(x.sleep_hours??'-')+' timer\n'+
-'Kommentar: '+(x.note||'Ingen')
-):['Ingen registreringer endnu.']);
+show('history',data.length?data.map(x=>{
+const lines=[];
+if(x.weight!=null)lines.push('Vægt: '+x.weight+' kg');
+if(x.energy!=null)lines.push('Energi: '+x.energy+'/10');
+if(x.sleep_hours!=null)lines.push('Søvn: '+x.sleep_hours+' timer');
+if(x.note)lines.push('Kommentar: '+x.note);
+return lines.join('\n')||'Ingen oplysninger';
+}):['Ingen registreringer endnu.']);
+
 }catch(err){
 show('history',['Historikken kunne ikke hentes.']);
 }
@@ -207,16 +216,26 @@ $('checkin').onsubmit=async e=>{
 e.preventDefault();
 if(!userId)return;
 
+const weight=optionalNumber('weight');
+const energy=optionalNumber('energy');
+const sleep=optionalNumber('sleep');
+const note=$('note').value.trim();
+
+if(weight===null&&energy===null&&sleep===null&&!note){
+$('checkstatus').textContent='Udfyld mindst ét felt.';
+return;
+}
+
 $('save').disabled=true;
 $('checkstatus').textContent='Gemmer...';
 
 try{
 const {error}=await api.from('client_checkins').insert({
 client_id:userId,
-weight:Number($('weight').value),
-energy:Number($('energy').value),
-sleep_hours:Number($('sleep').value),
-note:$('note').value.trim()
+weight:weight,
+energy:energy,
+sleep_hours:sleep,
+note:note
 });
 
 if(error)throw error;
