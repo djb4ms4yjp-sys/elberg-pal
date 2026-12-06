@@ -132,6 +132,8 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 
 <div class="card">
 <h2>Mit træningsprogram</h2>
+<label for="trainingDate">Træningsdato</label>
+<input id="trainingDate" type="date" required>
 <div id="training"></div>
 <details id="exerciseLibrary">
 <summary>Tilføj øvelse fra kataloget</summary>
@@ -145,12 +147,10 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 </details>
 <h3>Mine tilføjede øvelser</h3>
 <div id="extraExercises"></div>
-<form id="trainingSetForm">
-<h3>Registrér sæt</h3>
-<label for="trainingDate">Dato</label>
-<input id="trainingDate" type="date" required>
-<label for="trainedExercise">Øvelse</label>
-<select id="trainedExercise" required></select>
+<div id="trainingFormHome" class="hidden"></div>
+<form id="trainingSetForm" class="hidden">
+<h4 id="trainingFormTitle">Registrér sæt</h4>
+<input type="hidden" id="trainedExercise">
 <p id="trainedExerciseDescription" class="muted"></p>
 <div class="meal-fields">
 <div><label for="trainingWeight">Belastning kg (valgfri)</label><input id="trainingWeight" type="number" inputmode="decimal" min="0" max="1500" step="0.01" placeholder="Tom ved kropsvægt"></div>
@@ -160,11 +160,17 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <input id="trainingAmount" type="number" inputmode="numeric" min="1" max="1000" step="1" required>
 <button id="saveTrainingSet" type="submit">Gem sæt</button>
 <p id="trainingSaveStatus" class="muted" role="status"></p>
+<h4>Seneste 3 gange med denne øvelse</h4>
+<div id="exerciseProgress"></div>
+<p id="exerciseProgressStatus" class="muted" role="status"></p>
 </form>
 <h3>Registrerede sæt på datoen</h3>
 <div id="trainingSetHistory"></div>
 <p id="trainingHistoryStatus" class="muted" role="status"></p>
-<button id="refreshTrainingSets" type="button">Opdatér sæt</button>
+<button id="refreshTrainingSets" type="button">Opdatér træningslog</button>
+<h3>Seneste 3 træningsgange</h3>
+<div id="trainingProgress"></div>
+<p id="trainingProgressStatus" class="muted" role="status"></p>
 
 </div>
 
@@ -672,6 +678,9 @@ const exerciseAliases=new Map(Object.entries({
   planke:'plank', bænkpres:'bench-press', 'leg press':'leg-press'
 }).map(([name,id])=>[exerciseKey(name),id]));
 const loggableExercises=new Map();
+const trainingCards=new Map();
+const recentRequests=new Map();
+const trainingDateFormat=new Intl.DateTimeFormat('da-DK',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
 function exerciseDescription(item){
   if(item.description)return item.description;
@@ -681,50 +690,78 @@ function exerciseDescription(item){
 }
 
 function renderTrainingExercises(){
-  const select=$('trainedExercise');
-  const current=select.value;
-  select.replaceChildren(new Option('Vælg øvelse',''));
+  const form=$('trainingSetForm');
+  const current=$('trainedExercise').value;
+  $('trainingFormHome').appendChild(form);
+  form.classList.add('hidden');
   loggableExercises.clear();
-  for(const [label,source,items] of [
-    ['Fra coach','coach',coachExercises],['Mine tilføjede øvelser','client',clientExercises]
+  trainingCards.clear();
+  for(const [container,source,items,emptyMessage] of [
+    [$('training'),'coach',coachExercises,'Dit træningsprogram er endnu ikke klar.'],
+    [$('extraExercises'),'client',clientExercises,'Ingen tilføjede øvelser endnu.']
   ]){
-    const group=document.createElement('optgroup');
-    group.label=label;
+    container.replaceChildren();
+    if(!items.length)show(container.id,[emptyMessage]);
     for(const item of items){
       const key=source+':'+item.id;
       loggableExercises.set(key,{...item,source});
-      group.appendChild(new Option(item.name,key));
+      const row=document.createElement('div');
+      row.className='entry meal-entry';
+      const name=document.createElement('strong');
+      name.textContent=item.name;
+      row.appendChild(name);
+      const note=source==='client'?item.description:
+        [item.sets!=null&&item.reps!=null?item.sets+' sæt × '+item.reps:'',item.note].filter(Boolean).join(' · ');
+      if(note){
+        const description=document.createElement('div');
+        description.textContent=note;
+        row.appendChild(description);
+      }
+      const log=document.createElement('button');
+      log.type='button';
+      log.textContent='Registrér sæt';
+      log.setAttribute('aria-label','Registrér sæt: '+item.name);
+      log.setAttribute('aria-controls','trainingSetForm');
+      log.setAttribute('aria-expanded','false');
+      log.onclick=()=>openTrainingExercise(key,true);
+      row.appendChild(log);
+      if(source==='client'){
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.textContent='Fjern egen øvelse';
+        remove.setAttribute('aria-label','Fjern egen øvelse: '+item.name);
+        remove.disabled=removingExercises.has(item.id);
+        remove.onclick=()=>removeOwnExercise(item,remove);
+        row.appendChild(remove);
+      }
+      trainingCards.set(key,{row,log});
+      container.appendChild(row);
     }
-    if(items.length)select.appendChild(group);
   }
-  select.value=loggableExercises.has(current)?current:'';
-  const extraList=$('extraExercises');
-  extraList.replaceChildren();
-  if(!clientExercises.length){
-    show('extraExercises',['Ingen tilføjede øvelser endnu.']);
+  if(loggableExercises.has(current)){
+    openTrainingExercise(current);
+  }else{
+    $('trainedExercise').value='';
+    resetTrainingEntry();
   }
-  for(const item of clientExercises){
-    const row=document.createElement('div');
-    row.className='entry meal-entry';
-    const name=document.createElement('strong');
-    name.textContent=item.name;
-    const description=document.createElement('div');
-    description.textContent=item.description;
-    const remove=document.createElement('button');
-    remove.type='button';
-    remove.textContent='Fjern egen øvelse';
-    remove.setAttribute('aria-label','Fjern egen øvelse: '+item.name);
-    remove.disabled=removingExercises.has(item.id);
-    remove.onclick=()=>removeOwnExercise(item,remove);
-    row.append(name,description,remove);
-    extraList.appendChild(row);
-  }
-  updateTrainingDescription();
 }
 
-function updateTrainingDescription(){
-  const item=loggableExercises.get($('trainedExercise').value);
-  $('trainedExerciseDescription').textContent=item?exerciseDescription(item):'';
+function openTrainingExercise(key,focus=false){
+  if(changingTraining)return;
+  const item=loggableExercises.get(key);
+  const card=trainingCards.get(key);
+  if(!item||!card)return;
+  const previous=$('trainedExercise').value;
+  trainingCards.get(previous)?.log.setAttribute('aria-expanded','false');
+  $('trainedExercise').value=key;
+  card.log.setAttribute('aria-expanded','true');
+  $('trainingFormTitle').textContent='Registrér sæt · '+item.name;
+  $('trainedExerciseDescription').textContent=exerciseDescription(item);
+  if(key!==previous)resetTrainingEntry();
+  card.row.appendChild($('trainingSetForm'));
+  $('trainingSetForm').classList.remove('hidden');
+  void loadRecentTraining('exerciseProgress',item);
+  if(focus)$('trainingWeight').focus();
 }
 
 function catalogSelection(){
@@ -782,7 +819,7 @@ async function setupTraining(plan){
   }catch{
     $('catalogStatus').textContent='Øvelseskataloget kunne ikke hentes.';
   }
-  await loadTrainingSets();
+  await refreshTraining();
 }
 
 $('exerciseSearch').oninput=renderExerciseCatalog;
@@ -793,13 +830,11 @@ $('catalogExercise').onchange=catalogSelection;
 function resetTrainingEntry(){
   $('trainingAmount').value='';
   $('trainingWeight').value='';
-  updateTrainingDescription();
+  $('trainingSaveStatus').textContent='';
 }
-
-$('trainedExercise').onchange=resetTrainingEntry;
 $('addTrainingExercise').onclick=async()=>{
   const exercise=trainingCatalog.get($('catalogExercise').value);
-  if(!userId||!exercise||addingExercise||clientExercises.some(item=>item.id===exercise.id))return;
+  if(!userId||!exercise||changingTraining||addingExercise||clientExercises.some(item=>item.id===exercise.id))return;
   addingExercise=true;
   catalogSelection();
   try{
@@ -807,8 +842,7 @@ $('addTrainingExercise').onclick=async()=>{
     if(error&&error.code!=='23505')throw error;
     clientExercises.push(exercise);
     renderTrainingExercises();
-    $('trainedExercise').value='client:'+exercise.id;
-    resetTrainingEntry();
+    openTrainingExercise('client:'+exercise.id);
     $('catalogStatus').textContent=exercise.name+' er tilføjet.';
   }catch{
     $('catalogStatus').textContent='Øvelsen kunne ikke tilføjes. Prøv igen.';
@@ -837,6 +871,76 @@ async function removeOwnExercise(item,button){
     removingExercises.delete(item.id);
     button.disabled=false;
   }
+}
+
+function formatTrainingSet(row){
+  const effort=row.reps==null?row.duration_seconds+' sek.':row.reps+' gentagelser';
+  return row.weight_kg==null?effort:trainingWeightFormat.format(row.weight_kg)+' kg × '+effort;
+}
+
+async function loadRecentTraining(containerId,item){
+  const client=userId;
+  if(!client)return;
+  const request=(recentRequests.get(containerId)||0)+1;
+  recentRequests.set(containerId,request);
+  const container=$(containerId);
+  const status=$(containerId+'Status');
+  container.replaceChildren();
+  status.textContent='Henter træningshistorik…';
+  const sessions=new Map();
+  try{
+    const pageSize=100;
+    for(let start=0;;start+=pageSize){
+      let query=api.from('client_training_sets')
+        .select('training_date,exercise_ref,exercise_name,source,weight_kg,reps,duration_seconds')
+        .eq('client_id',client);
+      if(item)query=query.eq('exercise_ref',item.id).eq('source',item.source);
+      const {data,error}=await query.order('training_date',{ascending:false})
+        .order('created_at',{ascending:true}).order('id',{ascending:true})
+        .range(start,start+pageSize-1);
+      if(recentRequests.get(containerId)!==request||userId!==client)return;
+      if(error)throw error;
+      let complete=false;
+      for(const row of data){
+        if(!sessions.has(row.training_date)){
+          if(sessions.size===3){complete=true;break;}
+          sessions.set(row.training_date,[]);
+        }
+        sessions.get(row.training_date).push(row);
+      }
+      if(complete||data.length<pageSize)break;
+    }
+    for(const [date,rows] of sessions){
+      const entry=document.createElement('div');
+      entry.className='entry';
+      const heading=document.createElement('strong');
+      heading.textContent=trainingDateFormat.format(new Date(date+'T00:00:00Z'));
+      entry.appendChild(heading);
+      const grouped=new Map();
+      for(const row of rows){
+        const key=row.source+':'+row.exercise_ref;
+        if(!grouped.has(key))grouped.set(key,{name:row.exercise_name,sets:[]});
+        grouped.get(key).sets.push(formatTrainingSet(row));
+      }
+      for(const {name,sets} of grouped.values()){
+        const line=document.createElement('div');
+        line.textContent=(item?'':name+' · ')+sets.map((set,index)=>'Sæt '+(index+1)+': '+set).join(' · ');
+        entry.appendChild(line);
+      }
+      container.appendChild(entry);
+    }
+    status.textContent=sessions.size?'':'Der er endnu ingen registrerede sæt.';
+  }catch{
+    if(recentRequests.get(containerId)===request)status.textContent='Historikken kunne ikke hentes. Prøv at opdatere.';
+  }
+}
+
+async function refreshTraining(){
+  const item=loggableExercises.get($('trainedExercise').value);
+  await Promise.all([
+    loadTrainingSets(),loadRecentTraining('trainingProgress'),
+    item?loadRecentTraining('exerciseProgress',item):undefined
+  ]);
 }
 
 async function loadTrainingSets(){
@@ -868,10 +972,7 @@ async function loadTrainingSets(){
       const entry=document.createElement('div');
       entry.className='entry meal-entry';
       const title=document.createElement('div');
-      const amount=row.reps??row.duration_seconds;
-      const effort=row.reps==null?amount+' sek.':amount+' gentagelser';
-      const weight=row.weight_kg==null?'':trainingWeightFormat.format(row.weight_kg)+' kg · ';
-      title.textContent=row.exercise_name+' · Sæt '+number+' · '+weight+effort;
+      title.textContent=row.exercise_name+' · Sæt '+number+' · '+formatTrainingSet(row);
       const remove=document.createElement('button');
       remove.type='button';
       remove.textContent='Slet registreret sæt';
@@ -887,7 +988,7 @@ async function loadTrainingSets(){
 
 function setTrainingBusy(busy){
   changingTraining=busy;
-  for(const id of ['trainingDate','trainedExercise','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
+  for(const id of ['trainingDate','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
 }
 
 async function deleteTrainingSet(id){
@@ -897,7 +998,7 @@ async function deleteTrainingSet(id){
     const {error}=await api.from('client_training_sets').delete().eq('client_id',userId).eq('id',id);
     if(error)throw error;
     $('trainingSaveStatus').textContent='Sættet er slettet fra loggen.';
-    await loadTrainingSets();
+    await refreshTraining();
   }catch{
     $('trainingSaveStatus').textContent='Sættet kunne ikke slettes.';
   }finally{
@@ -906,7 +1007,7 @@ async function deleteTrainingSet(id){
 }
 
 $('trainingDate').onchange=loadTrainingSets;
-$('refreshTrainingSets').onclick=loadTrainingSets;
+$('refreshTrainingSets').onclick=refreshTraining;
 $('trainingUnit').onchange=()=>{
   const timed=$('trainingUnit').value==='duration';
   $('trainingAmountLabel').textContent=timed?'Tid i sekunder':'Gentagelser';
@@ -915,10 +1016,15 @@ $('trainingUnit').onchange=()=>{
 };
 $('trainingSetForm').onsubmit=async event=>{
   event.preventDefault();
-  if(!userId||changingTraining||!$('trainingSetForm').checkValidity())return;
+  if(!userId||changingTraining||addingExercise||removingExercises.size||!$('trainingSetForm').checkValidity())return;
   const item=loggableExercises.get($('trainedExercise').value);
   if(!item)return;
   const date=$('trainingDate').value;
+  if(!date||!$('trainingDate').checkValidity()){
+    $('trainingSaveStatus').textContent='Vælg en træningsdato.';
+    $('trainingDate').focus();
+    return;
+  }
   const amount=$('trainingAmount').valueAsNumber;
   const timed=$('trainingUnit').value==='duration';
   const weight=$('trainingWeight').value===''?null:$('trainingWeight').valueAsNumber;
@@ -931,7 +1037,7 @@ $('trainingSetForm').onsubmit=async event=>{
     });
     if(error)throw error;
     $('trainingSaveStatus').textContent='Sæt gemt.';
-    await loadTrainingSets();
+    await refreshTraining();
   }catch{
     $('trainingSaveStatus').textContent='Sættet kunne ikke gemmes. Opdatér loggen, før du prøver igen.';
   }finally{
@@ -987,11 +1093,6 @@ show('nutrition',n.length?n.map(m=>
 m.name+' · '+(m.kcal??'-')+' kcal'+
 (m.protein!=null?'\nProtein: '+m.protein+' g':'')
 ):['Din kostplan er endnu ikke klar.']);
-
-show('training',t.length?t.map(x=>
-x.name+' · '+x.sets+' × '+x.reps+
-(x.note?'\n'+x.note:'')
-):['Dit træningsprogram er endnu ikke klar.']);
 
 $('password').value='';
 $('loginBox').classList.add('hidden');
