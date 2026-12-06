@@ -66,7 +66,7 @@ async function loadCoachMeals() {
     const pageSize = 100;
     for (let start = 0; ; start += pageSize) {
       const {data, error} = await api.from('client_meal_log')
-        .select('name,kcal,protein,fat,carbs,created_at')
+        .select('name,kcal,protein,fat,carbs,created_at,ingredients')
         .in('client_id', ids).eq('meal_date', date)
         .order('created_at', {ascending: true}).order('id', {ascending: true})
         .range(start, start + pageSize - 1);
@@ -86,8 +86,13 @@ async function loadCoachMeals() {
     }).join(' · ');
     const total = amounts(key => meals.reduce((sum, item) => sum + Math.round(Number(item[key]) * 10), 0) / 10);
     text('coachMealStatus', '');
+    const ingredients = items => Array.isArray(items) && items.length
+      ? '<ul>' + items.filter(item => item && typeof item.name === 'string').map(item =>
+        `<li>${esc(item.name)} · ${mealAmount.format(Number(item.amount))} ${esc(item.unit)}${item.unit === 'stk' ? ' (ca. ' + mealAmount.format(Number(item.grams)) + ' g)' : ''}</li>`
+      ).join('') + '</ul>'
+      : '';
     log.innerHTML = `<p><b>I alt for dagen</b><br>${total}</p>` + meals.map(item =>
-      `<div class="entry"><b>${esc(item.name)}</b><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p></div>`
+      `<div class="entry"><b>${esc(item.name)}</b><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p>${ingredients(item.ingredients)}</div>`
     ).join('');
   } catch {
     if (requestId === mealLogRequest) text('coachMealStatus', 'Måltidsloggen kunne ikke hentes. Prøv at opdatere.');

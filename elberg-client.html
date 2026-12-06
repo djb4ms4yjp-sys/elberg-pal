@@ -14,14 +14,14 @@ h1{font-size:30px;letter-spacing:5px;margin:0}
 .card{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:20px;margin-bottom:16px}
 h2{font-size:20px}
 label{display:block;color:#bbb;margin-top:12px}
-input,button,textarea{width:100%;padding:15px;margin-top:8px;border-radius:8px;font-size:16px}
-input,textarea{background:#111;color:white;border:1px solid #444}
+input,button,textarea,select{width:100%;padding:15px;margin-top:8px;border-radius:8px;font-size:16px}
+input,textarea,select{background:#111;color:white;border:1px solid #444}
 button{background:#eee;color:#111;border:0;font-weight:bold}
 button:disabled{opacity:.5}
 .hidden{display:none}
 .muted{color:#aaa;font-size:14px}
 .entry{padding:12px 0;border-bottom:1px solid #333;white-space:pre-wrap;overflow-wrap:anywhere}
-.meal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.meal-fields:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .meal-table{width:100%;border-collapse:collapse;font-size:.875rem}
 .meal-table th,.meal-table td{padding:.65rem .25rem;border-bottom:1px solid #444;text-align:right}
 .meal-table th:first-child{text-align:left}
@@ -73,10 +73,40 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <tbody id="mealTotals"></tbody>
 </table>
 <p id="mealTargetsStatus" class="muted" role="status"></p>
-<form id="mealForm">
+<form id="mealForm" novalidate>
 <label for="mealName">Måltid</label>
 <input id="mealName" required maxlength="120" placeholder="F.eks. frokost">
+<label for="mealMode">Registrér med</label>
+<select id="mealMode">
+<option value="ingredients">Ingredienser og mængder</option>
+<option value="manual">Måltidets samlede kcal og makroer</option>
+</select>
+<div id="ingredientEditor">
+<label for="ingredientFood">Fødevare</label>
+<select id="ingredientFood">
+<option value="">Vælg fødevare</option>
+<option value="skyr">Skyr naturel 0,2 %</option>
+<option value="almond">Mandler, rå</option>
+<option value="banana">Banan uden skræl</option>
+<option value="custom">Egen fødevare fra varedeklaration</option>
+</select>
+<div id="customNutrition" class="hidden">
+<label for="ingredientName">Navn på fødevare</label>
+<input id="ingredientName" maxlength="120">
+<p class="muted">Indtast værdierne pr. 100 g fra pakken.</p>
+<div id="customNutrients" class="meal-fields"></div>
+</div>
 <div class="meal-fields">
+<div><label for="ingredientAmount">Mængde</label><input id="ingredientAmount" type="number" inputmode="decimal" min="0.1" max="10000" step="0.1"></div>
+<div><label for="ingredientUnit">Enhed</label><select id="ingredientUnit"><option value="g">Gram</option><option value="stk" disabled>Styk</option></select></div>
+</div>
+<p id="ingredientWeight" class="muted"></p>
+<button type="button" id="addIngredient">Tilføj ingrediens</button>
+<p id="ingredientStatus" class="muted" role="status"></p>
+<div id="mealIngredients"></div>
+<p id="ingredientTotal" role="status"></p>
+</div>
+<div id="manualNutrients" class="meal-fields hidden">
 <div><label for="mealKcal">Kalorier (kcal)</label><input id="mealKcal" type="number" inputmode="decimal" min="0" max="10000" step="0.1" required></div>
 <div><label for="mealProtein">Protein (g)</label><input id="mealProtein" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
 <div><label for="mealFat">Fedt (g)</label><input id="mealFat" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
@@ -149,6 +179,125 @@ const nutrients=[
 ];
 const formatAmount=new Intl.NumberFormat('da-DK',{maximumFractionDigits:1});
 
+// Per 100 g. Skyr: Arla Pro. Almonds and banana: DTU Frida values via Nutrola.
+// Piece weight: California Grown's serving of about 23 almonds per 28 g.
+const foodCatalog={
+  skyr:{kcal:61,protein:10,fat:0.2,carbs:4},
+  almond:{kcal:606,protein:21.2,fat:52.1,carbs:7.8,pieceGrams:28/23},
+  banana:{kcal:94,protein:1.1,fat:0.2,carbs:21}
+};
+const nutrientLimit=key=>key==='kcal'?10000:1000;
+const mealIngredients=[];
+const roundAmount=value=>Math.round(value*10)/10;
+const nutritionText=get=>nutrients.map(([key,label,unit])=>
+  (key==='kcal'?'':label+' ')+formatAmount.format(get(key))+' '+unit
+).join(' · ');
+const ingredientTotals=()=>Object.fromEntries(nutrients.map(([key])=>[
+  key,roundAmount(mealIngredients.reduce((sum,item)=>sum+item[key],0))
+]));
+const ingredientLabel=item=>item.name+' · '+formatAmount.format(item.amount)+' '+item.unit+
+  (item.unit==='stk'?' (ca. '+formatAmount.format(item.grams)+' g)':'');
+
+for(const [key,label,unit] of nutrients){
+  const field=document.createElement('div');
+  const title=document.createElement('label');
+  const input=document.createElement('input');
+  input.id='custom-'+key;
+  title.htmlFor=input.id;
+  title.textContent=label+' ('+unit+')';
+  input.type='number';
+  input.inputMode='decimal';
+  input.min='0';
+  input.max=key==='kcal'?'900':'100';
+  input.step='any';
+  field.append(title,input);
+  $('customNutrients').appendChild(field);
+}
+
+function showIngredientFields(){
+  const food=$('ingredientFood').value;
+  $('customNutrition').classList.toggle('hidden',food!=='custom');
+  const byPiece=Boolean(foodCatalog[food]?.pieceGrams);
+  $('ingredientUnit').options[1].disabled=!byPiece;
+  if(!byPiece)$('ingredientUnit').value='g';
+  $('ingredientWeight').textContent=$('ingredientUnit').value==='stk'
+    ?'Stykvægt er anslået. Du kan vælge gram, hvis du har vejet mandlerne.':'';
+}
+
+function renderIngredients(){
+  const list=$('mealIngredients');
+  list.replaceChildren();
+  for(const [index,item] of mealIngredients.entries()){
+    const entry=document.createElement('div');
+    entry.className='entry meal-entry';
+    const name=document.createElement('div');
+    name.textContent=ingredientLabel(item);
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.textContent='Fjern';
+    remove.setAttribute('aria-label','Fjern '+item.name);
+    remove.onclick=()=>{
+      if(changingMeal)return;
+      mealIngredients.splice(index,1);
+      renderIngredients();
+    };
+    entry.append(name,remove);
+    list.appendChild(entry);
+  }
+  const totals=ingredientTotals();
+  $('ingredientTotal').textContent=mealIngredients.length?'I alt: '+nutritionText(key=>totals[key]):'';
+}
+
+function clearIngredientFields(){
+  for(const id of ['ingredientFood','ingredientAmount','ingredientName',...nutrients.map(([key])=>'custom-'+key)])$(id).value='';
+  $('ingredientUnit').value='g';
+  showIngredientFields();
+}
+
+function setMealMode(){
+  const manual=$('mealMode').value==='manual';
+  $('manualNutrients').classList.toggle('hidden',!manual);
+  $('ingredientEditor').classList.toggle('hidden',manual);
+  for(const input of $('ingredientEditor').querySelectorAll('input, select, button'))input.disabled=manual;
+  if(!manual)showIngredientFields();
+  for(const [,,,id] of nutrients){
+    $(id).disabled=!manual;
+    $(id).required=manual;
+  }
+}
+
+$('mealMode').onchange=setMealMode;
+$('ingredientFood').onchange=showIngredientFields;
+$('ingredientUnit').onchange=showIngredientFields;
+$('addIngredient').onclick=()=>{
+  const food=$('ingredientFood').value;
+  const amount=$('ingredientAmount').valueAsNumber;
+  const unit=$('ingredientUnit').value;
+  const custom=food==='custom';
+  const values=custom?Object.fromEntries(nutrients.map(([key])=>[key,$('custom-'+key).valueAsNumber])):foodCatalog[food];
+  const name=custom?$('ingredientName').value.trim():$('ingredientFood').selectedOptions[0].textContent;
+  const status=$('ingredientStatus');
+  if(changingMeal)return;
+  if(mealIngredients.length>=50){
+    status.textContent='Du kan tilføje op til 50 ingredienser pr. måltid.';
+    return;
+  }
+  if(!values||!name||!Number.isFinite(amount)||!$('ingredientAmount').checkValidity()||
+    (unit==='stk'&&!values.pieceGrams)||
+    (custom&&nutrients.some(([key])=>!Number.isFinite(values[key])||!$('custom-'+key).checkValidity()))){
+    status.textContent='Vælg en fødevare, indtast en gyldig mængde og udfyld eventuelle værdier pr. 100 g.';
+    return;
+  }
+  const grams=unit==='stk'?amount*values.pieceGrams:amount;
+  const amounts=Object.fromEntries(nutrients.map(([key])=>[key,values[key]*grams/100]));
+  mealIngredients.push({name,amount,unit,grams:roundAmount(grams),...amounts});
+  clearIngredientFields();
+  renderIngredients();
+  status.textContent='';
+};
+setMealMode();
+
+
 function renderMealTotals(meals) {
   const totals=$('mealTotals');
   totals.replaceChildren();
@@ -185,7 +334,7 @@ async function loadMealLog(message='') {
     const pageSize=100;
     for(let start=0;;start+=pageSize){
       const {data,error}=await api.from('client_meal_log')
-        .select('id,name,kcal,protein,fat,carbs')
+        .select('id,name,kcal,protein,fat,carbs,ingredients')
         .eq('client_id',client).eq('meal_date',date)
         .order('created_at',{ascending:true}).order('id',{ascending:true})
         .range(start,start+pageSize-1);
@@ -211,7 +360,13 @@ async function loadMealLog(message='') {
       remove.textContent='Slet måltid';
       remove.setAttribute('aria-label','Slet måltid: '+meal.name);
       remove.onclick=()=>deleteLoggedMeal(meal);
-      entry.append(name,amounts,remove);
+      entry.append(name,amounts);
+      if(Array.isArray(meal.ingredients)&&meal.ingredients.length){
+        const items=document.createElement('div');
+        items.textContent=meal.ingredients.filter(item=>item&&typeof item.name==='string').map(ingredientLabel).join('\n');
+        entry.appendChild(items);
+      }
+      entry.appendChild(remove);
       $('loggedMeals').appendChild(entry);
     }
   } catch {
@@ -243,18 +398,34 @@ $('mealForm').onsubmit=async event=>{
   if(!userId||changingMeal)return;
   const name=$('mealName').value.trim();
   const date=$('mealDate').value;
-  if(!name||!date){
+  if(!name||name.length>120||!date){
     $('mealStatus').textContent='Vælg dato og indtast måltidets navn.';
     return;
   }
-  const amounts=Object.fromEntries(nutrients.map(([key,,,input])=>[key,$(input).valueAsNumber]));
-  if(!Object.values(amounts).every(Number.isFinite))return;
+  const manual=$('mealMode').value==='manual';
+  if(!manual&&(!mealIngredients.length||$('ingredientFood').value||$('ingredientAmount').value)){
+    $('mealStatus').textContent='Tilføj den valgte ingrediens til måltidet, før du gemmer.';
+    return;
+  }
+  const amounts=manual
+    ?Object.fromEntries(nutrients.map(([key,,,input])=>[key,$(input).valueAsNumber]))
+    :ingredientTotals();
+  if(nutrients.some(([key])=>!Number.isFinite(amounts[key])||amounts[key]<0||amounts[key]>nutrientLimit(key))){
+    $('mealStatus').textContent='Kontrollér måltidets kcal og makroer.';
+    return;
+  }
+  const ingredients=manual?[]:mealIngredients.map(({name,amount,unit,grams})=>({name,amount,unit,grams}));
   setMealBusy(true);
   $('mealStatus').textContent='Gemmer måltid…';
   try {
-    const {error}=await api.from('client_meal_log').insert({name,meal_date:date,...amounts});
+    const {error}=await api.from('client_meal_log').insert({name,meal_date:date,...amounts,ingredients});
     if(error)throw error;
     $('mealForm').reset();
+    mealIngredients.length=0;
+    clearIngredientFields();
+    renderIngredients();
+    $('ingredientStatus').textContent='';
+    setMealMode();
     await loadMealLog('Måltid gemt.');
   } catch {
     $('mealStatus').textContent='Måltidet kunne ikke gemmes. Opdatér loggen, før du prøver igen.';
