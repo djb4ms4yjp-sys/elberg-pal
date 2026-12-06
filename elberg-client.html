@@ -21,6 +21,12 @@ button:disabled{opacity:.5}
 .hidden{display:none}
 .muted{color:#aaa;font-size:14px}
 .entry{padding:12px 0;border-bottom:1px solid #333;white-space:pre-wrap;overflow-wrap:anywhere}
+.meal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.meal-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.meal-table th,.meal-table td{padding:.65rem .25rem;border-bottom:1px solid #444;text-align:right}
+.meal-table th:first-child{text-align:left}
+.meal-table td.over{color:#ffb1a3}
+.meal-entry button{width:auto;padding:.45rem .7rem;font-size:.875rem}
 footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25px}
 </style>
 </head>
@@ -56,6 +62,32 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <div class="card">
 <h2>Min kostplan</h2>
 <div id="nutrition"></div>
+</div>
+
+<div class="card">
+<h2>Min måltidslog</h2>
+<label for="mealDate">Dato</label>
+<input id="mealDate" type="date" required>
+<table class="meal-table" aria-label="Dagens kcal og makroer">
+<thead><tr><th scope="col">Næring</th><th scope="col">Mål</th><th scope="col">Spist</th><th scope="col">Tilbage</th></tr></thead>
+<tbody id="mealTotals"></tbody>
+</table>
+<p id="mealTargetsStatus" class="muted" role="status"></p>
+<form id="mealForm">
+<label for="mealName">Måltid</label>
+<input id="mealName" required maxlength="120" placeholder="F.eks. frokost">
+<div class="meal-fields">
+<div><label for="mealKcal">Kalorier (kcal)</label><input id="mealKcal" type="number" inputmode="decimal" min="0" max="10000" step="0.1" required></div>
+<div><label for="mealProtein">Protein (g)</label><input id="mealProtein" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
+<div><label for="mealFat">Fedt (g)</label><input id="mealFat" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
+<div><label for="mealCarbs">Kulhydrat (g)</label><input id="mealCarbs" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
+</div>
+<button id="saveMeal">Gem måltid</button>
+</form>
+<p id="mealStatus" class="muted" role="status"></p>
+<h3>Registrerede måltider</h3>
+<div id="loggedMeals"></div>
+<button id="reloadMeals" type="button">Opdatér måltidslog</button>
 </div>
 
 <div class="card">
@@ -106,6 +138,133 @@ const api=window.supabase?.createClient(
 );
 
 let userId=null;
+let mealTargets={};
+let mealRequest=0;
+let changingMeal=false;
+const nutrients=[
+  ['kcal','Kalorier','kcal','mealKcal'],
+  ['protein','Protein','g','mealProtein'],
+  ['fat','Fedt','g','mealFat'],
+  ['carbs','Kulhydrat','g','mealCarbs']
+];
+const formatAmount=new Intl.NumberFormat('da-DK',{maximumFractionDigits:1});
+
+function renderMealTotals(meals) {
+  const totals=$('mealTotals');
+  totals.replaceChildren();
+  for(const [key,label,unit] of nutrients){
+    const row=totals.insertRow();
+    const heading=document.createElement('th');
+    heading.scope='row';
+    heading.textContent=label;
+    row.appendChild(heading);
+    const target=mealTargets[key]==null?null:Number(mealTargets[key]);
+    const eaten=meals?.reduce((sum,meal)=>sum+Math.round(Number(meal[key])*10),0)/10;
+    const remaining=Math.round((target-eaten)*10)/10;
+    for(const value of [target,eaten,target===null?null:remaining]){
+      const cell=row.insertCell();
+      cell.textContent=Number.isFinite(value)?formatAmount.format(value)+' '+unit:'–';
+      cell.classList.toggle('over',value<0);
+    }
+  }
+}
+
+async function loadMealLog(message='') {
+  const request=++mealRequest;
+  const date=$('mealDate').value;
+  const client=userId;
+  $('loggedMeals').replaceChildren();
+  renderMealTotals();
+  if(!client||!date){
+    $('mealStatus').textContent='Vælg en dato.';
+    return;
+  }
+  $('mealStatus').textContent='Henter måltider…';
+  try {
+    const meals=[];
+    const pageSize=100;
+    for(let start=0;;start+=pageSize){
+      const {data,error}=await api.from('client_meal_log')
+        .select('id,name,kcal,protein,fat,carbs')
+        .eq('client_id',client).eq('meal_date',date)
+        .order('created_at',{ascending:true}).order('id',{ascending:true})
+        .range(start,start+pageSize-1);
+      if(request!==mealRequest||userId!==client)return;
+      if(error)throw error;
+      meals.push(...data);
+      if(data.length<pageSize)break;
+    }
+    renderMealTotals(meals);
+    $('mealStatus').textContent=message;
+    if(!meals.length)show('loggedMeals',['Ingen måltider registreret på denne dato.']);
+    for(const meal of meals){
+      const entry=document.createElement('div');
+      entry.className='entry meal-entry';
+      const name=document.createElement('strong');
+      name.textContent=meal.name;
+      const amounts=document.createElement('div');
+      amounts.textContent=nutrients.map(([key,label,unit])=>
+        (key==='kcal'?'':label+' ')+formatAmount.format(Number(meal[key]))+' '+unit
+      ).join(' · ');
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.textContent='Slet måltid';
+      remove.setAttribute('aria-label','Slet måltid: '+meal.name);
+      remove.onclick=()=>deleteLoggedMeal(meal);
+      entry.append(name,amounts,remove);
+      $('loggedMeals').appendChild(entry);
+    }
+  } catch {
+    if(request===mealRequest)$('mealStatus').textContent=(message?message+' ':'')+'Måltidsloggen kunne ikke hentes. Prøv at opdatere.';
+  }
+}
+
+function setMealBusy(busy) {
+  changingMeal=busy;
+  for(const id of ['mealDate','saveMeal','reloadMeals'])$(id).disabled=busy;
+}
+
+async function deleteLoggedMeal(meal) {
+  if(!userId||changingMeal||!confirm('Slet måltidet '+meal.name+'?'))return;
+  setMealBusy(true);
+  try {
+    const {error}=await api.from('client_meal_log').delete().eq('client_id',userId).eq('id',meal.id);
+    if(error)throw error;
+    await loadMealLog('Måltid slettet.');
+  } catch {
+    $('mealStatus').textContent='Måltidet kunne ikke slettes.';
+  } finally {
+    setMealBusy(false);
+  }
+}
+
+$('mealForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(!userId||changingMeal)return;
+  const name=$('mealName').value.trim();
+  const date=$('mealDate').value;
+  if(!name||!date){
+    $('mealStatus').textContent='Vælg dato og indtast måltidets navn.';
+    return;
+  }
+  const amounts=Object.fromEntries(nutrients.map(([key,,,input])=>[key,$(input).valueAsNumber]));
+  if(!Object.values(amounts).every(Number.isFinite))return;
+  setMealBusy(true);
+  $('mealStatus').textContent='Gemmer måltid…';
+  try {
+    const {error}=await api.from('client_meal_log').insert({name,meal_date:date,...amounts});
+    if(error)throw error;
+    $('mealForm').reset();
+    await loadMealLog('Måltid gemt.');
+  } catch {
+    $('mealStatus').textContent='Måltidet kunne ikke gemmes. Opdatér loggen, før du prøver igen.';
+  } finally {
+    setMealBusy(false);
+  }
+};
+
+$('mealDate').onchange=()=>loadMealLog();
+$('reloadMeals').onclick=()=>loadMealLog();
 
 function show(id,lines){
 const el=$(id);
@@ -178,7 +337,16 @@ if(!r.data)throw Error('Ingen klientadgang.');
 
 const p=r.data.profile||{};
 const n=getList(r.data.nutrition_plan,'meals');
-const t=getList(r.data.training_plan,'exercises');
+const {data:trackingPlan,error:trackingError}=await api.rpc('get_client_tracking_plan');
+mealTargets=trackingPlan?.targets??{};
+$('mealTargetsStatus').textContent=trackingError
+  ?'Dine dagsmål kunne ikke hentes.'
+  :nutrients.some(([key])=>mealTargets[key]==null)
+    ?'Din coach kan gemme dine kcal- og makromål. Måltider kan registreres allerede nu.'
+    :'';
+const t=Array.isArray(trackingPlan?.exercises)
+  ?trackingPlan.exercises
+  :getList(r.data.training_plan,'exercises');
 
 $('welcome').textContent='Velkommen, '+(p.name||'klient');
 
@@ -201,7 +369,8 @@ $('password').value='';
 $('loginBox').classList.add('hidden');
 $('portal').classList.remove('hidden');
 
-await history();
+$('mealDate').value=new Date().toLocaleDateString('sv-SE');
+await Promise.all([history(),loadMealLog()]);
 
 }catch(err){
 userId=null;
