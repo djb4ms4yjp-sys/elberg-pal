@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>ELBERG | Klientportal</title>
 <style>
 *{box-sizing:border-box}
@@ -28,7 +28,46 @@ button:disabled{opacity:.5}
 .meal-table th:first-child{text-align:left}
 .meal-table td.over{color:#ffb1a3}
 .meal-entry button{width:auto;padding:.45rem .7rem;font-size:.875rem}
-footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25px}
+:root{color-scheme:dark;--accent:#e6b65e;--edge:#333;--panel:#1b1b1b}
+body{font-family:system-ui,-apple-system,sans-serif}
+main{max-width:760px;padding:clamp(12px,4vw,28px)}
+header{padding:24px 0}
+header .subtitle{margin:4px 0 0}
+h1{font-size:25px}
+h2,h3,h4{line-height:1.25}
+.card{background:var(--panel);padding:clamp(14px,4vw,22px)}
+.card>h2:first-child,.card>h3:first-child{margin-top:0}
+button{background:var(--accent);min-height:44px}
+button.quiet,#logout,.meal-entry button,#reloadMeals,#refreshTrainingSets,#refresh,#addIngredient,#addTrainingExercise,#saveOwnFood{
+  background:#303030;color:#f5f5f5
+}
+input,select,textarea{padding:11px 12px;min-height:44px}
+input[type=date]{max-width:17rem}
+select{max-width:100%}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#portal{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#portalNav{
+  position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  justify-content:center;padding:6px max(8px,calc((100vw - 704px)/2)) calc(6px + env(safe-area-inset-bottom));
+  background:#191919;border-top:1px solid var(--edge)
+}
+#portalNav button{
+  margin:0;padding:8px 2px;background:transparent;color:#c3c3c3;font-size:clamp(.72rem,3vw,.9rem)
+}
+#portalNav button[aria-pressed=true]{color:var(--accent);background:#30271b}
+.portal-actions{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.portal-actions button{margin:0;padding:10px;font-size:.9rem}
+summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
+.card>details,.card details.disclosure{margin-top:14px}
+.card details.disclosure{padding:12px;border:1px solid var(--edge);border-radius:10px}
+#mealForm,#trainingSetForm{margin-top:10px}
+#trainingSetForm{padding:12px;border:1px solid var(--edge);border-radius:10px;white-space:normal}
+#exerciseProgress .entry,#trainingProgress .entry{line-height:1.5}
+.meal-entry button{width:auto;max-width:100%;margin-right:6px;padding:9px 11px}
+#training .entry:last-child,#extraExercises .entry:last-child{border-bottom:0}
+footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18px}
+@media(min-width:650px){.portal-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -36,7 +75,6 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <header>
 <h1>ELBERG</h1>
 <p class="subtitle">HUMAN PERFORMANCE</p>
-<p class="muted">PERSONLIG KLIENTPORTAL</p>
 </header>
 
 <form id="loginBox" class="card">
@@ -50,21 +88,28 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 </form>
 
 <div id="portal" class="hidden">
+<nav id="portalNav" aria-label="Klientportal">
+<button type="button" data-portal-go="overview" aria-controls="portal-overview" aria-pressed="true">Overblik</button>
+<button type="button" data-portal-go="nutrition" aria-controls="portal-nutrition" aria-pressed="false">Kost</button>
+<button type="button" data-portal-go="training" aria-controls="portal-training" aria-pressed="false">Træning</button>
+<button type="button" data-portal-go="followup" aria-controls="portal-followup" aria-pressed="false">Opfølgning</button>
+</nav>
+<section id="portal-overview" data-portal-panel="overview">
 <div class="card">
 <h2 id="welcome">Velkommen</h2>
-<p class="muted">Dit personlige coachingforløb</p>
+<div class="portal-actions">
+<button type="button" data-portal-go="nutrition">Registrér mad</button>
+<button type="button" data-portal-go="training">Registrér træning</button>
+<button type="button" data-portal-go="followup" class="quiet">Registrér opfølgning</button>
 </div>
-
+</div>
 <div class="card">
-<h2>Min profil</h2>
+<h3>Min profil</h3>
 <div id="profile"></div>
+<button type="button" id="logout">Log ud</button>
 </div>
-
-<div class="card">
-<h2>Min kostplan</h2>
-<div id="nutrition"></div>
-</div>
-
+</section>
+<section id="portal-nutrition" data-portal-panel="nutrition" hidden>
 <div class="card">
 <h2>Min måltidslog</h2>
 <label for="mealDate">Dato</label>
@@ -74,6 +119,7 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <tbody id="mealTotals"></tbody>
 </table>
 <p id="mealTargetsStatus" class="muted" role="status"></p>
+<details class="disclosure" id="mealDisclosure"><summary>Registrér måltid</summary>
 <form id="mealForm" novalidate>
 <label for="mealName">Måltid</label>
 <input id="mealName" required maxlength="120" placeholder="F.eks. frokost">
@@ -124,18 +170,22 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 </div>
 <button id="saveMeal">Gem måltid</button>
 </form>
+</details>
 <p id="mealStatus" class="muted" role="status"></p>
 <h3>Registrerede måltider</h3>
 <div id="loggedMeals"></div>
 <button id="reloadMeals" type="button">Opdatér måltidslog</button>
 </div>
+<details class="card"><summary>Min kostplan</summary><div id="nutrition"></div></details>
+</section>
 
+<section id="portal-training" data-portal-panel="training" hidden>
 <div class="card">
 <h2>Mit træningsprogram</h2>
 <label for="trainingDate">Træningsdato</label>
 <input id="trainingDate" type="date" required>
 <div id="training"></div>
-<details id="exerciseLibrary">
+<details id="exerciseLibrary" class="disclosure">
 <summary>Tilføj øvelse fra kataloget</summary>
 <label for="exerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="exerciseSearch" type="search" placeholder="F.eks. roning eller ryg">
@@ -164,16 +214,20 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <div id="exerciseProgress"></div>
 <p id="exerciseProgressStatus" class="muted" role="status"></p>
 </form>
-<h3>Registrerede sæt på datoen</h3>
+<details class="disclosure"><summary>Registrerede sæt på datoen</summary>
 <div id="trainingSetHistory"></div>
 <p id="trainingHistoryStatus" class="muted" role="status"></p>
 <button id="refreshTrainingSets" type="button">Opdatér træningslog</button>
-<h3>Seneste 3 træningsgange</h3>
+</details>
+</div>
+<div class="card"><h3>Seneste 3 træningsgange</h3>
 <div id="trainingProgress"></div>
 <p id="trainingProgressStatus" class="muted" role="status"></p>
 
 </div>
+</section>
 
+<section id="portal-followup" data-portal-panel="followup" hidden>
 <form id="checkin" class="card">
 <h2>Min registrering</h2>
 <p class="muted">Udfyld kun de oplysninger, du ønsker at registrere.</p>
@@ -200,7 +254,7 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <button id="refresh" type="button">Opdatér historik</button>
 </div>
 
-<button id="logout">Log ud</button>
+</section>
 </div>
 
 <footer>NEVER TOO OLD</footer>
@@ -213,6 +267,24 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:25
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
+
+function openPortalPanel(name){
+  for(const panel of document.querySelectorAll('[data-portal-panel]')){
+    panel.hidden=panel.dataset.portalPanel!==name;
+  }
+  for(const button of $('portalNav').querySelectorAll('[data-portal-go]')){
+    button.setAttribute('aria-pressed',String(button.dataset.portalGo===name));
+  }
+  window.scrollTo(0,0);
+}
+
+$('portal').addEventListener('click',event=>{
+  const button=event.target.closest('[data-portal-go]');
+  if(!button)return;
+  openPortalPanel(button.dataset.portalGo);
+  if(button.dataset.portalGo==='nutrition'&&button.closest('.portal-actions'))$('mealDisclosure').open=true;
+});
+
 
 const api=window.supabase?.createClient(
 'https://exkjvpwrusvacicnrsqj.supabase.co',
