@@ -93,7 +93,7 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <button type="button" data-portal-go="nutrition" aria-controls="portal-nutrition" aria-pressed="false">Kost</button>
 <button type="button" data-portal-go="training" aria-controls="portal-training" aria-pressed="false">Træning</button>
 <button type="button" data-portal-go="followup" aria-controls="portal-followup" aria-pressed="false">Opfølgning</button>
-<button type="button" data-portal-go="messages" aria-controls="portal-messages" aria-pressed="false">Beskeder</button>
+<button type="button" data-portal-go="messages" aria-controls="portal-messages" aria-pressed="false">Beskeder <span class="message-badge" id="clientMessagesBadge" hidden></span></button>
 </nav>
 <section id="portal-overview" data-portal-panel="overview">
 <div class="card">
@@ -104,6 +104,8 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <button type="button" data-portal-go="followup" class="quiet">Registrér opfølgning</button>
 <button type="button" data-portal-go="messages" class="quiet">Skriv til coach</button>
 </div>
+<p id="clientInboxStatus" role="status" class="muted" hidden></p>
+<button type="button" id="openClientReply" data-portal-go="messages" hidden>Læs svar fra coach</button>
 </div>
 <div class="card">
 <h3>Min profil</h3>
@@ -310,7 +312,22 @@ const api=window.supabase?.createClient(
 
 let userId=null;
 const clientChat=api&&window.elbergChat?.create({
-  api,root:$('client-chat'),accountId:()=>userId,otherName:()=>'Din coach'
+  api,root:$('client-chat'),accountId:()=>userId,otherName:()=>'Din coach',
+  onRead:()=>clientInbox?.refresh()
+});
+const clientInbox=api&&window.elbergChat?.createInbox({
+  api,
+  onRows(rows){
+    const row=rows.find(item=>item.client_id===userId);
+    const count=Number(row?.unread_count)||0;
+    window.elbergChat.showUnread($('clientMessagesBadge'),count);
+    $('openClientReply').hidden=count===0;
+    $('clientInboxStatus').hidden=count===0;
+    const message=count===1?'Du har et nyt svar fra din coach.':
+      count>1?'Du har '+count+' ulæste beskeder fra din coach.':'';
+    const status=$('clientInboxStatus');
+    if(status.textContent!==message)status.textContent=message;
+  }
 });
 if(!clientChat)$('client-chat').querySelector('[data-chat-status]').textContent='Beskeder kunne ikke indlæses.';
 
@@ -1187,6 +1204,7 @@ $('password').value='';
 $('loginBox').classList.add('hidden');
 $('portal').classList.remove('hidden');
 clientChat?.setConversation(userId);
+clientInbox?.start();
 
 $('mealDate').value=new Date().toLocaleDateString('sv-SE');
 await Promise.all([history(),loadMealLog(),loadOwnFoods(),setupTraining(t)]);
@@ -1242,6 +1260,7 @@ $('save').disabled=false;
 $('refresh').onclick=history;
 
 $('logout').onclick=async()=>{
+clientInbox?.stop();
 clientChat?.setActive(false);
 clientChat?.setConversation(null);
 await api.auth.signOut();

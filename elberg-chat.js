@@ -16,14 +16,25 @@
     .message-bubble small { display: block; color: #ddd; font-size: .75rem; margin-bottom: .2rem; }
     [data-chat-feedback] { min-height: 1.15em; }
     [data-chat-form] textarea { resize: vertical; }
-    [data-chat-box] [hidden] { display: none !important; }
+    [data-chat-box] [hidden], .message-badge[hidden] { display: none !important; }
+    .message-badge {
+      display: inline-block; vertical-align: middle; border-radius: 999px;
+      min-width: 1.15rem; padding: 1px 5px; background: #e6b65e; color: #141414;
+      font-size: .68rem; font-weight: 750; line-height: 1.25; text-align: center;
+    }
+    #portalNav button:has(.message-badge) { position: relative; }
+    #portalNav .message-badge { position: absolute; right: 2px; top: 0; }
+    .inbox-entry { display: grid; overflow-wrap: anywhere; }
+    .inbox-entry small { color: #aaa; }
+    .inbox-entry p { margin: .35rem 0; }
+
   `;
   document.head.appendChild(style);
 
   const pageSize = 50;
   const messageTime = new Intl.DateTimeFormat('da-DK', {dateStyle: 'short', timeStyle: 'short'});
 
-  function create({api, root, accountId, otherName}) {
+  function create({api, root, accountId, otherName, onRead}) {
     const thread = root.querySelector('[data-chat-thread]');
     const status = root.querySelector('[data-chat-status]');
     const feedback = root.querySelector('[data-chat-feedback]');
@@ -42,6 +53,40 @@
     let hasOlder = false;
     let messages = [];
     let latestLoadedId = 0;
+    let lastMarkedRead = 0;
+    let markingRead = false;
+
+    async function acknowledgeVisibleMessages() {
+      if (!active || !conversation || document.hidden || markingRead ||
+        thread.scrollHeight - thread.scrollTop - thread.clientHeight >= 72) return;
+      let incoming;
+      const viewer = accountId();
+      for (let index = messages.length - 1; index >= 0; index--) {
+        if (messages[index].sender_id === viewer) continue;
+        incoming = messages[index];
+        break;
+      }
+      if (!incoming || incoming.id <= lastMarkedRead) return;
+      const request = generation;
+      markingRead = true;
+      let saved = false;
+      try {
+        const {error} = await api.rpc('mark_chat_read', {
+          p_client_id: conversation, p_message_id: incoming.id
+        });
+        if (error || request !== generation) return;
+        lastMarkedRead = incoming.id;
+        saved = true;
+        onRead?.();
+      } catch {
+        // Retry on a subsequent load or scroll.
+      } finally {
+        if (request === generation) {
+          markingRead = false;
+          if (saved) void acknowledgeVisibleMessages();
+        }
+      }
+    }
 
     function setControls() {
       form.hidden = !conversation;
@@ -120,6 +165,7 @@
         }
         initialized = true;
         status.textContent = messages.length ? '' : 'Der er endnu ingen beskeder.';
+        if (mode!=='older') void acknowledgeVisibleMessages();
       } catch {
         if (request === generation) status.textContent = 'Beskederne kunne ikke hentes. Prøv at opdatere.';
       } finally {
@@ -140,6 +186,8 @@
       sending = false;
       messages = [];
       latestLoadedId = 0;
+      lastMarkedRead = 0;
+      markingRead = false;
       input.value = '';
       feedback.textContent = '';
       status.textContent = emptyMessage;
@@ -160,6 +208,7 @@
       }
     }
 
+    thread.addEventListener('scroll', acknowledgeVisibleMessages);
     input.addEventListener('input', setControls);
     older.onclick = () => load('older');
     refresh.onclick = () => load();
@@ -183,6 +232,7 @@
           messages.sort((a, b) => a.id - b.id);
         }
         render('latest');
+        void acknowledgeVisibleMessages();
         feedback.textContent = 'Besked sendt.';
         status.textContent = '';
       } catch {
@@ -200,5 +250,67 @@
     return {setConversation, setActive};
   }
 
-  window.elbergChat = {create};
+  function createInbox({api, onRows, onError}) {
+    let timer;
+    let generation = 0;
+    let running = false;
+    let pending = false;
+    let currentRequest = null;
+
+    async function refresh() {
+      if (!running || document.hidden) return;
+      if (currentRequest) {
+        pending = true;
+        return;
+      }
+      const request = {};
+      const run = generation;
+      currentRequest = request;
+      try {
+        const {data, error} = await api.rpc('get_message_inbox');
+        if (run !== generation) return;
+        if (error) throw error;
+        onRows(data ?? []);
+      } catch {
+        if (run === generation) onError?.();
+      } finally {
+        if (currentRequest === request) {
+          currentRequest = null;
+          if (pending) {
+            pending = false;
+            void refresh();
+          }
+        }
+      }
+    }
+
+    function start() {
+      if (running) return;
+      ++generation;
+      running = true;
+      void refresh();
+      timer = setInterval(refresh, 12000);
+      document.addEventListener('visibilitychange', refresh);
+    }
+
+    function stop() {
+      ++generation;
+      running = false;
+      pending = false;
+      currentRequest = null;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    }
+
+    return {start, stop, refresh};
+  }
+
+  function showUnread(badge, count) {
+    badge.hidden = count < 1;
+    badge.textContent = count > 99 ? '99+' : String(count);
+    if (count > 0) badge.setAttribute('aria-label', count + ' ulæste beskeder');
+    else badge.removeAttribute('aria-label');
+  }
+
+  window.elbergChat = {create, createInbox, showUnread};
 })();

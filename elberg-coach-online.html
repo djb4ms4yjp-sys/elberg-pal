@@ -23,7 +23,14 @@ summary{cursor:pointer;font-weight:650}
 .client-list .entry p{margin:4px 0}
 .client-list .entry button{margin:4px 6px 0 0}
 @media(min-width:650px){.client-list .entry{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
-</style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card"><span id="syncStatus"></span><button class="secondary" id="retry">Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active"><h2>Overblik</h2><div class="card"><p id="summary"></p><button id="newClient">Opret klient</button><button data-go="clients" class="secondary">Se klienter</button><button data-go="energy">Åbn beregner</button></div></section><section id="clients">
+</style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card"><span id="syncStatus"></span><button class="secondary" id="retry">Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active"><h2>Overblik</h2>
+<div class="card">
+<h3>Beskeder <span id="coachInboxBadge" class="message-badge" hidden></span></h3>
+<p id="coachInboxStatus" class="muted" role="status">Henter beskeder…</p>
+<div id="coachInboxList"></div>
+<button id="refreshCoachInbox" type="button" class="secondary">Opdatér indbakke</button>
+</div>
+<div class="card"><p id="summary"></p><button id="newClient">Opret klient</button><button data-go="clients" class="secondary">Se klienter</button><button data-go="energy">Åbn beregner</button></div></section><section id="clients">
 <h2>Klienter</h2>
 <div class="card client-list"><h3>Gemte klienter</h3><div id="clientList"></div></div>
 <details class="card" id="clientEditor"><summary>Opret / rediger klient</summary><input id="clientId" type="hidden"><label>Navn</label><input id="clientName"><div class="grid"><div><label>Alder</label><input id="clientAge" type="number"></div><div><label>Vægt (kg)</label><input id="clientWeight" type="number" step="0.1"></div><div><label>Højde (cm)</label><input id="clientHeight" type="number"></div><div><label>Køn (beregningsformel)</label><select id="clientSex"><option value="">Ikke angivet</option><option value="male">Mand</option><option value="female">Kvinde</option></select></div></div><label>Mål</label><input id="clientGoal"><label>Noter</label><textarea id="clientNotes"></textarea><button id="saveClient">Gem klient</button><button id="clearClient" class="secondary">Ryd formular</button></details>
@@ -138,7 +145,7 @@ summary{cursor:pointer;font-weight:650}
 <button id="saveMeal">Tilføj måltid</button><button type="button" class="secondary hidden" id="cancelMealEdit">Annuller redigering</button>
 <p id="coachMealDraftStatus" class="muted" role="status"></p>
 </div><div class="card"><div id="mealList"></div><p id="mealTotal" class="result"></p></div></section><section id="followup"><h2>Opfølgning</h2><div class="card"><label>Klient</label><select id="followClient"></select><label>Dato</label><input id="followDate" type="date"><label>Vægt</label><input id="followWeight" type="number" step="0.1"><label>Note</label><textarea id="followNote"></textarea><button id="saveFollow">Gem opfølgning</button></div><div class="card" id="followList"></div><details class="card"><summary>Sikkerhedskopi</summary><button id="exportData">Eksportér backup</button><label>Indlæs backup (erstatter nuværende data)</label><input id="importData" type="file" accept=".json,application/json"><p class="muted">Opbevar backup sikkert.</p></details></section><nav aria-label="Coachmenu"><button data-go="home">Hjem</button><button data-go="clients">Klienter</button><button data-go="energy">Energi</button><button data-go="training">Træning</button><button data-go="nutrition">Kost</button><button data-go="followup">Mere</button></nav></div></main><script src="elberg-foods.js"></script><script src="elberg-chat.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-(()=>{'use strict';const $=id=>document.getElementById(id),v=id=>$(id).value,n=id=>Number(v(id)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),text=(id,s)=>$(id).textContent=s,uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),empty=()=>({clients:[],exercises:[],meals:[],followups:[],energyRecords:[],macroRecords:[]});const api=window.supabase?.createClient('https://exkjvpwrusvacicnrsqj.supabase.co','sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',{auth:{persistSession:false}});let db=empty(),account=null,revision=0,dirty=false,busy=false,profileId='',pending=null,request=0,inviting=false;const fields=['Name','Age','Weight','Height','Sex','Goal','Notes'],sels={energy:'energyClient',training:'trainingClient',nutrition:'foodClient',followup:'followClient'};const status=s=>text('syncStatus',s);async function flush(){if(!account||busy||!dirty)return;busy=true;try{while(dirty){dirty=false;status('Gemmer online…');const {data,error}=await api.from('coach_workspace').update({payload:JSON.parse(JSON.stringify(db)),revision:revision+1}).eq('coach_id',account).eq('revision',revision).select('revision').maybeSingle();if(error||!data)throw Error(error?.message||'Data ændret på anden enhed. Eksportér backup.');revision=data.revision;}status('Gemt online');}catch(e){dirty=true;status('IKKE GEMT: '+e.message)}finally{busy=false}}function save(){dirty=true;render();void flush()}$('retry').onclick=flush;window.addEventListener('beforeunload',e=>{if(dirty||busy||inviting){e.preventDefault();e.returnValue=''}});$('login').onclick=async()=>{if(!api)return text('authStatus','Forbindelse mangler');$('login').disabled=true;try{const {data,error}=await api.auth.signInWithPassword({email:v('email').trim(),password:v('password')});if(error)throw error;const id=data.user.id;const role=await api.from('coaches').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Denne konto har ikke coachadgang.');let r=await api.from('coach_workspace').select('payload,revision').eq('coach_id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){r=await api.from('coach_workspace').insert({coach_id:id,payload:empty()}).select('payload,revision').single();if(r.error)throw r.error}db={...empty(),...r.data.payload};revision=r.data.revision;account=id;$('password').value='';$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');render();go('home');status('Forbundet · data hentet')}catch(e){await api.auth.signOut();text('authStatus',e.message)}finally{$('login').disabled=false}};$('logout').onclick=async()=>{if(dirty||busy||inviting)return alert('Vent på lagring eller klientoprettelse.');coachChat?.setActive(false);coachChat?.setConversation(null);await api.auth.signOut();location.reload()};function go(id){if(id!=='profile'){++coachChatRequest;coachChat?.setActive(false)}if(id==='training')void loadCoachExerciseCatalog();document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('active',e.dataset.go===id));window.scrollTo(0,0)}const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}<p class="muted">${esc(x.note)}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
+(()=>{'use strict';const $=id=>document.getElementById(id),v=id=>$(id).value,n=id=>Number(v(id)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),text=(id,s)=>$(id).textContent=s,uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),empty=()=>({clients:[],exercises:[],meals:[],followups:[],energyRecords:[],macroRecords:[]});const api=window.supabase?.createClient('https://exkjvpwrusvacicnrsqj.supabase.co','sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',{auth:{persistSession:false}});let db=empty(),account=null,revision=0,dirty=false,busy=false,profileId='',pending=null,request=0,inviting=false;const fields=['Name','Age','Weight','Height','Sex','Goal','Notes'],sels={energy:'energyClient',training:'trainingClient',nutrition:'foodClient',followup:'followClient'};const status=s=>text('syncStatus',s);async function flush(){if(!account||busy||!dirty)return;busy=true;try{while(dirty){dirty=false;status('Gemmer online…');const {data,error}=await api.from('coach_workspace').update({payload:JSON.parse(JSON.stringify(db)),revision:revision+1}).eq('coach_id',account).eq('revision',revision).select('revision').maybeSingle();if(error||!data)throw Error(error?.message||'Data ændret på anden enhed. Eksportér backup.');revision=data.revision;}status('Gemt online');}catch(e){dirty=true;status('IKKE GEMT: '+e.message)}finally{busy=false}}function save(){dirty=true;render();void flush()}$('retry').onclick=flush;window.addEventListener('beforeunload',e=>{if(dirty||busy||inviting){e.preventDefault();e.returnValue=''}});$('login').onclick=async()=>{if(!api)return text('authStatus','Forbindelse mangler');$('login').disabled=true;try{const {data,error}=await api.auth.signInWithPassword({email:v('email').trim(),password:v('password')});if(error)throw error;const id=data.user.id;const role=await api.from('coaches').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Denne konto har ikke coachadgang.');let r=await api.from('coach_workspace').select('payload,revision').eq('coach_id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){r=await api.from('coach_workspace').insert({coach_id:id,payload:empty()}).select('payload,revision').single();if(r.error)throw r.error}db={...empty(),...r.data.payload};revision=r.data.revision;account=id;$('password').value='';$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');render();go('home');status('Forbundet · data hentet');coachInbox?.start()}catch(e){await api.auth.signOut();text('authStatus',e.message)}finally{$('login').disabled=false}};$('logout').onclick=async()=>{if(dirty||busy||inviting)return alert('Vent på lagring eller klientoprettelse.');coachInbox?.stop();coachChat?.setActive(false);coachChat?.setConversation(null);await api.auth.signOut();location.reload()};function go(id){if(id!=='profile'){++coachChatRequest;coachChat?.setActive(false)}if(id==='training')void loadCoachExerciseCatalog();document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('active',e.dataset.go===id));window.scrollTo(0,0)}const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}<p class="muted">${esc(x.note)}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
 let exerciseCatalogRequest;
 let editingExercise='';
 let editingMeal='';
@@ -476,8 +483,62 @@ function lists(){const f=v('foodClient');
 $('newClient').onclick=()=>{edit('');showClientEditor()};
 function edit(id){const c=db.clients.find(x=>x.id===id);$('clientId').value=c?.id||'';for(const f of fields)$('client'+f).value=c?.[f.toLowerCase()]??'';go('clients');if(c)showClientEditor()} $('clearClient').onclick=()=>edit('');$('saveClient').onclick=()=>{if(!v('clientName').trim())return alert('Indtast navn');const id=v('clientId')||uid(),i=db.clients.findIndex(x=>x.id===id),c={...(db.clients[i]||{}),id};for(const f of fields)c[f.toLowerCase()]=v('client'+f).trim();if(i<0)db.clients.push(c);else db.clients[i]=c;edit('');$('clientEditor').open=false;save()};function stat(title,html){return `<div class="stat"><b class="gold">${title}</b><div>${html}</div></div>`}const coachChatRoot=$('coach-chat');
 const coachChat=api&&window.elbergChat?.create({
-  api,root:coachChatRoot,accountId:()=>account,otherName:()=>$('profileName').textContent||'Klient'
+  api,root:coachChatRoot,accountId:()=>account,otherName:()=>$('profileName').textContent||'Klient',
+  onRead:()=>coachInbox?.refresh()
 });
+let inboxSignature='';
+const inboxDate=new Intl.DateTimeFormat('da-DK',{dateStyle:'short',timeStyle:'short'});
+const coachInbox=api&&window.elbergChat?.createInbox({
+  api,
+  onRows(rows){
+    const list=$('coachInboxList');
+    const clients=new Map(db.clients.map(client=>[String(client.id),client]));
+    const threads=rows.filter(row=>clients.has(String(row.workspace_client_id)));
+    const unread=threads.reduce((sum,row)=>sum+Number(row.unread_count),0);
+    window.elbergChat.showUnread($('coachInboxBadge'),unread);
+    text('coachInboxStatus',threads.length?'':'Ingen beskeder fra klienter endnu.');
+    const signature=JSON.stringify(threads.map(row=>[row,clients.get(String(row.workspace_client_id)).name]));
+    if(signature===inboxSignature)return;
+    inboxSignature=signature;
+    const focusedProfile=list.contains(document.activeElement)?document.activeElement.dataset.chatProfile:'';
+    list.replaceChildren();
+    for(const row of threads){
+      const client=clients.get(String(row.workspace_client_id));
+      const entry=document.createElement('div');
+      entry.className='entry inbox-entry';
+      const name=document.createElement('strong');
+      name.textContent=client.name;
+      const count=Number(row.unread_count);
+      if(count>0){
+        const badge=document.createElement('span');
+        badge.className='message-badge';
+        window.elbergChat.showUnread(badge,count);
+        name.append(' ',badge);
+      }
+      const date=document.createElement('small');
+      date.textContent=inboxDate.format(new Date(row.latest_at));
+      const preview=document.createElement('p');
+      const body=String(row.latest_body??'').replace(/\s+/g,' ').trim();
+      preview.textContent=body.length>120?body.slice(0,120)+'…':body;
+      const button=document.createElement('button');
+      button.type='button';
+      button.className=count?'':'secondary';
+      button.textContent='Åbn samtale';
+      button.dataset.chatProfile=String(client.id);
+      button.setAttribute('aria-label','Åbn samtale med '+client.name);
+      button.onclick=()=>{
+        openProfile(client.id);
+        openProfilePane('messages');
+      };
+      entry.append(name,date,preview,button);
+      list.appendChild(entry);
+      if(button.dataset.chatProfile===focusedProfile)button.focus({preventScroll:true});
+    }
+  },
+  onError:()=>text('coachInboxStatus','Indbakken kunne ikke opdateres. Prøv igen.')
+});
+$('refreshCoachInbox').onclick=()=>coachInbox?.refresh();
+if(!coachInbox)text('coachInboxStatus','Indbakken kunne ikke indlæses.');
 let coachChatRequest=0;
 let activeChatProfile='';
 if(!coachChat)coachChatRoot.querySelector('[data-chat-status]').textContent='Beskeder kunne ikke indlæses.';
