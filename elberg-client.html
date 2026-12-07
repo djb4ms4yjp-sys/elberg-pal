@@ -129,7 +129,7 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <tbody id="mealTotals"></tbody>
 </table>
 <p id="mealTargetsStatus" class="muted" role="status"></p>
-<details class="disclosure">
+<details class="disclosure" open>
 <summary>Favoritmåltider</summary>
 <p id="favoriteMealStatus" class="muted" role="status"></p>
 <div id="favoriteMeals"></div>
@@ -699,42 +699,41 @@ async function loadFavoriteMeals(message=''){
       const name=document.createElement('strong');
       name.textContent=meal.name+' · '+formatAmount.format(Number(meal.kcal))+' kcal';
       entry.append(name,
-        favoriteMealButton('Registrér på valgt dato',()=>registerFavoriteMeal(meal)),
+        favoriteMealButton('Registrér i dag',()=>registerFavoriteMeal(meal)),
         favoriteMealButton('Fjern favorit',()=>removeFavoriteMeal(meal)));
       list.appendChild(entry);
     }
-    status.textContent=message||(!data.length?'Gem et registreret måltid som favorit.':'');
+    status.textContent=message||(!data.length?'Nye måltider føjes automatisk til favoritlisten.':'');
   }catch{
     if(userId===client&&request===favoriteRequest)status.textContent='Favoritter kunne ikke hentes.';
   }
 }
 
 async function saveFavoriteMeal(meal){
-  if(!userId||changingMeal)return;
-  setMealBusy(true);
-  try{
-    const {error}=await api.from('client_favorite_meals')
-      .insert({source_meal_id:meal.id,...mealSnapshot(meal)});
-    if(error&&error.code!=='23505')throw error;
-    $('mealStatus').textContent=error?'Måltidet er allerede en favorit.':'Måltidet er gemt som favorit.';
-    await loadFavoriteMeals();
-  }catch{
-    $('mealStatus').textContent='Favoritten kunne ikke gemmes.';
-  }finally{
-    setMealBusy(false);
+  const snapshot=mealSnapshot(meal);
+  let query=api.from('client_favorite_meals').select('id').eq('client_id',userId);
+  for(const [key,value] of Object.entries(snapshot)){
+    query=query.eq(key,key==='ingredients'?JSON.stringify(value):value);
   }
+  const {data,error}=await query.limit(1);
+  if(error)throw error;
+  if(data.length)return;
+  const {error:insertError}=await api.from('client_favorite_meals')
+    .insert({source_meal_id:meal.id,...snapshot});
+  if(insertError&&insertError.code!=='23505')throw insertError;
 }
 
 async function registerFavoriteMeal(meal){
-  const date=$('mealDate').value;
-  if(!userId||changingMeal||!date||!$('mealDate').checkValidity())return;
+  if(!userId||changingMeal)return;
+  const date=new Date().toLocaleDateString('sv-SE');
   setMealBusy(true);
   const status=$('favoriteMealStatus');
   try{
     const {error}=await api.from('client_meal_log')
       .insert({meal_date:date,...mealSnapshot(meal)});
     if(error)throw error;
-    status.textContent=meal.name+' er registreret den '+date+'.';
+    $('mealDate').value=date;
+    status.textContent=meal.name+' er registreret i dag.';
     await loadMealLog('Favoritmåltidet er registreret.');
   }catch{
     status.textContent='Favoritmåltidet kunne ikke registreres.';
@@ -806,7 +805,7 @@ async function loadMealLog(message='') {
         items.textContent=meal.ingredients.filter(item=>item&&typeof item.name==='string').map(ingredientLabel).join('\n');
         entry.appendChild(items);
       }
-      entry.append(favoriteMealButton('Gem som favorit',()=>saveFavoriteMeal(meal)),remove);
+      entry.appendChild(remove);
       $('loggedMeals').appendChild(entry);
     }
   } catch {
@@ -858,7 +857,9 @@ $('mealForm').onsubmit=async event=>{
   setMealBusy(true);
   $('mealStatus').textContent='Gemmer måltid…';
   try {
-    const {error}=await api.from('client_meal_log').insert({name,meal_date:date,...amounts,ingredients});
+    const {data:meal,error}=await api.from('client_meal_log')
+      .insert({name,meal_date:date,...amounts,ingredients})
+      .select('id,name,kcal,protein,fat,carbs,ingredients').single();
     if(error)throw error;
     $('mealForm').reset();
     mealIngredients.length=0;
@@ -866,7 +867,14 @@ $('mealForm').onsubmit=async event=>{
     renderIngredients();
     $('ingredientStatus').textContent='';
     setMealMode();
-    await loadMealLog('Måltid gemt.');
+    let message='Måltid gemt.';
+    try{
+      await saveFavoriteMeal(meal);
+      await loadFavoriteMeals();
+    }catch{
+      message='Måltid gemt. Favoritlisten kunne ikke opdateres.';
+    }
+    await loadMealLog(message);
   } catch {
     $('mealStatus').textContent='Måltidet kunne ikke gemmes. Opdatér loggen, før du prøver igen.';
   } finally {
