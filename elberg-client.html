@@ -107,7 +107,7 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <p id="clientInboxStatus" role="status" class="muted" hidden></p>
 <button type="button" id="openClientReply" data-portal-go="messages" hidden>Læs svar fra coach</button>
 </div>
-<div class="card">
+<div class="card" id="trainingMedalCard">
 <h3>🏅 Største fremskridt</h3>
 <p class="muted">De to seneste træningsdage for hver øvelse. Samlet kg beregnes som kg × gentagelser for alle sæt.</p>
 <p id="trainingMedalStatus" class="muted" role="status"></p>
@@ -331,7 +331,10 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <script>
 const $=id=>document.getElementById(id);
 
+let trainingEnabled=false;
+
 function openPortalPanel(name){
+  if(name==='training'&&!trainingEnabled)return;
   for(const panel of document.querySelectorAll('[data-portal-panel]')){
     panel.hidden=panel.dataset.portalPanel!==name;
   }
@@ -1494,7 +1497,7 @@ if(error)throw error;
 userId=data.user.id;
 
 const r=await api.from('client_portal')
-.select('profile,nutrition_plan,training_plan')
+.select('profile,nutrition_plan')
 .eq('client_id',userId).maybeSingle();
 
 if(r.error)throw r.error;
@@ -1511,9 +1514,13 @@ $('mealTargetsStatus').textContent=trackingError
   :nutrients.some(([key])=>mealTargets[key]==null)
     ?'Din coach kan gemme dine kcal- og makromål. Måltider kan registreres allerede nu.'
     :'';
-const t=Array.isArray(trackingPlan?.exercises)
-  ?trackingPlan.exercises
-  :getList(r.data.training_plan,'exercises');
+trainingEnabled=!trackingError&&trackingPlan?.training_enabled!==false;
+for(const button of document.querySelectorAll('[data-portal-go="training"]')){
+  button.hidden=!trainingEnabled;
+}
+$('trainingMedalCard').hidden=!trainingEnabled;
+openPortalPanel('overview');
+const t=Array.isArray(trackingPlan?.exercises)?trackingPlan.exercises:[];
 
 $('welcome').textContent='Velkommen, '+(p.name||'klient');
 
@@ -1538,7 +1545,7 @@ clientChat?.setConversation(userId);
 clientInbox?.start();
 
 $('mealDate').value=new Date().toLocaleDateString('sv-SE');
-await Promise.all([history(),loadMealLog(),loadFavoriteMeals(),loadOwnFoods(),setupTraining(t)]);
+await Promise.all([history(),loadMealLog(),loadFavoriteMeals(),loadOwnFoods(),trainingEnabled?setupTraining(t):undefined]);
 
 }catch(err){
 userId=null;

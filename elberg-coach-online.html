@@ -52,6 +52,12 @@ summary{cursor:pointer;font-weight:650}
 <button id="profileEdit">Rediger klient</button>
 <button data-profile-go="energy" class="secondary">Beregn energi</button>
 <details class="stat"><summary>Klientadgang</summary><label>Klientens e-mail</label><input id="inviteEmail" type="email"><label for="invitePassword">Klientens adgangskode</label><input id="invitePassword" type="password" minlength="12" autocomplete="new-password" placeholder="Minimum 12 tegn"><button id="invite">Opret klientadgang</button><p id="inviteStatus" role="status"></p>
+<form id="clientAccessForm" class="hidden">
+<label for="clientAccessType">Adgang i klientportalen</label>
+<select id="clientAccessType"><option value="both">Kost + træning</option><option value="nutrition">Kun kost</option></select>
+<button id="saveClientAccessType" type="submit">Gem klientadgang</button>
+<p id="clientAccessStatus" role="status"></p>
+</form>
 <details id="clientPasswordEditor" class="hidden">
 <summary>Skift klientens adgangskode</summary>
 <form id="clientPasswordForm">
@@ -806,8 +812,46 @@ $('clientPasswordForm').onsubmit=async event=>{
   }
 };
 
-async function loadPortal(id){const r=++request;$('invite').disabled=true;text('inviteStatus','Henter klientadgang…');text('checkins','Henter…');text('graph','Henter vægtudvikling…');try{const {data,error}=await api.from('client_portal').select('client_id,profile').eq('coach_id',account).eq('workspace_client_id',id);if(error)throw error;if(r!==request)return;passwordClientId=data.length===1?id:'';
+let accessClientId='';
+
+async function loadClientAccessType(id){
+  const currentAccount=account;
+  const {data,error}=await api.rpc('coach_client_training_access',{workspace_id:id});
+  if(account!==currentAccount||profileId!==id||passwordClientId!==id)return;
+  $('clientAccessForm').classList.remove('hidden');
+  $('saveClientAccessType').disabled=Boolean(error);
+  if(error){
+    text('clientAccessStatus','Adgangstypen kunne ikke hentes.');
+    return;
+  }
+  accessClientId=id;
+  $('clientAccessType').value=data?'both':'nutrition';
+  text('clientAccessStatus','');
+}
+
+$('clientAccessForm').onsubmit=async event=>{
+  event.preventDefault();
+  const id=accessClientId;
+  const button=$('saveClientAccessType');
+  if(!account||!id||id!==profileId||button.disabled)return;
+  button.disabled=true;
+  const enabled=v('clientAccessType')==='both';
+  try{
+    const {error}=await api.rpc('coach_client_training_access',{
+      workspace_id:id,training_enabled:enabled
+    });
+    if(error)throw error;
+    if(accessClientId===id)text('clientAccessStatus','Klientadgang gemt.');
+  }catch{
+    if(accessClientId===id)text('clientAccessStatus','Klientadgangen kunne ikke gemmes.');
+  }finally{
+    if(accessClientId===id)button.disabled=false;
+  }
+};
+
+async function loadPortal(id){const r=++request;accessClientId='';$('clientAccessForm').classList.add('hidden');$('invite').disabled=true;text('inviteStatus','Henter klientadgang…');text('checkins','Henter…');text('graph','Henter vægtudvikling…');try{const {data,error}=await api.from('client_portal').select('client_id,profile').eq('coach_id',account).eq('workspace_client_id',id);if(error)throw error;if(r!==request)return;passwordClientId=data.length===1?id:'';
   $('clientPasswordEditor').classList.toggle('hidden',!passwordClientId);
+  if(passwordClientId)void loadClientAccessType(id);
   if(!data.length){text('inviteStatus','Endnu ikke tilknyttet');$('invite').disabled=inviting;text('checkins','Ingen tilknyttet klient');text('graph','Ingen vægtdata');return}text('inviteStatus','Klientlogin tilknyttet'+(data[0].profile?.email?' · '+data[0].profile.email:''));const q=await api.from('client_checkins').select('weight,energy,sleep_hours,note,created_at').in('client_id',data.map(x=>x.client_id)).order('created_at',{ascending:false}).limit(1000);if(q.error)throw q.error;if(r!==request)return;$('checkins').innerHTML=q.data.map(x=>`<div class="entry">${esc(new Date(x.created_at).toLocaleString('da-DK'))}<p>Vægt: ${esc(x.weight??'–')} kg · Energi: ${esc(x.energy??'–')}/10 · Søvn: ${esc(x.sleep_hours??'–')} timer</p>${esc(x.note)}</div>`).join('')||'Ingen registreringer endnu.';graph(q.data)}catch(e){if(r===request){text('inviteStatus','Kunne ikke kontrollere adgang: '+e.message);text('checkins','Kunne ikke hente');text('graph','Kunne ikke hente')}}}function graph(data){const a=data.filter(x=>Number(x.weight)>0&&Number.isFinite(Date.parse(x.created_at))).reverse();if(!a.length)return text('graph','Ingen vægtdata endnu.');const w=a.map(x=>Number(x.weight)),t=a.map(x=>Date.parse(x.created_at)),lo=Math.min(...w)-.5,hi=Math.max(...w)+.5,pts=w.map((x,i)=>[t.at(-1)===t[0]?180:45+290*(t[i]-t[0])/(t.at(-1)-t[0]),20+130*(hi-x)/(hi-lo)]),fmt=x=>x.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:1});$('graph').innerHTML=`<b class="gold">Vægtudvikling</b><svg viewBox="0 0 350 175" width="100%">${Array.from({length:5},(_,i)=>`<line x1="45" x2="335" y1="${20+i*32.5}" y2="${20+i*32.5}" stroke="#444"/><text x="39" y="${24+i*32.5}" fill="#aaa" font-size="10" text-anchor="end">${fmt(hi-i*(hi-lo)/4)}</text>`).join('')}<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#e6b65e" stroke-width="3"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#e6b65e"/>`).join('')}</svg><p>Start: ${fmt(w[0])} kg · Seneste: ${fmt(w.at(-1))} kg</p><p>Ændring: ${fmt(w.at(-1)-w[0])} kg · ${w.length} registreringer</p>`}
 $('invite').onclick=async()=>{const id=profileId,c=db.clients.find(x=>x.id===id),address=v('inviteEmail').trim(),password=v('invitePassword');if(inviting||!c||!address||!$('inviteEmail').checkValidity())return alert('Indtast gyldig e-mail');if(dirty||busy)return alert('Vent til klienten er gemt online.');if(password.length<12)return alert('Adgangskoden skal have mindst 12 tegn');if(!confirm('Opret klientadgang til '+address+'?'))return;inviting=true;$('invite').disabled=true;text('inviteStatus','Opretter klientadgang…');try{const {data:s,error:se}=await api.auth.getSession();if(se||!s.session)throw Error('Log ind igen');const {data,error}=await api.functions.invoke('invite-client',{headers:{Authorization:'Bearer '+s.session.access_token},body:{email:address,name:c.name,password,workspace_client_id:id}});if(error){let message=error.message;try{const body=await error.context.json();message=body.error||message}catch{}throw Error(message)}if(!data?.success)throw Error(data?.error||'Klientoprettelsen mislykkedes');if(profileId===id){$('inviteEmail').value='';$('invitePassword').value='';text('inviteStatus','Klientadgang oprettet til '+address);void loadPortal(id)}else alert('Klientadgang oprettet til '+address)}catch(e){if(profileId===id){text('inviteStatus','Fejl: '+e.message);$('invite').disabled=false}else alert(e.message)}finally{inviting=false;if(profileId!==id&&profileId)void loadPortal(profileId)}};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.go)go(d.go);if(d.profile)openProfile(d.profile);if(d.profilePane)openProfilePane(d.profilePane);if(d.edit)edit(d.edit);if(d.profileGo){go(d.profileGo);$(sels[d.profileGo]).value=profileId;lists();if(d.profileGo==='energy')fillEnergy()}if(d.editExercise)editCoachExercise(d.editExercise);if(d.editMeal)editCoachMeal(d.editMeal);if(d.moveExercise)moveExercise(d.moveExercise,Number(d.direction));if(d.remove){const [k,id]=d.remove.split(':');if(k==='exercises'&&editingExercise===id)resetCoachExercise();if(k==='meals'&&editingMeal===id)resetCoachMeal();db[k]=db[k].filter(x=>x.id!==id);save()}if(d.delete){if(inviting)return alert('Vent på klientoprettelsen');const id=d.delete;try{const q=await api.from('client_portal').select('client_id').eq('coach_id',account).eq('workspace_client_id',id);if(q.error)throw q.error;if(q.data.length)return alert('Klienten har portaladgang. Fjern adgangen sikkert før sletning.');if(!confirm('Slet klient og registreringer?'))return;db.clients=db.clients.filter(x=>x.id!==id);for(const k of ['exercises','meals','followups','energyRecords','macroRecords'])db[k]=db[k].filter(x=>x.client!==id);save()}catch(err){alert(err.message)}}});$('profileEdit').onclick=()=>edit(profileId);function fillEnergy(){const c=db.clients.find(x=>x.id===v('energyClient'));if(c)for(const k of ['age','height','weight','sex'])$(k).value=c[k]||'';text('calories','');text('details','')}$('energyClient').onchange=fillEnergy;for(const id of ['trainingClient','foodClient','followClient'])$(id).onchange=lists;$('calculate').onclick=()=>{const a=n('age'),h=n('height'),w=n('weight'),p=n('pal'),sex=v('sex');if(!(a>0&&h>0&&w>0&&p>=1&&p<=3&&sex))return alert('Kontrollér oplysninger');const bmr=10*w+6.25*h-5*a+(sex==='male'?5:-161),maintenance=bmr*p,target=Math.round(maintenance+n('adjust'));text('calories',target+' kcal/dag');text('details',`Hvileforbrænding: ${Math.round(bmr)} kcal · Vedligehold: ${Math.round(maintenance)} kcal`);if(v('energyClient')){db.energyRecords.push({id:uid(),client:v('energyClient'),date:new Date().toISOString(),target,pal:p,bmr:Math.round(bmr),maintenance:Math.round(maintenance),age:a,height:h,weight:w,sex,adjust:n('adjust')});save()}};$('calculateMacros').onclick=()=>{const client=v('foodClient'),c=db.clients.find(x=>x.id===client),e=latest('energyRecords',client);if(!c||!e)return alert('Beregn klientens energibehov først');const w=Number(c.weight)||Number(e.weight),kcal=Number(e.target),pf=n('pf'),ff=n('ff');if(!(w>0&&kcal>0&&pf>=.5&&pf<=4&&ff>=.3&&ff<=2.5))return alert('Kontrollér faktorer');const protein=Math.round(w*pf),fat=Math.round(w*ff),carbs=Math.round((kcal-protein*4-fat*9)/4);if(carbs<0)return alert('Sænk faktorerne');pending={client,kcal,protein,fat,carbs,proteinFactor:pf,fatFactor:ff};text('macroResult',macro(pending));$('saveMacros').disabled=false};$('saveMacros').onclick=()=>{if(!pending||pending.client!==v('foodClient'))return;db.macroRecords.push({id:uid(),date:new Date().toISOString(),...pending});save()};$('followDate').value=new Date().toLocaleDateString('sv-SE');$('saveFollow').onclick=()=>{if(!v('followClient')||!v('followDate')||n('followWeight')<=0)return alert('Vælg klient, dato og vægt');db.followups.push({id:uid(),client:v('followClient'),date:v('followDate'),weight:n('followWeight'),note:v('followNote')});$('followWeight').value='';$('followNote').value='';save()};$('exportData').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...db},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='elberg-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importData').onchange=async e=>{try{if(!e.target.files[0])return;if(inviting||busy)throw Error('Vent på igangværende handling');const x=JSON.parse(await e.target.files[0].text());if(!['clients','exercises','meals','followups'].every(k=>Array.isArray(x[k])))throw Error('Ugyldig backup');if(!confirm('Erstat alle nuværende data med backup?'))return;db=Object.fromEntries(Object.keys(empty()).map(k=>[k,Array.isArray(x[k])?x[k]:[]]));save()}catch(err){alert(err.message)}finally{e.target.value=''}};render()})();
