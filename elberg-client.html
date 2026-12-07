@@ -169,7 +169,12 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 </div>
 <div class="meal-fields">
 <div><label for="ingredientAmount">Mængde</label><input id="ingredientAmount" type="number" inputmode="decimal" min="0.1" max="10000" step="0.1"></div>
-<div><label for="ingredientUnit">Enhed</label><select id="ingredientUnit"><option value="g">Gram</option><option value="stk" disabled>Styk</option></select></div>
+<div><label for="ingredientUnit">Enhed</label><select id="ingredientUnit"><option value="g">Gram (g)</option><option value="stk" disabled>Styk</option><option value="ml">Milliliter (ml)</option><option value="dl">Deciliter (dl)</option><option value="l">Liter (l)</option><option value="tsk">Teske (tsk)</option><option value="spsk">Spiseske (spsk)</option></select></div>
+</div>
+<div id="ingredientVolumeConversion" hidden>
+<label for="ingredientGramsPer100Ml">Gram pr. 100 ml af fødevaren</label>
+<input id="ingredientGramsPer100Ml" type="number" inputmode="decimal" min="0.1" max="1000" step="any">
+<p class="muted">Vej 1 dl, eller brug vægten pr. 100 ml fra pakken.</p>
 </div>
 <p id="ingredientWeight" class="muted"></p>
 <button type="button" id="addIngredient">Tilføj ingrediens</button>
@@ -470,8 +475,9 @@ const nutritionText=get=>nutrients.map(([key,label,unit])=>
 const ingredientTotals=()=>Object.fromEntries(nutrients.map(([key])=>[
   key,roundAmount(mealIngredients.reduce((sum,item)=>sum+item[key],0))
 ]));
+const volumeInMl={ml:1,dl:100,l:1000,tsk:5,spsk:15};
 const ingredientLabel=item=>item.name+' · '+formatAmount.format(item.amount)+' '+item.unit+
-  (item.unit==='stk'?' (ca. '+formatAmount.format(item.grams)+' g)':'');
+  (item.unit!=='g'&&Number.isFinite(item.grams)?' (ca. '+formatAmount.format(item.grams)+' g)':'');
 
 for(const [key,label,unit] of nutrients){
   const field=document.createElement('div');
@@ -493,8 +499,10 @@ function showIngredientFields(){
   const food=$('ingredientFood').value;
   $('customNutrition').classList.toggle('hidden',food!=='custom');
   const byPiece=Boolean(selectedFoods.get(food)?.pieceGrams);
-  $('ingredientUnit').options[1].disabled=!byPiece;
-  if(!byPiece)$('ingredientUnit').value='g';
+  const unit=$('ingredientUnit');
+  unit.querySelector('[value=stk]').disabled=!byPiece;
+  if(!byPiece&&unit.value==='stk')unit.value='g';
+  $('ingredientVolumeConversion').hidden=!volumeInMl[unit.value];
   $('ingredientWeight').textContent=$('ingredientUnit').value==='stk'
     ?'Stykvægt er anslået. Du kan vælge gram, hvis du har vejet mandlerne.':'';
 }
@@ -524,7 +532,7 @@ function renderIngredients(){
 }
 
 function clearIngredientFields(){
-  for(const id of ['ingredientFood','ingredientAmount','ingredientName',...nutrients.map(([key])=>'custom-'+key)])$(id).value='';
+  for(const id of ['ingredientFood','ingredientAmount','ingredientName','ingredientGramsPer100Ml',...nutrients.map(([key])=>'custom-'+key)])$(id).value='';
   $('ingredientUnit').value='g';
   $('foodSearch').value='';
   $('ownFoodStatus').textContent='';
@@ -583,7 +591,10 @@ $('saveOwnFood').onclick=async()=>{
   }
 };
 
-$('foodSearch').oninput=()=>showFoodResults('');
+$('foodSearch').oninput=()=>{
+  $('ingredientGramsPer100Ml').value='';
+  showFoodResults('');
+};
 $('foodSearch').onkeydown=event=>{
   if(event.key==='Enter'){
     event.preventDefault();
@@ -591,7 +602,10 @@ $('foodSearch').onkeydown=event=>{
   }
 };
 $('mealMode').onchange=setMealMode;
-$('ingredientFood').onchange=showIngredientFields;
+$('ingredientFood').onchange=()=>{
+  $('ingredientGramsPer100Ml').value='';
+  showIngredientFields();
+};
 $('ingredientUnit').onchange=showIngredientFields;
 $('addIngredient').onclick=()=>{
   const food=$('ingredientFood').value;
@@ -610,7 +624,18 @@ $('addIngredient').onclick=()=>{
     status.textContent='Vælg en fødevare, indtast en gyldig mængde og udfyld eventuelle værdier pr. 100 g.';
     return;
   }
-  const grams=unit==='stk'?amount*values.pieceGrams:amount;
+  const conversion=$('ingredientGramsPer100Ml');
+  if(volumeInMl[unit]&&(!conversion.checkValidity()||!Number.isFinite(conversion.valueAsNumber))){
+    status.textContent='Indtast, hvad 100 ml af fødevaren vejer i gram.';
+    conversion.focus();
+    return;
+  }
+  const grams=volumeInMl[unit]?amount*volumeInMl[unit]*conversion.valueAsNumber/100:
+    unit==='stk'?amount*values.pieceGrams:amount;
+  if(grams>10000){
+    status.textContent='Vælg en mængde på højst 10 kg pr. ingrediens.';
+    return;
+  }
   const amounts=Object.fromEntries(nutrients.map(([key])=>[key,values[key]*grams/100]));
   mealIngredients.push({name:values.name,amount,unit,grams:roundAmount(grams),...amounts});
   clearIngredientFields();
