@@ -90,9 +90,14 @@ summary{cursor:pointer;font-weight:650}
   <b class="gold">Klientens måltidslog</b>
   <label for="coachMealDate">Dato</label>
   <input id="coachMealDate" type="date">
+  <p><b>Kaloriemål pr. dag</b><br><span id="coachMealKcalTarget"></span></p>
   <button id="refreshCoachMeals" type="button" class="secondary">Opdatér måltidslog</button>
   <p id="coachMealStatus" class="muted" role="status"></p>
   <div id="coachMealLog"></div>
+  <div id="coachMealDayTotal" class="entry" hidden>
+    <b>I alt for dagen</b>
+    <p id="coachMealDayAmounts" class="gold" role="status"></p>
+  </div>
 </div>
 <details class="stat"><summary>Se kostplan og makromål</summary><div id="profileNutritionDetails"></div></details>
 </div>
@@ -733,6 +738,11 @@ async function loadCoachMeals() {
   const date = v('coachMealDate');
   const log = $('coachMealLog');
   log.replaceChildren();
+  $('coachMealDayTotal').hidden = true;
+  text('coachMealDayAmounts', '');
+  const target = [latest('macroRecords', client)?.kcal, latest('energyRecords', client)?.target]
+    .map(Number).find(value => Number.isFinite(value) && value > 0);
+  text('coachMealKcalTarget', target === undefined ? 'Intet kaloriemål gemt' : mealAmount.format(target) + ' kcal');
   if (!account || !client || !date) {
     text('coachMealStatus', 'Vælg en dato.');
     return;
@@ -761,23 +771,20 @@ async function loadCoachMeals() {
       meals.push(...data);
       if (data.length < pageSize) break;
     }
-    if (!meals.length) {
-      text('coachMealStatus', 'Ingen registrerede måltider på denne dato.');
-      return;
-    }
-
     const amounts = getAmount => mealNutrients.map(([key, label, unit]) => {
       const amount = mealAmount.format(getAmount(key)) + ' ' + unit;
       return label ? label + ' ' + amount : amount;
     }).join(' · ');
     const total = amounts(key => meals.reduce((sum, item) => sum + Math.round(Number(item[key]) * 10), 0) / 10);
-    text('coachMealStatus', '');
+    text('coachMealStatus', meals.length ? '' : 'Ingen registrerede måltider på denne dato.');
+    text('coachMealDayAmounts', total);
+    $('coachMealDayTotal').hidden = false;
     const ingredients = items => Array.isArray(items) && items.length
       ? '<ul>' + items.filter(item => item && typeof item.name === 'string').map(item =>
         `<li>${esc(item.name)} · ${mealAmount.format(Number(item.amount))} ${esc(item.unit)}${item.unit === 'stk' ? ' (ca. ' + mealAmount.format(Number(item.grams)) + ' g)' : ''}</li>`
       ).join('') + '</ul>'
       : '';
-    log.innerHTML = `<p><b>I alt for dagen</b><br>${total}</p>` + meals.map(item =>
+    log.innerHTML = meals.map(item =>
       `<div class="entry"><b>${esc(item.name)}</b><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p>${ingredients(item.ingredients)}</div>`
     ).join('');
   } catch {
