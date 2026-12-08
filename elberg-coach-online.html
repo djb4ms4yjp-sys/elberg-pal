@@ -23,6 +23,9 @@ summary{cursor:pointer;font-weight:650}
 .client-list .entry p{margin:4px 0}
 .client-list .entry button{margin:4px 6px 0 0}
 @media(min-width:650px){.client-list .entry{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+.catalog-video-filter{display:flex;align-items:center;gap:8px;margin-top:8px}
+.catalog-video-filter input{width:20px;height:20px;margin:0}
+.catalog-video-filter label{margin:0;padding:10px 0}
 </style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card"><span id="syncStatus"></span><button class="secondary" id="retry">Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active"><h2>Overblik</h2>
 <div class="card">
 <h3>Beskeder <span id="coachInboxBadge" class="message-badge" hidden></span></h3>
@@ -127,6 +130,10 @@ summary{cursor:pointer;font-weight:650}
 <summary>Vælg fra øvelseskataloget</summary>
 <label for="coachExerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="coachExerciseSearch" type="search" placeholder="F.eks. roning">
+<div class="catalog-video-filter">
+<input id="coachExerciseVideoOnly" type="checkbox">
+<label for="coachExerciseVideoOnly">Vis kun øvelser med video</label>
+</div>
 <label for="coachExercisePick">Øvelse fra kataloget</label>
 <select id="coachExercisePick"><option value="">Vælg øvelse</option></select>
 <p id="coachExerciseDescription" class="muted"></p>
@@ -135,6 +142,7 @@ summary{cursor:pointer;font-weight:650}
 <label for="coachCatalogVideoUrl">Videolink til øvelsen</label>
 <input id="coachCatalogVideoUrl" type="url" inputmode="url" maxlength="2048" placeholder="https://">
 <button type="button" class="secondary" id="saveCoachCatalogVideo">Gem video i katalog</button>
+<button type="button" class="secondary" id="removeCoachCatalogVideo" hidden>Fjern video</button>
 </div>
 <p class="muted" id="coachCatalogVideoStatus" role="status"></p>
 <p id="coachExerciseStatus" class="muted" role="status"></p>
@@ -244,6 +252,7 @@ function loadCoachExerciseCatalog(){
 }
 
 let savingCoachCatalogVideo=false;
+let catalogVideoExerciseId=null;
 function catalogVideoUrl(value){
   try{
     const url=new URL(value);
@@ -252,60 +261,91 @@ function catalogVideoUrl(value){
     return '';
   }
 }
-function renderCoachCatalogVideo(){
+function renderCoachCatalogVideo(resetInput=false){
   const item=coachExercisesCatalog.get(v('coachExercisePick'));
   const link=$('coachExerciseVideo');
   const url=catalogVideoUrl(item?.video_url);
+  const hasSavedLink=Boolean(item?.video_url);
   link.hidden=!url;
   if(url)link.href=url;
   else link.removeAttribute('href');
-  $('coachAddCatalogVideo').hidden=!item||Boolean(url);
+  $('coachAddCatalogVideo').hidden=!item;
+  $('removeCoachCatalogVideo').hidden=!hasSavedLink;
+  text('saveCoachCatalogVideo',hasSavedLink?'Udskift video':'Gem video i katalog');
+  if(resetInput||catalogVideoExerciseId!==item?.id){
+    catalogVideoExerciseId=item?.id;
+    $('coachCatalogVideoUrl').value=url;
+    text('coachCatalogVideoStatus','');
+  }
 }
-$('saveCoachCatalogVideo').onclick=async()=>{
+
+async function changeCoachCatalogVideo(remove=false){
   const item=coachExercisesCatalog.get(v('coachExercisePick'));
   if(!account||!item||savingCoachCatalogVideo)return;
-  const url=catalogVideoUrl(v('coachCatalogVideoUrl').trim());
-  if(!url||url.length>2048)return text('coachCatalogVideoStatus','Indtast et gyldigt link, der starter med https://.');
+  const previous=item.video_url??null;
+  const url=remove?null:catalogVideoUrl(v('coachCatalogVideoUrl').trim());
+  if(!remove&&(!url||url.length>2048)){
+    return text('coachCatalogVideoStatus','Indtast et gyldigt link, der starter med https://.');
+  }
+  if(remove&&(!previous||!confirm('Fjern videoen fra '+item.name+' i øvelseskataloget?')))return;
   savingCoachCatalogVideo=true;
   $('saveCoachCatalogVideo').disabled=true;
+  $('removeCoachCatalogVideo').disabled=true;
   try{
-    const {data,error}=await api.rpc('add_exercise_catalog_video',{p_exercise_id:item.id,p_video_url:url});
+    const {data,error}=await api.rpc('edit_exercise_catalog_video',{
+      p_exercise_id:item.id,p_expected_video_url:previous,p_video_url:url
+    });
     if(error)throw error;
     if(data){
       item.video_url=url;
-      renderCoachCatalogVideo();
-      text('coachCatalogVideoStatus','Videoen er gemt i kataloget.');
+      const selected=v('coachExercisePick');
+      renderCoachExercises(selected);
+      if(selected===item.id){
+        renderCoachCatalogVideo(true);
+        text('coachCatalogVideoStatus',remove?'Videoen er fjernet.':'Videolinket er gemt.');
+      }
     }else{
       exerciseCatalogRequest=null;
       await loadCoachExerciseCatalog();
-      text('coachCatalogVideoStatus','Kataloget er opdateret. Tjek, om øvelsen allerede har en video.');
+      if(v('coachExercisePick')===item.id){
+        renderCoachCatalogVideo(true);
+        text('coachCatalogVideoStatus','Videolinket er ændret et andet sted. Tjek det aktuelle link.');
+      }
     }
   }catch{
-    text('coachCatalogVideoStatus','Videoen kunne ikke gemmes. Prøv igen.');
+    if(v('coachExercisePick')===item.id){
+      text('coachCatalogVideoStatus',remove?'Videoen kunne ikke fjernes.':'Videolinket kunne ikke gemmes.');
+    }
   }finally{
     savingCoachCatalogVideo=false;
     $('saveCoachCatalogVideo').disabled=false;
+    $('removeCoachCatalogVideo').disabled=false;
   }
-};
+}
+$('saveCoachCatalogVideo').onclick=()=>changeCoachCatalogVideo();
+$('removeCoachCatalogVideo').onclick=()=>changeCoachCatalogVideo(true);
 
 function renderCoachExercises(selected=''){
   const query=wordsFor(v('coachExerciseSearch'));
+  const videoOnly=$('coachExerciseVideoOnly').checked;
   const select=$('coachExercisePick');
   select.replaceChildren(new Option('Vælg øvelse',''));
   const groups=new Map();
   for(const exercise of coachExercisesCatalog.values()){
     const searchable=catalogNormalize(exercise.name+' '+exercise.category);
-    if(!query.every(word=>searchable.includes(word)))continue;
+    const hasVideo=Boolean(catalogVideoUrl(exercise.video_url));
+    if(!query.every(word=>searchable.includes(word))||(videoOnly&&!hasVideo))continue;
     if(!groups.has(exercise.category)){
       const group=document.createElement('optgroup');
       group.label=exercise.category;
       groups.set(exercise.category,group);
       select.appendChild(group);
     }
-    groups.get(exercise.category).appendChild(new Option(exercise.name,exercise.id));
+    const label=hasVideo?exercise.name+' · Video':exercise.name;
+    groups.get(exercise.category).appendChild(new Option(label,exercise.id));
   }
   select.value=[...select.options].some(option=>option.value===selected)?selected:'';
-  text('coachExerciseStatus',query.length&&select.options.length===1?'Ingen øvelser fundet.':'');
+  text('coachExerciseStatus',(query.length||videoOnly)&&select.options.length===1?'Ingen øvelser fundet.':'');
   renderCoachCatalogVideo();
 }
 
@@ -341,10 +381,9 @@ function editCoachExercise(id){
 }
 
 $('coachExerciseSearch').oninput=()=>renderCoachExercises(pickedExercise?.id);
+$('coachExerciseVideoOnly').onchange=()=>renderCoachExercises(v('coachExercisePick'));
 $('coachExercisePick').onchange=()=>{
-  $('coachCatalogVideoUrl').value='';
-  text('coachCatalogVideoStatus','');
-  renderCoachCatalogVideo();
+  renderCoachCatalogVideo(true);
   const item=coachExercisesCatalog.get(v('coachExercisePick'));
   if(!item)return;
   pickedExercise=item;
