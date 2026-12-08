@@ -129,7 +129,18 @@ summary{cursor:pointer;font-weight:650}
 </details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
 <input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
 <datalist id="coachTrainingDays"></datalist>
-<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div><div class="card" id="exerciseList"></div></section><section id="nutrition"><h2>Kostplan</h2><div class="card"><label>Klient</label><select id="foodClient"></select><h3>Automatisk makrofordeling</h3><div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button><p id="macroSaved"></p></div><div class="card">
+<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div><details class="card" id="renameCoachTrainingDay" hidden>
+<summary>Omdøb træningsdag</summary>
+<form id="renameCoachTrainingDayForm">
+<label for="coachDayToRename">Træningsdag</label>
+<select id="coachDayToRename" required></select>
+<label for="coachNewDayName">Ny overskrift</label>
+<input id="coachNewDayName" maxlength="60" required>
+<button type="submit">Gem overskrift</button>
+<p id="coachDayRenameStatus" class="muted" role="status"></p>
+</form>
+</details>
+<div class="card" id="exerciseList"></div></section><section id="nutrition"><h2>Kostplan</h2><div class="card"><label>Klient</label><select id="foodClient"></select><h3>Automatisk makrofordeling</h3><div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button><p id="macroSaved"></p></div><div class="card">
 <h3>Måltid i kostplanen</h3>
 <label for="meal">Måltidets navn</label><input id="meal" maxlength="120">
 <label for="coachMealMode">Registrér med</label>
@@ -474,6 +485,11 @@ function renderTraining() {
   const exercises = rows('exercises', v('trainingClient') || 'general');
   const days=[...new Set(exercises.map(item=>item.trainingDay).filter(Boolean))];
   $('coachTrainingDays').replaceChildren(...days.map(day=>new Option(day,day)));
+  const daySelect=$('coachDayToRename');
+  const previous=daySelect.value;
+  $('renameCoachTrainingDay').hidden=days.length===0;
+  daySelect.replaceChildren(new Option('Vælg træningsdag',''),...days.map(day=>new Option(day,day)));
+  if(days.includes(previous))daySelect.value=previous;
   $('exerciseList').innerHTML = exercises.map((item, index) => {
     const button = (direction, label, disabled) =>
       `<button class="secondary" data-move-exercise="${esc(item.id)}" data-direction="${direction}" aria-label="${label}: ${esc(item.name)}" ${disabled ? 'disabled' : ''}>${label}</button>`;
@@ -485,6 +501,29 @@ function renderTraining() {
     </div>`;
   }).join('') || 'Ingen øvelser endnu.';
 }
+$('coachDayToRename').onchange=()=>{
+  $('coachNewDayName').value=v('coachDayToRename');
+  text('coachDayRenameStatus','');
+};
+$('renameCoachTrainingDayForm').onsubmit=event=>{
+  event.preventDefault();
+  const previous=v('coachDayToRename');
+  const name=v('coachNewDayName').trim();
+  const exercises=rows('exercises',v('trainingClient')||'general');
+  if(!previous||name.length<1||name.length>60)return text('coachDayRenameStatus','Indtast en overskrift på 1–60 tegn.');
+  if(exercises.some(item=>item.trainingDay&&item.trainingDay!==previous&&
+    item.trainingDay.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){
+    return text('coachDayRenameStatus','En anden træningsdag har allerede den overskrift.');
+  }
+  for(const item of exercises){
+    if(item.trainingDay===previous)item.trainingDay=name;
+  }
+  if(v('coachTrainingDay')===previous)$('coachTrainingDay').value=name;
+  save();
+  $('coachDayToRename').value=name;
+  $('coachNewDayName').value=name;
+  text('coachDayRenameStatus','Overskriften er ændret. Se gemmestatus øverst.');
+};
 function moveExercise(id, direction) {
   const exercises = rows('exercises', v('trainingClient') || 'general');
   const index = exercises.findIndex(item => item.id === id);
@@ -501,7 +540,13 @@ function moveExercise(id, direction) {
 function lists(){const f=v('foodClient');
   const trainingClient=v('trainingClient')||'general';
   const foodClient=f||'general';
-  if(draftTrainingClient!==trainingClient){draftTrainingClient=trainingClient;resetCoachExercise()}
+  if(draftTrainingClient!==trainingClient){
+    draftTrainingClient=trainingClient;
+    resetCoachExercise();
+    $('renameCoachTrainingDayForm').reset();
+    $('renameCoachTrainingDay').open=false;
+    text('coachDayRenameStatus','');
+  }
   if(draftFoodClient!==foodClient){draftFoodClient=foodClient;resetCoachMeal()}
   renderTraining();$('mealList').innerHTML=rows('meals',f||'general').map(item=>`<div class="entry">${meal(item)}
   <button class="secondary" data-edit-meal="${esc(item.id)}">Rediger</button>

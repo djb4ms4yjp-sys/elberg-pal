@@ -277,6 +277,15 @@ h1{font-size:23px}
 <div id="trainingDayPicker" hidden>
 <label for="trainingDay">Vælg træningsdag</label>
 <select id="trainingDay"></select>
+<details class="disclosure" id="renameClientTrainingDay">
+<summary>Omdøb træningsdag</summary>
+<form id="renameClientTrainingDayForm">
+<label for="clientNewDayName">Din overskrift</label>
+<input id="clientNewDayName" maxlength="60" required>
+<button type="submit" class="quiet" id="saveClientDayName">Gem overskrift</button>
+<p class="muted" id="clientDayRenameStatus" role="status"></p>
+</form>
+</details>
 </div>
 <div id="training"></div>
 <details id="ownTrainingExercises" class="disclosure">
@@ -1239,11 +1248,33 @@ const trainingCatalog=new Map();
 let clientExercises=[];
 let coachExercises=[];
 let setsForTrainingDate=new Map();
+let clientTrainingDayNames=new Map();
+let savingClientDayName=false;
+
+function showClientDayNameField(){
+  const day=$('trainingDay').value;
+  $('renameClientTrainingDay').hidden=!day;
+  $('clientNewDayName').value=clientTrainingDayNames.get(day)??day;
+  $('clientDayRenameStatus').textContent='';
+}
+
+async function loadClientTrainingDayNames(client){
+  const {data,error}=await api.from('client_training_day_names').select('training_day,display_name')
+    .eq('client_id',client);
+  if(userId!==client||error||!data)return;
+  clientTrainingDayNames=new Map(data.map(row=>[row.training_day,row.display_name]));
+}
 
 function setTrainingDayOptions(){
   const days=[...new Set(coachExercises.map(item=>item.trainingDay))];
   $('trainingDayPicker').hidden=!days.some(Boolean);
-  $('trainingDay').replaceChildren(...days.map(day=>new Option(day||'Øvelser uden fast dag',day)));
+  const picker=$('trainingDay');
+  const selected=picker.value;
+  picker.replaceChildren(...days.map(day=>new Option(
+    clientTrainingDayNames.get(day)||(day||'Øvelser uden fast dag'),day
+  )));
+  if(days.includes(selected))picker.value=selected;
+  showClientDayNameField();
 }
 
 function renderTrainingSetCount(){
@@ -1440,9 +1471,12 @@ async function setupTraining(plan,dayAssignments){
     const day=Object.hasOwn(dayAssignments,id)?dayAssignments[id]:item.trainingDay;
     return {...item,id,trainingDay:typeof day==='string'?day.trim():''};
   });
+  const client=userId;
+  clientTrainingDayNames=new Map();
+  if(coachExercises.some(item=>item.trainingDay))await loadClientTrainingDayNames(client);
+  if(userId!==client)return;
   setTrainingDayOptions();
   renderTrainingExercises();
-  const client=userId;
   $('trainingDate').value=new Date().toLocaleDateString('sv-SE');
   try{
     const [catalog,extras,custom]=await Promise.all([
@@ -1772,7 +1806,46 @@ async function deleteTrainingSet(id){
   }
 }
 
-$('trainingDay').onchange=renderTrainingExercises;
+$('trainingDay').onchange=()=>{
+  showClientDayNameField();
+  renderTrainingExercises();
+};
+$('renameClientTrainingDayForm').onsubmit=async event=>{
+  event.preventDefault();
+  const client=userId;
+  const day=$('trainingDay').value;
+  const name=$('clientNewDayName').value.trim();
+  const status=$('clientDayRenameStatus');
+  if(!client||!day||savingClientDayName)return;
+  if(name.length<1||name.length>60){
+    status.textContent='Indtast en overskrift på 1–60 tegn.';
+    return;
+  }
+  if([...$('trainingDay').options].some(option=>option.value!==day&&
+    option.text.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){
+    status.textContent='En anden træningsdag har allerede den overskrift.';
+    return;
+  }
+  savingClientDayName=true;
+  $('saveClientDayName').disabled=true;
+  status.textContent='Gemmer overskriften…';
+  try{
+    const {error}=await api.from('client_training_day_names').upsert({
+      client_id:client,training_day:day,display_name:name
+    });
+    if(error)throw error;
+    if(userId!==client)return;
+    clientTrainingDayNames.set(day,name);
+    const current=$('trainingDay').value;
+    setTrainingDayOptions();
+    if(current===day)status.textContent='Overskriften er gemt.';
+  }catch{
+    if(userId===client&&$('trainingDay').value===day)status.textContent='Overskriften kunne ikke gemmes.';
+  }finally{
+    savingClientDayName=false;
+    $('saveClientDayName').disabled=false;
+  }
+};
 $('trainingDate').onchange=loadTrainingSets;
 $('refreshTrainingSets').onclick=refreshTraining;
 $('trainingUnit').onchange=()=>{
