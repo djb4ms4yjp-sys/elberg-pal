@@ -101,7 +101,10 @@ h1{font-size:23px}
 .training-row>div{min-width:0}
 .training-row p{margin:4px 0 0}
 .training-row>button{margin:0;padding:8px 10px;width:auto;font-size:.81rem}
-.training-row>form,.training-row>.exercise-options{grid-column:1/-1}
+.training-row>form,.training-row>.exercise-options,.training-row>.training-video{grid-column:1/-1}
+.training-video summary{color:var(--accent);min-height:44px;padding:12px 0}
+.training-video iframe,.training-video video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#111}
+.training-video a{display:inline-block;min-height:44px;padding:10px 0;color:var(--accent)}
 .exercise-options{color:#bbb;font-size:.85rem}
 .exercise-options button{width:auto}
 #trainingSetForm{background:#151412}
@@ -302,7 +305,6 @@ h1{font-size:23px}
 <details id="trainingDescription" class="disclosure" hidden>
 <summary>Sådan udføres øvelsen</summary>
 <p id="trainedExerciseDescription" class="muted"></p>
-<a id="trainingExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
 </details>
 <div class="meal-fields">
 <div><label for="trainingWeight">Belastning kg (valgfri)</label><input id="trainingWeight" type="number" inputmode="decimal" min="0" max="1500" step="0.01" placeholder="Tom ved kropsvægt"></div>
@@ -439,6 +441,7 @@ function openPortalPanel(name){
     button.setAttribute('aria-pressed',String(button.dataset.portalGo===name));
   }
   if(name!=='nutrition')closeBarcodeScanner();
+  if(name!=='training')closeTrainingVideos();
   clientChat?.setActive(name==='messages');
   window.scrollTo(0,0);
 }
@@ -1241,6 +1244,7 @@ show('history',['Historikken kunne ikke hentes.']);
 }
 
 function openTrainingPanel(name){
+  if(name!=='program')closeTrainingVideos();
   $('trainingDateCard').hidden=name==='add';
   for(const panel of document.querySelectorAll('[data-training-panel]')){
     panel.hidden=panel.dataset.trainingPanel!==name;
@@ -1342,6 +1346,60 @@ function showExerciseVideo(id,value){
   return Boolean(url);
 }
 
+function closeTrainingVideos(except){
+  for(const video of document.querySelectorAll('.training-video[open]')){
+    if(video!==except)video.open=false;
+  }
+}
+
+function createTrainingVideo(url,name){
+  const address=new URL(url);
+  const host=address.hostname;
+  let youtubeId='';
+  if(host==='youtu.be')youtubeId=address.pathname.split('/')[1]??'';
+  if(['youtube.com','www.youtube.com','m.youtube.com'].includes(host)){
+    youtubeId=address.searchParams.get('v')??address.pathname.match(/^\/(?:shorts|embed)\/([^/]+)/)?.[1]??'';
+  }
+  const youtube=/^[A-Za-z0-9_-]{11}$/.test(youtubeId);
+  const direct=/\.(mp4|webm|ogg)$/i.test(address.pathname);
+  const link=document.createElement('a');
+  link.href=url;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.setAttribute('aria-label','Se video: '+name);
+  if(!youtube&&!direct){
+    link.className='training-video';
+    link.textContent='Se video';
+    return link;
+  }
+  const details=document.createElement('details');
+  details.className='training-video';
+  const summary=document.createElement('summary');
+  summary.textContent='Se video';
+  summary.setAttribute('aria-label','Se video: '+name);
+  const player=document.createElement('div');
+  link.textContent='Åbn video i ny fane';
+  details.append(summary,player,link);
+  details.addEventListener('toggle',()=>{
+    player.replaceChildren();
+    if(!details.open)return;
+    closeTrainingVideos(details);
+    const media=document.createElement(youtube?'iframe':'video');
+    if(youtube){
+      media.src='https://www.youtube-nocookie.com/embed/'+youtubeId;
+      media.title='Video: '+name;
+      media.allowFullscreen=true;
+    }else{
+      media.src=url;
+      media.controls=true;
+      media.playsInline=true;
+      media.preload='metadata';
+    }
+    player.appendChild(media);
+  });
+  return details;
+}
+
 function renderTrainingExercises(){
   const form=$('trainingSetForm');
   const current=$('trainedExercise').value;
@@ -1390,6 +1448,8 @@ function renderTrainingExercises(){
         openTrainingExercise(key,true);
       };
       row.appendChild(log);
+      const video=exerciseVideoUrl(item.video_url)||exerciseVideoUrl(exerciseCatalogEntry(item)?.video_url);
+      if(video)row.appendChild(createTrainingVideo(video,item.name));
       if(source==='client'){
         const remove=document.createElement('button');
         remove.type='button';
@@ -1430,9 +1490,8 @@ function openTrainingExercise(key,focus=false){
   $('trainingFormTitle').textContent='Registrér sæt · '+item.name;
   const catalog=exerciseCatalogEntry(item);
   const description=item.description||catalog?.description||item.note||'';
-  const hasVideo=showExerciseVideo('trainingExerciseVideo',item.video_url||catalog?.video_url);
   $('trainedExerciseDescription').textContent=description;
-  $('trainingDescription').hidden=!description&&!hasVideo;
+  $('trainingDescription').hidden=!description;
   if(key!==previous){
     $('trainingDescription').open=false;
     resetTrainingEntry();
