@@ -299,6 +299,7 @@ h1{font-size:23px}
 <details id="trainingDescription" class="disclosure" hidden>
 <summary>Sådan udføres øvelsen</summary>
 <p id="trainedExerciseDescription" class="muted"></p>
+<a id="trainingExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
 </details>
 <div class="meal-fields">
 <div><label for="trainingWeight">Belastning kg (valgfri)</label><input id="trainingWeight" type="number" inputmode="decimal" min="0" max="1500" step="0.01" placeholder="Tom ved kropsvægt"></div>
@@ -329,12 +330,13 @@ h1{font-size:23px}
 <div id="training-add-panel" class="card" data-training-panel="add" hidden>
 <h2>Tilføj øvelser</h2>
 <details id="exerciseLibrary" class="disclosure">
-<summary>Tilføj øvelse fra kataloget</summary>
+<summary>Vælg fra øvelseskataloget</summary>
 <label for="exerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="exerciseSearch" type="search" placeholder="F.eks. roning eller ryg">
 <label for="catalogExercise">Vælg øvelse</label>
 <select id="catalogExercise"></select>
 <p id="catalogDescription" class="muted"></p>
+<a id="catalogExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
 <button id="addTrainingExercise" type="button" disabled>Tilføj som egen øvelse</button>
 <p id="catalogStatus" class="muted" role="status"></p>
 </details>
@@ -345,16 +347,19 @@ h1{font-size:23px}
 <label for="homeExercise">Vælg hjemmeøvelse</label>
 <select id="homeExercise"></select>
 <p id="homeDescription" class="muted"></p>
+<a id="homeExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
 <button id="addHomeExercise" type="button" disabled>Tilføj hjemmeøvelse</button>
 <p id="homeExerciseStatus" class="muted" role="status"></p>
 </details>
 <details class="disclosure">
-<summary>Opret egen øvelse</summary>
+<summary>Opret og gem egen øvelse</summary>
 <form id="customExerciseForm">
 <label for="customExerciseName">Øvelsens navn</label>
 <input id="customExerciseName" maxlength="160" required>
 <label for="customExerciseDescription">Beskrivelse (valgfri)</label>
 <textarea id="customExerciseDescription" maxlength="1000"></textarea>
+<label for="customExerciseVideo">Videolink (valgfrit)</label>
+<input id="customExerciseVideo" type="url" inputmode="url" maxlength="2048" placeholder="https://">
 <button id="saveCustomExercise" type="submit" disabled>Gem egen øvelse</button>
 <p id="customExerciseStatus" class="muted" role="status"></p>
 </form>
@@ -1288,9 +1293,11 @@ let changingTraining=false;
 let addingExercise=false;
 let customExercisesAvailable=false;
 const homeExerciseIds={
-  band:['band-row','band-curl','band-good-morning','band-side-step','pallof-press'],
+  band:['band-row','band-curl','band-good-morning','band-side-step','pallof-press',
+    'catalog-band-pull-apart','catalog-band-chest-press','catalog-band-triceps-pushdown'],
   bodyweight:['bodyweight-squat','split-squat','calf-raise','glute-bridge','push-up',
-    'wall-push-up','plank','side-plank','dead-bug','bird-dog','side-lying-leg-raise']
+    'wall-push-up','plank','side-plank','dead-bug','bird-dog','side-lying-leg-raise',
+    'catalog-reverse-lunge','catalog-single-leg-glute-bridge','catalog-wall-sit','catalog-hollow-hold']
 };
 const removingExercises=new Set();
 const exerciseKey=name=>searchKey(String(name??'')).replace(/[^a-z0-9]+/g,' ').trim();
@@ -1304,11 +1311,28 @@ const trainingCards=new Map();
 const recentRequests=new Map();
 const trainingDateFormat=new Intl.DateTimeFormat('da-DK',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
-function exerciseDescription(item){
-  if(item.description)return item.description;
+function exerciseCatalogEntry(item){
   const key=exerciseKey(item.name);
-  return trainingCatalog.get(exerciseAliases.get(key))?.description||
-    [...trainingCatalog.values()].find(exercise=>exerciseKey(exercise.name)===key)?.description||item.note||'';
+  return trainingCatalog.get(item.catalogId)||trainingCatalog.get(exerciseAliases.get(key))||
+    [...trainingCatalog.values()].find(exercise=>!exercise.customId&&exerciseKey(exercise.name)===key);
+}
+
+function exerciseVideoUrl(value){
+  try{
+    const url=new URL(value);
+    return url.protocol==='https:'&&!url.username&&!url.password?url.href:'';
+  }catch{
+    return '';
+  }
+}
+
+function showExerciseVideo(id,value){
+  const link=$(id);
+  const url=exerciseVideoUrl(value);
+  link.hidden=!url;
+  if(url)link.href=url;
+  else link.removeAttribute('href');
+  return Boolean(url);
 }
 
 function renderTrainingExercises(){
@@ -1397,9 +1421,11 @@ function openTrainingExercise(key,focus=false){
   if(item.source==='client')$('ownTrainingExercises').open=true;
   card.log.setAttribute('aria-expanded','true');
   $('trainingFormTitle').textContent='Registrér sæt · '+item.name;
-  const description=exerciseDescription(item);
+  const catalog=exerciseCatalogEntry(item);
+  const description=item.description||catalog?.description||item.note||'';
+  const hasVideo=showExerciseVideo('trainingExerciseVideo',item.video_url||catalog?.video_url);
   $('trainedExerciseDescription').textContent=description;
-  $('trainingDescription').hidden=!description;
+  $('trainingDescription').hidden=!description&&!hasVideo;
   if(key!==previous){
     $('trainingDescription').open=false;
     resetTrainingEntry();
@@ -1413,12 +1439,14 @@ function openTrainingExercise(key,focus=false){
 function catalogSelection(){
   const exercise=trainingCatalog.get($('catalogExercise').value);
   $('catalogDescription').textContent=exercise?.description??'';
+  showExerciseVideo('catalogExerciseVideo',exercise?.video_url);
   const added=clientExercises.some(item=>item.id===exercise?.id);
   $('addTrainingExercise').textContent=added?'Øvelsen er tilføjet':'Tilføj som egen øvelse';
   $('addTrainingExercise').disabled=addingExercise||!exercise||added;
   const home=trainingCatalog.get($('homeExercise').value);
   const homeAdded=clientExercises.some(item=>item.id===home?.id);
   $('homeDescription').textContent=home?.description??'';
+  showExerciseVideo('homeExerciseVideo',home?.video_url);
   $('addHomeExercise').textContent=homeAdded?'Øvelsen er tilføjet':'Tilføj hjemmeøvelse';
   $('addHomeExercise').disabled=addingExercise||!home||homeAdded;
   $('saveCustomExercise').disabled=addingExercise||!customExercisesAvailable;
@@ -1456,7 +1484,7 @@ function renderHomeExercises(){
   }
   catalogSelection();
 }
-const customExercise=row=>({...row,customId:row.id,id:'custom-'+row.id});
+const customExercise=row=>({...row,customId:row.id,id:'custom-'+row.id,category:'Mine egne øvelser'});
 
 async function setupTraining(plan,dayAssignments){
   clientExercises=[];
@@ -1480,16 +1508,22 @@ async function setupTraining(plan,dayAssignments){
   $('trainingDate').value=new Date().toLocaleDateString('sv-SE');
   try{
     const [catalog,extras,custom]=await Promise.all([
-      api.from('exercise_catalog').select('id,name,category,description').order('category').order('name'),
+      api.from('exercise_catalog').select('id,name,category,description,video_url').order('category').order('name'),
       api.from('client_extra_exercises').select('exercise_id').eq('client_id',client).order('created_at'),
-      api.from('client_custom_exercises').select('id,name,description').eq('client_id',client).order('created_at')
+      api.from('client_custom_exercises').select('id,name,description,is_active,video_url').eq('client_id',client).order('created_at')
     ]);
     if(userId!==client)return;
     if(catalog.error||extras.error)throw catalog.error||extras.error;
     for(const item of catalog.data)trainingCatalog.set(item.id,item);
     clientExercises=extras.data.map(row=>trainingCatalog.get(row.exercise_id)).filter(Boolean);
     customExercisesAvailable=!custom.error;
-    if(customExercisesAvailable)clientExercises.push(...custom.data.map(customExercise));
+    if(customExercisesAvailable){
+      for(const row of custom.data){
+        const exercise=customExercise(row);
+        trainingCatalog.set(exercise.id,exercise);
+        if(row.is_active)clientExercises.push(exercise);
+      }
+    }
     $('customExerciseStatus').textContent=custom.error?'Egne øvelser kunne ikke hentes.':'';
     renderExerciseCatalog();
     renderHomeExercises();
@@ -1521,8 +1555,12 @@ async function addCatalogExercise(selectId,statusId){
   addingExercise=true;
   catalogSelection();
   try{
-    const {error}=await api.from('client_extra_exercises').insert({exercise_id:exercise.id});
-    if(error&&error.code!=='23505')throw error;
+    if(exercise.customId){
+      await setCustomExerciseActive(exercise,true);
+    }else{
+      const {error}=await api.from('client_extra_exercises').insert({exercise_id:exercise.id});
+      if(error&&error.code!=='23505')throw error;
+    }
     clientExercises.push(exercise);
     renderTrainingExercises();
     openTrainingExercise('client:'+exercise.id);
@@ -1542,19 +1580,27 @@ $('customExerciseForm').onsubmit=async event=>{
   const description=$('customExerciseDescription').value.trim();
   const status=$('customExerciseStatus');
   if(!client||!name||!customExercisesAvailable||addingExercise||changingTraining)return;
+  const inputVideo=$('customExerciseVideo').value.trim();
+  const video=exerciseVideoUrl(inputVideo);
+  if(inputVideo&&!video){
+    status.textContent='Indtast et gyldigt videolink, der starter med https://.';
+    return;
+  }
   addingExercise=true;
   catalogSelection();
   try{
     const {data,error}=await api.from('client_custom_exercises')
-      .insert({name,description}).select('id,name,description').single();
+      .insert({name,description,video_url:video||null}).select('id,name,description,video_url').single();
     if(client!==userId)return;
     if(error)throw error;
     const exercise=customExercise(data);
+    trainingCatalog.set(exercise.id,exercise);
     clientExercises.push(exercise);
     renderTrainingExercises();
     openTrainingExercise('client:'+exercise.id);
     event.target.reset();
-    status.textContent=exercise.name+' er gemt under Mine tilføjede øvelser.';
+    renderExerciseCatalog();
+    status.textContent=exercise.name+' er gemt i øvelseskataloget under Mine egne øvelser.';
   }catch{
     if(client===userId)status.textContent='Øvelsen kunne ikke gemmes. Prøv igen.';
   }finally{
@@ -1563,17 +1609,25 @@ $('customExerciseForm').onsubmit=async event=>{
   }
 };
 
+async function setCustomExerciseActive(item,active){
+  const {data,error}=await api.from('client_custom_exercises').update({is_active:active})
+    .eq('client_id',userId).eq('id',item.customId).select('id').single();
+  if(error||!data)throw error??Error('Øvelsen kunne ikke opdateres.');
+}
+
 async function removeOwnExercise(item,button){
   if(!userId||changingTraining||removingExercises.has(item.id)||
     !confirm('Fjern '+item.name+' fra dine egne øvelser? Tidligere registrerede sæt beholdes.'))return;
   removingExercises.add(item.id);
   button.disabled=true;
   try{
-    const table=item.customId?'client_custom_exercises':'client_extra_exercises';
-    const column=item.customId?'id':'exercise_id';
-    const {error}=await api.from(table).delete()
-      .eq('client_id',userId).eq(column,item.customId??item.id);
-    if(error)throw error;
+    if(item.customId){
+      await setCustomExerciseActive(item,false);
+    }else{
+      const {error}=await api.from('client_extra_exercises').delete()
+        .eq('client_id',userId).eq('exercise_id',item.id);
+      if(error)throw error;
+    }
     clientExercises=clientExercises.filter(exercise=>exercise.id!==item.id);
     renderTrainingExercises();
     catalogSelection();
