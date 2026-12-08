@@ -126,7 +126,10 @@ summary{cursor:pointer;font-weight:650}
 <select id="coachExercisePick"><option value="">Vælg øvelse</option></select>
 <p id="coachExerciseDescription" class="muted"></p>
 <p id="coachExerciseStatus" class="muted" role="status"></p>
-</details><label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div><div class="card" id="exerciseList"></div></section><section id="nutrition"><h2>Kostplan</h2><div class="card"><label>Klient</label><select id="foodClient"></select><h3>Automatisk makrofordeling</h3><div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button><p id="macroSaved"></p></div><div class="card">
+</details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
+<input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
+<datalist id="coachTrainingDays"></datalist>
+<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div><div class="card" id="exerciseList"></div></section><section id="nutrition"><h2>Kostplan</h2><div class="card"><label>Klient</label><select id="foodClient"></select><h3>Automatisk makrofordeling</h3><div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button><p id="macroSaved"></p></div><div class="card">
 <h3>Måltid i kostplanen</h3>
 <label for="meal">Måltidets navn</label><input id="meal" maxlength="120">
 <label for="coachMealMode">Registrér med</label>
@@ -236,6 +239,7 @@ function renderCoachExercises(selected=''){
 function resetCoachExercise(){
   editingExercise='';
   pickedExercise=null;
+  $('coachTrainingDay').value='';
   for(const id of ['exercise','exerciseNote','coachExerciseSearch'])$(id).value='';
   $('sets').value='3';
   $('reps').value='8-12';
@@ -251,6 +255,7 @@ function editCoachExercise(id){
   editingExercise=id;
   pickedExercise=item.description?{id:item.catalogId,description:item.description}:null;
   $('exercise').value=item.name;
+  $('coachTrainingDay').value=item.trainingDay??'';
   $('sets').value=item.sets;
   $('reps').value=item.reps;
   $('exerciseNote').value=item.note??'';
@@ -279,12 +284,17 @@ $('cancelExerciseEdit').onclick=resetCoachExercise;
 $('saveExercise').onclick=()=>{
   const name=v('exercise').trim(),sets=n('sets'),reps=v('reps').trim();
   if(!name||!Number.isInteger(sets)||sets<1||!reps)return alert('Indtast øvelsens navn, antal sæt og gentagelser.');
+  const day=v('coachTrainingDay').trim();
+  const priorDay=rows('exercises',draftTrainingClient).find(exercise=>
+    exercise.trainingDay?.toLocaleLowerCase('da-DK')===day.toLocaleLowerCase('da-DK'));
   const item={id:editingExercise||uid(),client:draftTrainingClient,name,sets,reps,note:v('exerciseNote').trim(),
+    trainingDay:priorDay?.trainingDay??day,
     catalogId:pickedExercise?.id??null,description:pickedExercise?.description??''};
   const index=db.exercises.findIndex(x=>x.id===editingExercise&&x.client===draftTrainingClient);
   if(index<0)db.exercises.push(item);
   else db.exercises[index]={...db.exercises[index],...item};
   resetCoachExercise();
+  $('coachTrainingDay').value=item.trainingDay;
   save();
 };
 
@@ -462,10 +472,12 @@ $('saveMeal').onclick=()=>{
 
 function renderTraining() {
   const exercises = rows('exercises', v('trainingClient') || 'general');
+  const days=[...new Set(exercises.map(item=>item.trainingDay).filter(Boolean))];
+  $('coachTrainingDays').replaceChildren(...days.map(day=>new Option(day,day)));
   $('exerciseList').innerHTML = exercises.map((item, index) => {
     const button = (direction, label, disabled) =>
       `<button class="secondary" data-move-exercise="${esc(item.id)}" data-direction="${direction}" aria-label="${label}: ${esc(item.name)}" ${disabled ? 'disabled' : ''}>${label}</button>`;
-    return `<div class="entry">${exercise(item)}
+    return `<div class="entry">${item.trainingDay?'<strong>'+esc(item.trainingDay)+'</strong><br>':''}${exercise(item)}
       ${button(-1, 'Flyt op', index === 0)}
       ${button(1, 'Flyt ned', index === exercises.length - 1)}
       <button class="secondary" data-edit-exercise="${esc(item.id)}">Rediger</button>

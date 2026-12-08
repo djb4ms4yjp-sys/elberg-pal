@@ -68,6 +68,51 @@ summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
 footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18px}
 @media(min-width:650px){.portal-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+
+body{background:#121212;color:#f5f2eb}
+main{max-width:740px;padding:0 clamp(12px,4vw,24px)}
+header{padding:18px 0 16px}
+h1{font-size:23px}
+.card{border-color:#39352e;border-radius:16px}
+.card h2{margin-bottom:14px}
+.overview-header{margin-bottom:18px}
+.overview-header h2{font-size:clamp(1.3rem,5vw,1.7rem);overflow-wrap:anywhere}
+.overview-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.overview-actions button{text-align:left;min-height:56px;padding:12px}
+#portalNav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#portalNav button{min-height:48px;line-height:1.15;overflow-wrap:anywhere}
+#portalNav button[aria-pressed=true]{box-shadow:inset 0 2px var(--accent)}
+#clientMessagesBadge{margin-left:2px}
+#portal :is(button,input,select,textarea,summary){scroll-margin-bottom:85px}
+#portal :is(input,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meal-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 16px;margin-bottom:12px}
+.meal-heading h2{margin:0}
+.meal-heading label{margin:0;font-size:.85rem}
+.meal-heading input{margin-top:4px;width:auto;max-width:100%}
+#mealDisclosure>summary,#barcodeScanner>summary{color:var(--accent);line-height:1.4}
+.card .meal-log-totals{margin-top:12px}
+.card details.disclosure>summary{padding:10px 0}
+.card details.disclosure{padding:2px 12px}
+.card details.disclosure[open]{padding-bottom:12px}
+#mealDisclosure,#barcodeScanner{border-color:#655031}
+#portal-training>nav{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+#portal-training>nav button{font-size:.84rem;padding:8px 4px}
+.training-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px}
+.training-row>div{min-width:0}
+.training-row p{margin:4px 0 0}
+.training-row>button{margin:0;padding:8px 10px;width:auto;font-size:.81rem}
+.training-row>form,.training-row>.exercise-options{grid-column:1/-1}
+.exercise-options{color:#bbb;font-size:.85rem}
+.exercise-options button{width:auto}
+#trainingSetForm{background:#151412}
+#trainingSetForm h4{margin:0 0 6px}
+#trainingHistoryPanel .disclosure{margin-top:10px}
+#portal-training>nav button[aria-pressed=false]{background:#303030;color:#f5f5f5}
+.meal-log-table{overflow-x:auto}
+#profileCard{padding-block:14px}
+#profileCard summary{min-height:24px}
+@media(min-width:650px){.overview-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -79,9 +124,9 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 
 <form id="loginBox" class="card">
 <h2>Klientlogin</h2>
-<label>E-mail</label>
+<label for="email">E-mail</label>
 <input id="email" type="email" autocomplete="username" required>
-<label>Adgangskode</label>
+<label for="password">Adgangskode</label>
 <input id="password" type="password" autocomplete="current-password" required>
 <button id="login">Log ind</button>
 <p id="status" class="muted" role="status"></p>
@@ -97,8 +142,8 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 </nav>
 <section id="portal-overview" data-portal-panel="overview">
 <div class="card">
-<h2 id="welcome">Velkommen</h2>
-<div class="portal-actions">
+<div class="overview-header"><h2 id="welcome">Velkommen</h2></div>
+<div class="portal-actions overview-actions">
 <button type="button" data-portal-go="nutrition">Registrér mad</button>
 <button type="button" data-portal-go="training">Registrér træning</button>
 <button type="button" data-portal-go="followup" class="quiet">Registrér opfølgning</button>
@@ -113,27 +158,18 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <p id="trainingMedalStatus" class="muted" role="status"></p>
 <div id="trainingMedals"></div>
 </div>
-<div class="card">
-<h3>Min profil</h3>
+<details class="card" id="profileCard">
+<summary>Min profil</summary>
 <div id="profile"></div>
 <button type="button" id="logout">Log ud</button>
-</div>
+</details>
 </section>
 <section id="portal-nutrition" data-portal-panel="nutrition" hidden>
 <div class="card">
-<h2>Min måltidslog</h2>
-<label for="mealDate">Dato</label>
-<input id="mealDate" type="date" required>
-<table class="meal-table" aria-label="Dagens kcal og makroer">
-<thead><tr><th scope="col">Næring</th><th scope="col">Mål</th><th scope="col">Spist</th><th scope="col">Tilbage</th></tr></thead>
-<tbody id="mealTotals"></tbody>
-</table>
-<p id="mealTargetsStatus" class="muted" role="status"></p>
-<details class="disclosure" open>
-<summary>Favoritmåltider</summary>
-<p id="favoriteMealStatus" class="muted" role="status"></p>
-<div id="favoriteMeals"></div>
-</details>
+<div class="meal-heading">
+<h2>Kost</h2>
+<div><label for="mealDate">Dato for måltider</label><input id="mealDate" type="date" required></div>
+</div>
 <details class="disclosure" id="mealDisclosure"><summary>Registrér måltid</summary>
 <form id="mealForm" novalidate>
 <label for="mealName">Måltid</label>
@@ -202,6 +238,21 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 </form>
 </details>
 <p id="mealStatus" class="muted" role="status"></p>
+<div class="meal-log-totals">
+<h3>Kcal og makroer</h3>
+<div class="meal-log-table">
+<table class="meal-table" aria-label="Kcal og makroer for den valgte dato">
+<thead><tr><th scope="col">Næring</th><th scope="col">Mål</th><th scope="col">Spist</th><th scope="col">Tilbage</th></tr></thead>
+<tbody id="mealTotals"></tbody>
+</table>
+</div>
+<p id="mealTargetsStatus" class="muted" role="status"></p>
+</div>
+<details class="disclosure">
+<summary>Favoritmåltider</summary>
+<p id="favoriteMealStatus" class="muted" role="status"></p>
+<div id="favoriteMeals"></div>
+</details>
 <h3>Registrerede måltider</h3>
 <div id="loggedMeals"></div>
 <button id="reloadMeals" type="button">Opdatér måltidslog</button>
@@ -211,22 +262,35 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 
 <section id="portal-training" data-portal-panel="training" hidden>
 <nav class="portal-actions" aria-label="Træningsmenu">
-<button type="button" data-training-go="program" aria-controls="training-program-panel" aria-pressed="true">Træningsprogram</button>
+<button type="button" data-training-go="program" aria-controls="training-program-panel" aria-pressed="true">Program</button>
+<button type="button" data-training-go="history" aria-controls="trainingHistoryPanel" aria-pressed="false">Historik</button>
 <button type="button" data-training-go="add" aria-controls="training-add-panel" aria-pressed="false">Tilføj øvelser</button>
 </nav>
-<div id="training-program-panel" data-training-panel="program">
-<div class="card">
+<div class="card" id="trainingDateCard">
+<div class="meal-heading">
+<h2>Træning</h2>
+<div><label for="trainingDate">Træningsdato</label><input id="trainingDate" type="date" required></div>
+</div>
+</div>
+<div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<label for="trainingDate">Træningsdato</label>
-<input id="trainingDate" type="date" required>
+<div id="trainingDayPicker" hidden>
+<label for="trainingDay">Vælg træningsdag</label>
+<select id="trainingDay"></select>
+</div>
 <div id="training"></div>
-<h3>Mine tilføjede øvelser</h3>
+<details id="ownTrainingExercises" class="disclosure">
+<summary id="ownTrainingSummary">Mine øvelser</summary>
 <div id="extraExercises"></div>
+</details>
 <div id="trainingFormHome" class="hidden"></div>
 <form id="trainingSetForm" class="hidden">
 <h4 id="trainingFormTitle">Registrér sæt</h4>
 <input type="hidden" id="trainedExercise">
+<details id="trainingDescription" class="disclosure" hidden>
+<summary>Sådan udføres øvelsen</summary>
 <p id="trainedExerciseDescription" class="muted"></p>
+</details>
 <div class="meal-fields">
 <div><label for="trainingWeight">Belastning kg (valgfri)</label><input id="trainingWeight" type="number" inputmode="decimal" min="0" max="1500" step="0.01" placeholder="Tom ved kropsvægt"></div>
 <div><label for="trainingUnit">Registrér</label><select id="trainingUnit"><option value="reps">Gentagelser</option><option value="duration">Tid i sekunder</option></select></div>
@@ -234,22 +298,24 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <label id="trainingAmountLabel" for="trainingAmount">Gentagelser</label>
 <input id="trainingAmount" type="number" inputmode="numeric" min="1" max="1000" step="1" required>
 <button id="saveTrainingSet" type="submit">Gem sæt</button>
+<p id="trainingSetCount" class="muted" role="status"></p>
 <p id="trainingSaveStatus" class="muted" role="status"></p>
-<h4>Seneste 3 gange med denne øvelse</h4>
+<details class="disclosure"><summary>Seneste 3 gange med denne øvelse</summary>
 <div id="exerciseProgress"></div>
 <p id="exerciseProgressStatus" class="muted" role="status"></p>
+</details>
 </form>
-<details class="disclosure"><summary>Registrerede sæt på datoen</summary>
+</div>
+<div id="trainingHistoryPanel" class="card" data-training-panel="history" hidden>
+<h2>Træningshistorik</h2>
+<h3>Sæt på den valgte dato</h3>
 <div id="trainingSetHistory"></div>
 <p id="trainingHistoryStatus" class="muted" role="status"></p>
 <button id="refreshTrainingSets" type="button">Opdatér træningslog</button>
-</details>
-</div>
-<div class="card"><h3>Seneste 3 træningsgange</h3>
+<details class="disclosure"><summary>Seneste 3 træningsgange</summary>
 <div id="trainingProgress"></div>
 <p id="trainingProgressStatus" class="muted" role="status"></p>
-
-</div>
+</details>
 </div>
 <div id="training-add-panel" class="card" data-training-panel="add" hidden>
 <h2>Tilføj øvelser</h2>
@@ -292,16 +358,16 @@ footer{text-align:center;color:#888;font-size:11px;letter-spacing:3px;padding:18
 <h2>Min registrering</h2>
 <p class="muted">Udfyld kun de oplysninger, du ønsker at registrere.</p>
 
-<label>Vægt i kg (valgfrit)</label>
-<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="F.eks. 80">
+<label for="weight">Vægt i kg (valgfrit)</label>
+<input id="weight" type="number" inputmode="decimal" min="1" max="500" step="0.1" placeholder="F.eks. 80">
 
-<label>Energiniveau 1-10 (valgfrit)</label>
-<input id="energy" type="number" min="1" max="10" step="1" placeholder="F.eks. 8">
+<label for="energy">Energiniveau 1-10 (valgfrit)</label>
+<input id="energy" type="number" inputmode="numeric" min="1" max="10" step="1" placeholder="F.eks. 8">
 
-<label>Søvn i timer (valgfrit)</label>
-<input id="sleep" type="number" min="0" max="24" step="0.1" placeholder="F.eks. 7,5">
+<label for="sleep">Søvn i timer (valgfrit)</label>
+<input id="sleep" type="number" inputmode="decimal" min="0" max="24" step="0.1" placeholder="F.eks. 7,5">
 
-<label>Kommentar til coach (valgfrit)</label>
+<label for="note">Kommentar til coach (valgfrit)</label>
 <textarea id="note" rows="4" maxlength="2000" placeholder="Skriv eventuelt en kommentar"></textarea>
 
 <button id="save">Gem registrering</button>
@@ -360,7 +426,12 @@ $('portal').addEventListener('click',event=>{
   const button=event.target.closest('[data-portal-go]');
   if(!button)return;
   openPortalPanel(button.dataset.portalGo);
-  if(button.dataset.portalGo==='nutrition'&&button.closest('.portal-actions'))$('mealDisclosure').open=true;
+  if(button.dataset.portalGo==='nutrition'&&button.closest('.overview-actions')){
+    $('mealDisclosure').open=true;
+    $('mealDisclosure').querySelector('summary').focus();
+  } else if(!button.closest('#portalNav')){
+    $('portalNav').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
 });
 
 
@@ -1149,6 +1220,7 @@ show('history',['Historikken kunne ikke hentes.']);
 }
 
 function openTrainingPanel(name){
+  $('trainingDateCard').hidden=name==='add';
   for(const panel of document.querySelectorAll('[data-training-panel]')){
     panel.hidden=panel.dataset.trainingPanel!==name;
   }
@@ -1166,6 +1238,20 @@ for(const button of document.querySelectorAll('[data-portal-go="training"]')){
 const trainingCatalog=new Map();
 let clientExercises=[];
 let coachExercises=[];
+let setsForTrainingDate=new Map();
+
+function setTrainingDayOptions(){
+  const days=[...new Set(coachExercises.map(item=>item.trainingDay))];
+  $('trainingDayPicker').hidden=!days.some(Boolean);
+  $('trainingDay').replaceChildren(...days.map(day=>new Option(day||'Øvelser uden fast dag',day)));
+}
+
+function renderTrainingSetCount(){
+  const sets=setsForTrainingDate.get($('trainedExercise').value)??[];
+  $('trainingSetCount').textContent=sets.length
+    ?sets.map((row,index)=>'Sæt '+(index+1)+' · '+formatTrainingSet(row)).join('  |  ')
+    :'';
+}
 let trainingRequest=0;
 let changingTraining=false;
 let addingExercise=false;
@@ -1201,8 +1287,9 @@ function renderTrainingExercises(){
   form.classList.add('hidden');
   loggableExercises.clear();
   trainingCards.clear();
+  $('ownTrainingSummary').textContent='Mine øvelser ('+clientExercises.length+')';
   for(const [container,source,items,emptyMessage] of [
-    [$('training'),'coach',coachExercises,'Dit træningsprogram er endnu ikke klar.'],
+    [$('training'),'coach',coachExercises.filter(item=>(item.trainingDay??'')===$('trainingDay').value),'Dit træningsprogram er endnu ikke klar.'],
     [$('extraExercises'),'client',clientExercises,'Ingen tilføjede øvelser endnu.']
   ]){
     container.replaceChildren();
@@ -1211,16 +1298,19 @@ function renderTrainingExercises(){
       const key=source+':'+item.id;
       loggableExercises.set(key,{...item,source});
       const row=document.createElement('div');
-      row.className='entry meal-entry';
+      row.className='entry training-row';
+      const info=document.createElement('div');
       const name=document.createElement('strong');
       name.textContent=item.name;
-      row.appendChild(name);
+      info.appendChild(name);
+      row.appendChild(info);
       const note=source==='client'?item.description:
         [item.sets!=null&&item.reps!=null?item.sets+' sæt × '+item.reps:'',item.note].filter(Boolean).join(' · ');
       if(note){
-        const description=document.createElement('div');
+        const description=document.createElement('p');
+        description.className='muted';
         description.textContent=note;
-        row.appendChild(description);
+        info.appendChild(description);
       }
       const log=document.createElement('button');
       log.type='button';
@@ -1228,7 +1318,15 @@ function renderTrainingExercises(){
       log.setAttribute('aria-label','Registrér sæt: '+item.name);
       log.setAttribute('aria-controls','trainingSetForm');
       log.setAttribute('aria-expanded','false');
-      log.onclick=()=>openTrainingExercise(key,true);
+      log.onclick=()=>{
+        if(changingTraining)return;
+        if(log.getAttribute('aria-expanded')==='true'){
+          log.setAttribute('aria-expanded','false');
+          $('trainingSetForm').classList.add('hidden');
+          return;
+        }
+        openTrainingExercise(key,true);
+      };
       row.appendChild(log);
       if(source==='client'){
         const remove=document.createElement('button');
@@ -1237,7 +1335,12 @@ function renderTrainingExercises(){
         remove.setAttribute('aria-label','Fjern egen øvelse: '+item.name);
         remove.disabled=removingExercises.has(item.id);
         remove.onclick=()=>removeOwnExercise(item,remove);
-        row.appendChild(remove);
+        const options=document.createElement('details');
+        options.className='exercise-options';
+        const summary=document.createElement('summary');
+        summary.textContent='Valg for '+item.name;
+        options.append(summary,remove);
+        row.appendChild(options);
       }
       trainingCards.set(key,{row,log});
       container.appendChild(row);
@@ -1259,10 +1362,17 @@ function openTrainingExercise(key,focus=false){
   const previous=$('trainedExercise').value;
   trainingCards.get(previous)?.log.setAttribute('aria-expanded','false');
   $('trainedExercise').value=key;
+  renderTrainingSetCount();
+  if(item.source==='client')$('ownTrainingExercises').open=true;
   card.log.setAttribute('aria-expanded','true');
   $('trainingFormTitle').textContent='Registrér sæt · '+item.name;
-  $('trainedExerciseDescription').textContent=exerciseDescription(item);
-  if(key!==previous)resetTrainingEntry();
+  const description=exerciseDescription(item);
+  $('trainedExerciseDescription').textContent=description;
+  $('trainingDescription').hidden=!description;
+  if(key!==previous){
+    $('trainingDescription').open=false;
+    resetTrainingEntry();
+  }
   card.row.appendChild($('trainingSetForm'));
   $('trainingSetForm').classList.remove('hidden');
   void loadRecentTraining('exerciseProgress',item);
@@ -1317,7 +1427,7 @@ function renderHomeExercises(){
 }
 const customExercise=row=>({...row,customId:row.id,id:'custom-'+row.id});
 
-async function setupTraining(plan){
+async function setupTraining(plan,dayAssignments){
   clientExercises=[];
   customExercisesAvailable=false;
   catalogSelection();
@@ -1326,8 +1436,11 @@ async function setupTraining(plan){
     const normalized=exerciseKey(item.name);
     const count=(duplicateNames.get(normalized)||0)+1;
     duplicateNames.set(normalized,count);
-    return {...item,id:String(item.id??('plan-'+normalized.slice(0,200)+'-'+count))};
+    const id=String(item.id??('plan-'+normalized.slice(0,200)+'-'+count));
+    const day=Object.hasOwn(dayAssignments,id)?dayAssignments[id]:item.trainingDay;
+    return {...item,id,trainingDay:typeof day==='string'?day.trim():''};
   });
+  setTrainingDayOptions();
   renderTrainingExercises();
   const client=userId;
   $('trainingDate').value=new Date().toLocaleDateString('sv-SE');
@@ -1598,6 +1711,8 @@ async function loadTrainingSets(){
   const client=userId;
   const status=$('trainingHistoryStatus');
   $('trainingSetHistory').replaceChildren();
+  setsForTrainingDate=new Map();
+  renderTrainingSetCount();
   if(!date||!client)return;
   status.textContent='Henter sæt…';
   try{
@@ -1613,11 +1728,12 @@ async function loadTrainingSets(){
       if(data.length<100)break;
     }
     status.textContent=rows.length?'':'Ingen sæt registreret på denne dato.';
-    const counts=new Map();
     for(const row of rows){
       const key=row.source+':'+row.exercise_ref;
-      const number=(counts.get(key)||0)+1;
-      counts.set(key,number);
+      const sets=setsForTrainingDate.get(key)??[];
+      sets.push(row);
+      setsForTrainingDate.set(key,sets);
+      const number=sets.length;
       const entry=document.createElement('div');
       entry.className='entry meal-entry';
       const title=document.createElement('div');
@@ -1630,6 +1746,7 @@ async function loadTrainingSets(){
       entry.append(title,remove);
       $('trainingSetHistory').appendChild(entry);
     }
+    renderTrainingSetCount();
   }catch{
     if(request===trainingRequest)status.textContent='Sættene kunne ikke hentes. Prøv at opdatere.';
   }
@@ -1637,7 +1754,7 @@ async function loadTrainingSets(){
 
 function setTrainingBusy(busy){
   changingTraining=busy;
-  for(const id of ['trainingDate','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
+  for(const id of ['trainingDate','trainingDay','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
 }
 
 async function deleteTrainingSet(id){
@@ -1655,6 +1772,7 @@ async function deleteTrainingSet(id){
   }
 }
 
+$('trainingDay').onchange=renderTrainingExercises;
 $('trainingDate').onchange=loadTrainingSets;
 $('refreshTrainingSets').onclick=refreshTraining;
 $('trainingUnit').onchange=()=>{
@@ -1760,7 +1878,10 @@ clientChat?.setConversation(userId);
 clientInbox?.start();
 
 $('mealDate').value=new Date().toLocaleDateString('sv-SE');
-await Promise.all([history(),loadMealLog(),loadFavoriteMeals(),loadOwnFoods(),trainingEnabled?setupTraining(t):undefined]);
+const trainingSetup=trainingEnabled
+  ?api.rpc('get_client_training_days').then(({data})=>setupTraining(t,data??{}))
+  :undefined;
+await Promise.all([history(),loadMealLog(),loadFavoriteMeals(),loadOwnFoods(),trainingSetup]);
 
 }catch(err){
 userId=null;
