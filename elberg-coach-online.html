@@ -130,6 +130,13 @@ summary{cursor:pointer;font-weight:650}
 <label for="coachExercisePick">Øvelse fra kataloget</label>
 <select id="coachExercisePick"><option value="">Vælg øvelse</option></select>
 <p id="coachExerciseDescription" class="muted"></p>
+<a id="coachExerciseVideo" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
+<div id="coachAddCatalogVideo" hidden>
+<label for="coachCatalogVideoUrl">Videolink til øvelsen</label>
+<input id="coachCatalogVideoUrl" type="url" inputmode="url" maxlength="2048" placeholder="https://">
+<button type="button" class="secondary" id="saveCoachCatalogVideo">Gem video i katalog</button>
+</div>
+<p class="muted" id="coachCatalogVideoStatus" role="status"></p>
 <p id="coachExerciseStatus" class="muted" role="status"></p>
 </details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
 <input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
@@ -224,7 +231,7 @@ function loadCoachExerciseCatalog(){
   text('coachExerciseStatus','Henter øvelseskatalog…');
   exerciseCatalogRequest=(async()=>{
     try{
-      const {data,error}=await api.from('exercise_catalog').select('id,name,category,description').order('category').order('name');
+      const {data,error}=await api.from('exercise_catalog').select('id,name,category,description,video_url').order('category').order('name');
       if(error)throw error;
       for(const exercise of data)coachExercisesCatalog.set(exercise.id,exercise);
       renderCoachExercises(pickedExercise?.id);
@@ -235,6 +242,51 @@ function loadCoachExerciseCatalog(){
   })();
   return exerciseCatalogRequest;
 }
+
+let savingCoachCatalogVideo=false;
+function catalogVideoUrl(value){
+  try{
+    const url=new URL(value);
+    return url.protocol==='https:'&&!url.username&&!url.password?url.href:'';
+  }catch{
+    return '';
+  }
+}
+function renderCoachCatalogVideo(){
+  const item=coachExercisesCatalog.get(v('coachExercisePick'));
+  const link=$('coachExerciseVideo');
+  const url=catalogVideoUrl(item?.video_url);
+  link.hidden=!url;
+  if(url)link.href=url;
+  else link.removeAttribute('href');
+  $('coachAddCatalogVideo').hidden=!item||Boolean(url);
+}
+$('saveCoachCatalogVideo').onclick=async()=>{
+  const item=coachExercisesCatalog.get(v('coachExercisePick'));
+  if(!account||!item||savingCoachCatalogVideo)return;
+  const url=catalogVideoUrl(v('coachCatalogVideoUrl').trim());
+  if(!url||url.length>2048)return text('coachCatalogVideoStatus','Indtast et gyldigt link, der starter med https://.');
+  savingCoachCatalogVideo=true;
+  $('saveCoachCatalogVideo').disabled=true;
+  try{
+    const {data,error}=await api.rpc('add_exercise_catalog_video',{p_exercise_id:item.id,p_video_url:url});
+    if(error)throw error;
+    if(data){
+      item.video_url=url;
+      renderCoachCatalogVideo();
+      text('coachCatalogVideoStatus','Videoen er gemt i kataloget.');
+    }else{
+      exerciseCatalogRequest=null;
+      await loadCoachExerciseCatalog();
+      text('coachCatalogVideoStatus','Kataloget er opdateret. Tjek, om øvelsen allerede har en video.');
+    }
+  }catch{
+    text('coachCatalogVideoStatus','Videoen kunne ikke gemmes. Prøv igen.');
+  }finally{
+    savingCoachCatalogVideo=false;
+    $('saveCoachCatalogVideo').disabled=false;
+  }
+};
 
 function renderCoachExercises(selected=''){
   const query=wordsFor(v('coachExerciseSearch'));
@@ -254,6 +306,7 @@ function renderCoachExercises(selected=''){
   }
   select.value=[...select.options].some(option=>option.value===selected)?selected:'';
   text('coachExerciseStatus',query.length&&select.options.length===1?'Ingen øvelser fundet.':'');
+  renderCoachCatalogVideo();
 }
 
 function resetCoachExercise(){
@@ -289,6 +342,9 @@ function editCoachExercise(id){
 
 $('coachExerciseSearch').oninput=()=>renderCoachExercises(pickedExercise?.id);
 $('coachExercisePick').onchange=()=>{
+  $('coachCatalogVideoUrl').value='';
+  text('coachCatalogVideoStatus','');
+  renderCoachCatalogVideo();
   const item=coachExercisesCatalog.get(v('coachExercisePick'));
   if(!item)return;
   pickedExercise=item;
@@ -298,6 +354,7 @@ $('coachExercisePick').onchange=()=>{
 $('exercise').oninput=()=>{
   pickedExercise=null;
   $('coachExercisePick').value='';
+  renderCoachCatalogVideo();
   text('coachExerciseDescription','');
 };
 $('cancelExerciseEdit').onclick=resetCoachExercise;

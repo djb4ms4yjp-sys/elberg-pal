@@ -113,6 +113,9 @@ h1{font-size:23px}
 #profileCard summary{min-height:24px}
 @media(min-width:650px){.overview-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+.catalog-video-filter{display:flex;align-items:center;gap:8px;margin-top:8px}
+.catalog-video-filter input{width:20px;min-height:20px;margin:0;accent-color:var(--accent)}
+.catalog-video-filter label{margin:0;padding:10px 0}
 </style>
 </head>
 <body>
@@ -333,6 +336,10 @@ h1{font-size:23px}
 <summary>Vælg fra øvelseskataloget</summary>
 <label for="exerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="exerciseSearch" type="search" placeholder="F.eks. roning eller ryg">
+<div class="catalog-video-filter">
+<input id="exerciseVideoOnly" type="checkbox">
+<label for="exerciseVideoOnly">Vis kun øvelser med video</label>
+</div>
 <label for="catalogExercise">Vælg øvelse</label>
 <select id="catalogExercise"></select>
 <p id="catalogDescription" class="muted"></p>
@@ -1456,11 +1463,12 @@ function renderExerciseCatalog(){
   const query=exerciseKey($('exerciseSearch').value).split(' ').filter(Boolean);
   const select=$('catalogExercise');
   const previous=select.value;
+  const videoOnly=$('exerciseVideoOnly').checked;
   select.replaceChildren(new Option('Vælg øvelse',''));
   const groups=new Map();
   for(const item of trainingCatalog.values()){
     const searchable=exerciseKey(item.name+' '+item.category);
-    if(!query.every(word=>searchable.includes(word)))continue;
+    if(!query.every(word=>searchable.includes(word))||(videoOnly&&!exerciseVideoUrl(item.video_url)))continue;
     if(!groups.has(item.category)){
       const group=document.createElement('optgroup');
       group.label=item.category;
@@ -1535,6 +1543,7 @@ async function setupTraining(plan,dayAssignments){
 }
 
 $('exerciseSearch').oninput=renderExerciseCatalog;
+$('exerciseVideoOnly').onchange=renderExerciseCatalog;
 $('exerciseSearch').onkeydown=event=>{
   if(event.key==='Enter'){event.preventDefault();$('catalogExercise').focus();}
 };
