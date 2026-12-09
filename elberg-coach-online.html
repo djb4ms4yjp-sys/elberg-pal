@@ -77,6 +77,12 @@ summary{cursor:pointer;font-weight:650}
 </div>
 <div class="profile-pane" id="profile-training" data-profile-content="training" hidden>
 <button data-profile-go="training" class="secondary">Rediger træningsprogram</button>
+<details class="stat" id="coachAddedExercises">
+  <summary>Øvelser tilføjet af klienten</summary>
+  <p id="coachAddedExercisesStatus" class="muted" role="status"></p>
+  <div id="coachAddedExercisesList"></div>
+  <button id="refreshCoachAddedExercises" type="button" class="secondary">Opdatér øvelser</button>
+</details>
 <div class="stat">
   <b class="gold">Klientens træningslog</b>
   <label for="coachTrainingDate">Dato</label>
@@ -800,6 +806,10 @@ function openProfile(id){
     coachChat?.setConversation(null);
   }
   profileId=id;
+  ++coachAddedExercisesRequest;
+  $('coachAddedExercises').open=false;
+  $('coachAddedExercisesList').replaceChildren();
+  text('coachAddedExercisesStatus','');
   void loadCoachMeals();
   void loadCoachTraining();
   text('profileName',c.name);
@@ -889,6 +899,46 @@ async function loadCoachMeals() {
 }
 $('coachMealDate').onchange = loadCoachMeals;
 $('refreshCoachMeals').onclick = loadCoachMeals;
+
+let coachAddedExercisesRequest=0;
+
+async function loadCoachAddedExercises(){
+  const profile=profileId;
+  const coach=account;
+  if(!coach||!profile)return;
+  const requestId=++coachAddedExercisesRequest;
+  const list=$('coachAddedExercisesList');
+  list.replaceChildren();
+  text('coachAddedExercisesStatus','Henter klientens øvelser…');
+  try{
+    const {data,error}=await api.rpc('get_coach_client_added_exercises',{p_workspace_client_id:profile});
+    if(requestId!==coachAddedExercisesRequest||profileId!==profile||account!==coach)return;
+    if(error)throw error;
+    for(const exercise of data){
+      const entry=document.createElement('div');
+      entry.className='entry';
+      const name=document.createElement('strong');
+      name.textContent=exercise.name;
+      const source=document.createElement('div');
+      source.className='muted';
+      source.textContent=exercise.is_custom?'Oprettet af klienten':'Valgt fra kataloget';
+      entry.append(name,source);
+      if(exercise.description){
+        const description=document.createElement('p');
+        description.textContent=exercise.description;
+        entry.appendChild(description);
+      }
+      list.appendChild(entry);
+    }
+    text('coachAddedExercisesStatus',data.length?'':'Klienten har ingen aktive tilføjede øvelser.');
+  }catch{
+    if(requestId===coachAddedExercisesRequest)text('coachAddedExercisesStatus','Øvelserne kunne ikke hentes. Prøv at opdatere.');
+  }
+}
+$('coachAddedExercises').addEventListener('toggle',()=>{
+  if($('coachAddedExercises').open)void loadCoachAddedExercises();
+});
+$('refreshCoachAddedExercises').onclick=loadCoachAddedExercises;
 
 let coachTrainingRequest=0;
 const trainingWeightFormat=new Intl.NumberFormat('da-DK',{maximumFractionDigits:2});
