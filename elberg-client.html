@@ -1787,13 +1787,17 @@ $('customExerciseForm').onsubmit=async event=>{
     status.textContent='Indtast et gyldigt videolink, der starter med https://.';
     return;
   }
+  const payload={client_id:client,name,description};
+  if(video)payload.video_url=video;
   addingExercise=true;
   catalogSelection();
+  let saved=false;
   try{
     const {data,error}=await api.from('client_custom_exercises')
-      .insert({name,description,video_url:video||null}).select('id,name,description,video_url').single();
+      .insert(payload).select('id,name,description,video_url').single();
     if(client!==userId)return;
     if(error)throw error;
+    saved=true;
     const exercise=customExercise(data);
     trainingCatalog.set(exercise.id,exercise);
     clientExercises.push(exercise);
@@ -1802,8 +1806,18 @@ $('customExerciseForm').onsubmit=async event=>{
     event.target.reset();
     renderExerciseCatalog();
     status.textContent=exercise.name+' er gemt i øvelseskataloget under Mine egne øvelser.';
-  }catch{
-    if(client===userId)status.textContent='Øvelsen kunne ikke gemmes. Prøv igen.';
+  }catch(error){
+    if(client!==userId)return;
+    const messages={
+      23505:'En øvelse med de samme oplysninger findes allerede. Søg efter den i øvelseskataloget.',
+      42501:'Din konto har ikke adgang til at gemme egne øvelser. Kontakt din coach.',
+      22001:'Navnet eller beskrivelsen er for lang. Forkort teksten, og prøv igen.',
+      23502:'Databasen mangler en værdi for øvelsen. Kontakt din coach.',
+      23514:'Øvelsens oplysninger blev afvist af databasen. Kontakt din coach.'
+    };
+    status.textContent=saved
+      ?'Øvelsen er gemt. Genåbn Træning for at se den.'
+      :messages[error.code]??('Øvelsen kunne ikke gemmes. Prøv igen.'+(error.code?' Fejlkode: '+error.code:''));
   }finally{
     addingExercise=false;
     catalogSelection();
