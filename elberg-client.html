@@ -1874,6 +1874,7 @@ function programSetRemoveButton(card,index,logged){
   button.type='button';
   button.className='quiet set-grid-remove';
   button.setAttribute('aria-label','Fjern sæt '+(index+1)+' · '+card.item.name);
+  button.title=logged?'Slet gemt sæt':'Fjern rækken';
   button.dataset.unavailable=String(Boolean(logged)&&logged.id==null);
   button.disabled=changingTraining||button.dataset.unavailable==='true';
   button.onclick=()=>{
@@ -1885,6 +1886,7 @@ function programSetRemoveButton(card,index,logged){
     const saved=(setsForTrainingDate.get(card.key)??[]).length;
     card.draft.count=Math.max(card.draft.count,saved)-1;
     card.draft.rows.splice(index,1);
+    card.status.textContent='Rækken er fjernet.';
     if(!card.draft.count)setProgramRemoveMode(card,false);
     else renderSetRows(card);
   };
@@ -1895,6 +1897,7 @@ function setProgramRemoveMode(card,enabled){
   card.removingSets=enabled;
   card.removeMode.setAttribute('aria-pressed',String(enabled));
   card.removeMode.textContent=enabled?'Færdig':'Fjern sæt';
+  card.removeHint.hidden=!enabled;
   renderSetRows(card);
 }
 
@@ -1915,11 +1918,11 @@ async function saveProgramSet(card,weight,amount){
   setTrainingBusy(true);
   card.status.textContent='Gemmer sæt…';
   try{
-    const {error}=await api.from('client_training_sets').insert(row);
+    const {data,error}=await api.from('client_training_sets').insert(row).select('id').single();
     if(error)throw error;
     const sets=setsForTrainingDate.get(key)??[];
     draft.rows[sets.length]=undefined;
-    setsForTrainingDate.set(key,[...sets,row]);
+    setsForTrainingDate.set(key,[...sets,{...row,id:data.id}]);
     renderSetRows(card);
     card.status.textContent='Sæt gemt.';
     await refreshTraining();
@@ -1975,6 +1978,9 @@ function createProgramCard(item,source){
   const add=trainingElement('button','+ Tilføj sæt');
   add.type='button';
   add.className='quiet';
+  const removeHint=trainingElement('p','Tryk × ved sættet, du vil fjerne.');
+  removeHint.className='muted';
+  removeHint.hidden=true;
   const removeMode=trainingElement('button','Fjern sæt');
   removeMode.type='button';
   removeMode.className='quiet';
@@ -1983,8 +1989,11 @@ function createProgramCard(item,source){
   actions.className='program-set-actions';
   actions.append(add,removeMode);
   const itemWithSource={...item,source};
-  const card={row,item:itemWithSource,key,draft,grid,unit,add,removeMode,status,stopwatch,previous:[]};
-  removeMode.onclick=()=>setProgramRemoveMode(card,!card.removingSets);
+  const card={row,item:itemWithSource,key,draft,grid,unit,add,removeMode,removeHint,status,stopwatch,previous:[]};
+  removeMode.onclick=()=>{
+    setProgramRemoveMode(card,!card.removingSets);
+    if(card.removingSets)grid.querySelector('.set-grid-remove:not(:disabled)')?.focus();
+  };
   const history=trainingElement('details');
   history.className='exercise-options';
   const past=trainingElement('div');
@@ -2014,9 +2023,10 @@ function createProgramCard(item,source){
   };
   add.onclick=()=>{
     draft.count=Math.max(draft.count,(setsForTrainingDate.get(key)??[]).length)+1;
-    renderSetRows(card);
+    setProgramRemoveMode(card,false);
+    status.textContent='En sætrække er tilføjet.';
   };
-  row.append(unit,stopwatch,grid,actions,status,history);
+  row.append(unit,stopwatch,removeHint,grid,actions,status,history);
   if(source==='client'){
     const options=trainingElement('details');
     options.className='exercise-options';
@@ -2414,9 +2424,9 @@ async function loadTrainingMedals(){
 }
 
 async function refreshTraining(){
-  await Promise.all([
-    loadTrainingSets(),loadRecentTraining($('trainingProgress'),$('trainingProgressStatus')),loadTrainingMedals()
-  ]);
+  await loadTrainingSets();
+  void loadRecentTraining($('trainingProgress'),$('trainingProgressStatus'));
+  void loadTrainingMedals();
 }
 
 async function loadTrainingSets(){
@@ -2507,8 +2517,12 @@ async function deleteTrainingSet(id,card){
     if(card)card.status.textContent='Sættet er slettet.';
     $('trainingHistoryStatus').textContent='Sættet er slettet fra loggen.';
     await refreshTraining();
-  }catch{
-    (card?.status??$('trainingHistoryStatus')).textContent='Sættet kunne ikke slettes.';
+  }catch(error){
+    (card?.status??$('trainingHistoryStatus')).textContent=error?.code==='42501'
+      ?'Kontoen har ikke adgang til at slette egne sæt. Kontakt din coach.'
+      :error?.code==='PGRST116'
+        ?'Sættet kunne ikke slettes. Opdatér træningsloggen, og prøv igen.'
+        :'Sættet kunne ikke slettes.'+(error?.code?' Fejlkode: '+error.code:'');
   }finally{
     setTrainingBusy(false);
   }
