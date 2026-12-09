@@ -150,6 +150,10 @@ h1{font-size:23px}
 .set-grid-done{color:var(--accent);font-weight:700}
 .program-set-status:empty{display:none}
 .program-exercise:not(:last-child){margin-bottom:6px}
+.program-stopwatch:not([hidden]){display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;margin:0 0 10px;padding:8px;border:1px solid var(--edge);border-radius:8px}
+.program-stopwatch strong{font-size:.75rem}
+.stopwatch-time{font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+.program-stopwatch button{width:auto;margin:0;padding:5px 7px;font-size:.75rem}
 </style>
 </head>
 <body>
@@ -324,7 +328,7 @@ h1{font-size:23px}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -1713,6 +1717,76 @@ function trainingElement(tag,text=''){
   return element;
 }
 
+function renderProgramStopwatch(card){
+  const {draft,key,stopwatch}=card;
+  clearInterval(card.stopwatchInterval);
+  const index=(setsForTrainingDate.get(key)??[]).length;
+  const values=draft.rows[index];
+  stopwatch.replaceChildren();
+  stopwatch.hidden=!draft.timed||!values;
+  if(stopwatch.hidden)return;
+
+  const label=trainingElement('strong','Stopur · sæt '+(index+1));
+  const display=trainingElement('span','00:00');
+  display.className='stopwatch-time';
+  display.setAttribute('role','timer');
+  const toggle=trainingElement('button');
+  toggle.type='button';
+  toggle.className='quiet';
+  const reset=trainingElement('button','Nulstil');
+  reset.type='button';
+  reset.className='quiet';
+  const amount=card.nextDurationInput;
+  const save=card.grid.querySelector('.set-grid-save');
+  const canUse=()=>!changingTraining&&loadedTrainingDate===$('trainingDate').value;
+  const tick=()=>{
+    if(!card.row.isConnected){
+      clearInterval(card.stopwatchInterval);
+      return;
+    }
+    const running=values.startedAt!=null;
+    const elapsed=running?Math.min(36000,Math.max(0,Math.floor((Date.now()-values.startedAt)/1000)))
+      :Number(values.amount)||0;
+    display.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
+    toggle.textContent=running?'Stop':'Start';
+    toggle.disabled=!canUse();
+    reset.disabled=!canUse()||(!running&&!values.amount);
+    if(amount)amount.readOnly=running;
+    if(save)save.disabled=!canUse()||running;
+  };
+  toggle.onclick=()=>{
+    if(!canUse())return;
+    if(values.startedAt!=null){
+      values.amount=String(Math.min(36000,Math.max(1,Math.floor((Date.now()-values.startedAt)/1000))));
+      values.startedAt=null;
+      amount.value=values.amount;
+      clearInterval(card.stopwatchInterval);
+    }else{
+      values.startedAt=Date.now();
+      values.amount='';
+      amount.value='';
+      card.stopwatchInterval=setInterval(tick,200);
+    }
+    tick();
+  };
+  reset.onclick=()=>{
+    if(!canUse())return;
+    values.startedAt=null;
+    values.amount='';
+    amount.value='';
+    clearInterval(card.stopwatchInterval);
+    tick();
+  };
+  if(amount)amount.oninput=()=>{
+    values.amount=amount.value;
+    tick();
+  };
+  stopwatch.append(label,display,toggle,reset);
+  // The card is normally populated before it is attached to the program.
+  queueMicrotask(tick);
+  if(values.startedAt!=null)card.stopwatchInterval=setInterval(tick,200);
+}
+
 function renderSetRows(card){
   const {item,key,draft,grid,status,previous}=card;
   const saved=setsForTrainingDate.get(key)??[];
@@ -1722,6 +1796,7 @@ function renderSetRows(card){
     card.unit.value=draft.timed?'duration':'reps';
   }
   grid.replaceChildren();
+  card.nextDurationInput=null;
   for(const label of ['Sæt','Sidst','Kg',draft.timed?'Sek.':'Reps','Gem']){
     const heading=trainingElement('span',label);
     heading.className='set-grid-label';
@@ -1764,12 +1839,14 @@ function renderSetRows(card){
     weight.placeholder=last?.weight_kg??'–';
     amount.placeholder=(draft.timed?last?.duration_seconds:last?.reps)??'–';
     amount.required=true;
+    if(index===saved.length)card.nextDurationInput=amount;
     const save=trainingElement('button','✓');
     save.type='button';
     save.className='set-grid-save';
     save.disabled=index!==saved.length||changingTraining||loadedTrainingDate!==$('trainingDate').value;
     save.setAttribute('aria-label','Gem sæt '+number+' · '+item.name);
     save.onclick=()=>{
+      if(values.startedAt!=null)return;
       if(!weight.reportValidity()||!amount.reportValidity())return;
       void saveProgramSet(card,weight.value===''?null:weight.valueAsNumber,amount.valueAsNumber);
     };
@@ -1783,6 +1860,7 @@ function renderSetRows(card){
   }
   card.unit.disabled=saved.length>0;
   card.add.disabled=rowCount>=100;
+  renderProgramStopwatch(card);
 }
 
 async function saveProgramSet(card,weight,amount){
@@ -1824,7 +1902,7 @@ function createProgramCard(item,source){
   const planned=Number(item.sets);
   const draft=trainingDrafts.get(draftKey)??{
     count:Number.isInteger(planned)&&planned>0?Math.min(planned,100):1,
-    timed:/\b(?:sek|sec|min|s)\.?$/i.test(String(item.reps??'').trim()),rows:[]
+    timed:/\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?)\.?$/i.test(String(item.reps??'').trim()),rows:[]
   };
   trainingDrafts.set(draftKey,draft);
   const row=trainingElement('article');
@@ -1854,6 +1932,8 @@ function createProgramCard(item,source){
   unit.value=draft.timed?'duration':'reps';
   const grid=trainingElement('div');
   grid.className='program-set-grid';
+  const stopwatch=trainingElement('div');
+  stopwatch.className='program-stopwatch';
   const status=trainingElement('p');
   status.className='muted program-set-status';
   status.setAttribute('role','status');
@@ -1861,7 +1941,7 @@ function createProgramCard(item,source){
   add.type='button';
   add.className='quiet';
   const itemWithSource={...item,source};
-  const card={row,item:itemWithSource,key,draft,grid,unit,add,status,previous:[]};
+  const card={row,item:itemWithSource,key,draft,grid,unit,add,status,stopwatch,previous:[]};
   const history=trainingElement('details');
   history.className='exercise-options';
   const past=trainingElement('div');
@@ -1883,14 +1963,17 @@ function createProgramCard(item,source){
   };
   unit.onchange=()=>{
     draft.timed=unit.value==='duration';
-    for(const values of draft.rows)if(values)values.amount='';
+    for(const values of draft.rows)if(values){
+      values.amount='';
+      values.startedAt=null;
+    }
     renderSetRows(card);
   };
   add.onclick=()=>{
     draft.count=Math.max(draft.count,(setsForTrainingDate.get(key)??[]).length)+1;
     renderSetRows(card);
   };
-  row.append(unit,grid,add,status,history);
+  row.append(unit,stopwatch,grid,add,status,history);
   if(source==='client'){
     const options=trainingElement('details');
     options.className='exercise-options';
@@ -1908,6 +1991,7 @@ function createProgramCard(item,source){
 
 function renderTrainingExercises(){
   trainingVisibility.disconnect();
+  for(const card of trainingCards.values())clearInterval(card.stopwatchInterval);
   trainingCards.clear();
   $('ownTrainingSummary').textContent='Mine øvelser ('+clientExercises.length+')';
   for(const [container,source,items,emptyMessage] of [
@@ -2350,6 +2434,7 @@ function setTrainingBusy(busy){
     card.grid.querySelectorAll('.set-grid-save').forEach((button,index)=>{button.disabled=busy||index!==0||loadedTrainingDate!==$('trainingDate').value;});
     card.unit.disabled=busy||saved>0;
     card.add.disabled=busy||Math.max(saved,card.draft.count)>=100;
+    renderProgramStopwatch(card);
   }
 }
 
