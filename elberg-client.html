@@ -194,6 +194,7 @@ h1{font-size:23px}
 <details class="disclosure portal-help"><summary>Hjælp til kost</summary><p>Åbn Registrér måltid. Søg efter mad eller scan en stregkode, vælg mængde, og tryk Tilføj ingrediens. Afslut med Gem måltid. Brug Rediger i måltidsloggen, hvis du vil rette et gemt måltid.</p></details>
 <details class="disclosure" id="mealDisclosure"><summary>Registrér måltid</summary>
 <form id="mealForm" novalidate>
+<details class="disclosure portal-help"><summary>Hvordan gemmer jeg et måltid?</summary><ol><li>Skriv et navn, fx Frokost.</li><li>Find hver fødevare, vælg mængden, og tryk <strong>Tilføj ingrediens</strong> for hver fødevare.</li><li>Tryk <strong>Gem måltid</strong> nederst. Kender du allerede måltidets samlede kcal og makroer, kan du vælge det under <strong>Registrér med</strong>.</li></ol></details>
 <label for="mealName">Måltid</label>
 <input id="mealName" required maxlength="120" placeholder="F.eks. frokost">
 <label for="mealMode">Registrér med</label>
@@ -204,8 +205,11 @@ h1{font-size:23px}
 <div id="ingredientEditor">
 <details id="barcodeScanner" class="disclosure">
 <summary>Scan stregkode</summary>
+<details class="disclosure portal-help"><summary>Hvordan scanner jeg en vare?</summary><p>Tryk <strong>Åbn kamera</strong>, giv adgang, og hold stregkoden foran kameraet. Du kan også trykke <strong>Tag foto af stregkoden</strong> eller indtaste tallene og trykke <strong>Find vare</strong>. Tjek tallene mod pakken, vælg mængden, og tilføj varen.</p></details>
 <button type="button" class="quiet" id="startBarcodeCamera">Åbn kamera</button>
-<video id="barcodeVideo" playsinline muted hidden style="width:100%;max-height:280px"></video>
+<video id="barcodeVideo" playsinline muted autoplay hidden style="width:100%;max-height:280px"></video>
+<button type="button" class="quiet" id="takeBarcodePhoto">Tag foto af stregkoden</button>
+<input id="barcodePhoto" type="file" accept="image/*" capture="environment" hidden>
 <label for="barcodeNumber">Eller indtast stregkoden</label>
 <input id="barcodeNumber" type="text" inputmode="numeric" maxlength="14" autocomplete="off">
 <button type="button" class="quiet" id="lookupBarcode">Find vare</button>
@@ -228,6 +232,7 @@ h1{font-size:23px}
 <p>Frida, DTU Fødevareinstituttet. Navne og fire næringsværdier pr. 100 g fra <a href="https://nutrola.dk/kilder/">Nutrolas sammenstilling</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Skyr naturel 0,2 % følger varedeklarationen fra Arla Pro. Kogte hvide ris er fra <a href="https://fdc.nal.usda.gov/food-details/168878/nutrients">USDA FoodData Central</a>.</p>
 </details>
 <div id="customNutrition" class="hidden">
+<details class="disclosure portal-help"><summary>Hvad hvis varen mangler?</summary><p>Indtast navn og næringsværdier pr. 100 g fra pakken. Tryk <strong>Tilføj ingrediens</strong> for at bruge varen i måltidet. Tryk <strong>Gem i Mine fødevarer</strong>, hvis du vil kunne finde varen igen.</p></details>
 <label for="ingredientName">Navn på fødevare</label>
 <input id="ingredientName" maxlength="120">
 <p class="muted">Indtast værdierne pr. 100 g fra pakken.</p>
@@ -245,6 +250,7 @@ h1{font-size:23px}
 <p class="muted">Vej 1 dl, eller brug vægten pr. 100 ml fra pakken.</p>
 </div>
 <p id="ingredientWeight" class="muted"></p>
+<details class="disclosure portal-help"><summary>Hvilken mængde skal jeg skrive?</summary><p>Skriv, hvor meget du spiste, fx <strong>150</strong> og <strong>Gram (g)</strong>. Hvis du vælger ml eller dl, skal du også angive, hvad 100 ml af varen vejer i gram.</p></details>
 <button type="button" id="addIngredient">Tilføj ingrediens</button>
 <p id="ingredientStatus" class="muted" role="status"></p>
 <div id="mealIngredients"></div>
@@ -264,6 +270,7 @@ h1{font-size:23px}
 <p id="mealStatus" class="muted" role="status"></p>
 <div class="meal-log-totals">
 <h3>Kcal og makroer</h3>
+<details class="disclosure portal-help"><summary>Sådan læser du dagens tal</summary><p><strong>Mål</strong> er dagens mål fra din coach. <strong>Spist</strong> er det, du har registreret på den valgte dato. <strong>Tilbage</strong> er forskellen.</p></details>
 <div class="meal-log-table">
 <table class="meal-table" aria-label="Kcal og makroer for den valgte dato">
 <thead><tr><th scope="col">Næring</th><th scope="col">Mål</th><th scope="col">Spist</th><th scope="col">Tilbage</th></tr></thead>
@@ -274,10 +281,12 @@ h1{font-size:23px}
 </div>
 <details class="disclosure">
 <summary>Favoritmåltider</summary>
+<details class="disclosure portal-help"><summary>Hvordan bruger jeg en favorit?</summary><p>Nye måltider føjes automatisk til favoritter. Tryk <strong>Registrér i dag</strong> for at logge en ny portion i dag.</p></details>
 <p id="favoriteMealStatus" class="muted" role="status"></p>
 <div id="favoriteMeals"></div>
 </details>
 <h3>Registrerede måltider</h3>
+<details class="disclosure portal-help"><summary>Hvordan retter jeg et gemt måltid?</summary><ol><li>Vælg datoen øverst på Kost, og tryk <strong>Rediger</strong> ved måltidet.</li><li>Tilføj mad, ret mængden, eller tryk <strong>Fjern</strong> ved en ingrediens. Ved ældre måltider kan <strong>Fjern oprindelig registrering</strong> fjerne den gamle del samlet.</li><li>Tryk <strong>Gem ændringer</strong>. Vil du fjerne hele måltidet, bruger du <strong>Slet måltid</strong> i listen.</li></ol></details>
 <div id="loggedMeals"></div>
 <button id="reloadMeals" type="button">Opdatér måltidslog</button>
 </div>
@@ -315,11 +324,13 @@ h1{font-size:23px}
 </div>
 <details id="ownTrainingExercises" class="disclosure">
 <summary id="ownTrainingSummary">Mine øvelser</summary>
+<details class="disclosure portal-help"><summary>Hvor finder jeg de øvelser, jeg har tilføjet?</summary><p>Øvelser, du selv har tilføjet, ligger her. Brug <strong>Registrér sæt</strong> for at logge dem, eller åbn <strong>Valg for</strong> ved en øvelse for at fjerne den fra listen.</p></details>
 <div id="extraExercises"></div>
 </details>
 <div id="trainingFormHome" class="hidden"></div>
 <form id="trainingSetForm" class="hidden">
 <h4 id="trainingFormTitle">Registrér sæt</h4>
+<details class="disclosure portal-help"><summary>Hvad skal jeg skrive for hvert sæt?</summary><p>Hvis du løftede 20 kg 10 gange, så skriv <strong>20</strong> i kg og <strong>10</strong> i gentagelser. Tryk <strong>Gem sæt</strong> efter hvert sæt. Vælg <strong>Tid i sekunder</strong> for fx planke.</p></details>
 <input type="hidden" id="trainedExercise">
 <details id="trainingDescription" class="disclosure" hidden>
 <summary>Sådan udføres øvelsen</summary>
@@ -357,6 +368,7 @@ h1{font-size:23px}
 <details class="disclosure portal-help"><summary>Hjælp til øvelser</summary><p>Vælg en øvelse fra kataloget, find en hjemmeøvelse, eller opret din egen. Tilføjede øvelser ligger under Program → Mine øvelser.</p></details>
 <details id="exerciseLibrary" class="disclosure">
 <summary>Vælg fra øvelseskataloget</summary>
+<details class="disclosure portal-help"><summary>Hvordan tilføjer jeg en øvelse fra kataloget?</summary><p>Søg på fx ryg eller roning, vælg en øvelse, og tryk <strong>Tilføj som egen øvelse</strong>. Markér <strong>Vis kun øvelser med video</strong> for at se dem med en demonstration.</p></details>
 <label for="exerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="exerciseSearch" type="search" placeholder="F.eks. roning eller ryg">
 <div class="catalog-video-filter">
@@ -372,6 +384,7 @@ h1{font-size:23px}
 </details>
 <details class="disclosure">
 <summary>Hjemmeøvelser</summary>
+<details class="disclosure portal-help"><summary>Hvordan vælger jeg en hjemmeøvelse?</summary><p>Vælg <strong>Med elastik</strong> eller <strong>Uden redskaber</strong>. Vælg derefter øvelsen, og tryk <strong>Tilføj hjemmeøvelse</strong>.</p></details>
 <label for="homeEquipment">Redskaber</label>
 <select id="homeEquipment"><option value="band">Med elastik</option><option value="bodyweight">Uden redskaber</option></select>
 <label for="homeExercise">Vælg hjemmeøvelse</label>
@@ -383,6 +396,7 @@ h1{font-size:23px}
 </details>
 <details class="disclosure">
 <summary>Opret og gem egen øvelse</summary>
+<details class="disclosure portal-help"><summary>Hvordan opretter jeg min egen øvelse?</summary><p>Skriv øvelsens navn, fx <strong>Skulderpres med elastik</strong>. Du kan også skrive en beskrivelse eller indsætte et videolink. Tryk <strong>Gem egen øvelse</strong>. Den ligger bagefter under <strong>Program → Mine øvelser</strong>.</p></details>
 <form id="customExerciseForm">
 <label for="customExerciseName">Øvelsens navn</label>
 <input id="customExerciseName" maxlength="160" required>
@@ -865,6 +879,7 @@ function stopBarcodeCamera(){
   $('barcodeVideo').srcObject=null;
   $('barcodeVideo').hidden=true;
   $('startBarcodeCamera').textContent='Åbn kamera';
+  clearTimeout(session?.hintTimer);
 }
 
 function closeBarcodeScanner(){
@@ -896,20 +911,28 @@ async function startBarcodeCamera(){
     return;
   }
   barcodeLookup?.abort();
-  const session={};
+  const session={camera:true};
   barcodeSession=session;
   const status=$('barcodeStatus');
   $('startBarcodeCamera').textContent='Luk kamera';
   status.textContent='Åbner kamera…';
   try {
-    const zxing=await loadBarcodeDecoder();
-    if(barcodeSession!==session)return;
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(!navigator.mediaDevices?.getUserMedia){
+      stopBarcodeCamera();
+      status.textContent='Kameraet er ikke tilgængeligt her. Brug et foto eller indtast koden.';
+      return;
+    }
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},
+      audio:false
+    });
     if(barcodeSession!==session){
       stream.getTracks().forEach(track=>track.stop());
       return;
     }
     session.stream=stream;
+    const zxing=await loadBarcodeDecoder();
+    if(barcodeSession!==session)return;
     $('barcodeVideo').hidden=false;
     const reader=new zxing.BrowserMultiFormatOneDReader();
     status.textContent='Hold stregkoden foran kameraet.';
@@ -920,12 +943,47 @@ async function startBarcodeCamera(){
       $('barcodeNumber').value=code;
       void lookupFoodBarcode();
     });
-    if(barcodeSession===session)session.controls=controls;
-    else if(!session.controls)controls.stop();
-  } catch {
+    if(barcodeSession===session){
+      session.controls=controls;
+      session.hintTimer=setTimeout(()=>{
+        if(barcodeSession===session)status.textContent='Hold stregkoden stille i godt lys. Prøv at flytte kameraet lidt væk, eller tag et foto.';
+      },7000);
+    }else if(!session.controls)controls.stop();
+  } catch(error) {
     if(barcodeSession!==session)return;
     stopBarcodeCamera();
-    status.textContent='Kameraet kunne ikke åbnes. Indtast stregkoden nedenfor.';
+    status.textContent=error?.name==='NotAllowedError'
+      ?'Kameraadgang blev afvist. Brug et foto, eller indtast koden.'
+      :'Kamerascanneren kunne ikke starte. Brug et foto, eller indtast koden.';
+  }
+}
+
+async function scanBarcodePhoto(file){
+  if(!file||!userId||changingMeal||savingFood)return;
+  stopBarcodeCamera();
+  barcodeLookup?.abort();
+  const session={};
+  barcodeSession=session;
+  const status=$('barcodeStatus');
+  status.textContent='Læser stregkoden på fotoet…';
+  const address=URL.createObjectURL(file);
+  try{
+    const zxing=await loadBarcodeDecoder();
+    if(barcodeSession!==session)return;
+    const reader=new zxing.BrowserMultiFormatOneDReader();
+    const result=await reader.decodeFromImageUrl(address);
+    if(barcodeSession!==session)return;
+    const code=result.getText();
+    if(!validBarcode(code))throw Error('Ugyldig stregkode');
+    $('barcodeNumber').value=code;
+    await lookupFoodBarcode();
+  }catch{
+    if(barcodeSession===session){
+      status.textContent='Fotoet kunne ikke læses. Tag et skarpt foto af hele stregkoden, eller indtast tallene.';
+    }
+  }finally{
+    URL.revokeObjectURL(address);
+    if(barcodeSession===session)stopBarcodeCamera();
   }
 }
 
@@ -1013,6 +1071,15 @@ function fillBarcodeFood(code,food,selection){
 
 function setUpBarcodeScanner(){
   $('startBarcodeCamera').onclick=startBarcodeCamera;
+  $('takeBarcodePhoto').onclick=()=>{
+    stopBarcodeCamera();
+    $('barcodePhoto').click();
+  };
+  $('barcodePhoto').onchange=event=>{
+    const file=event.target.files[0];
+    event.target.value='';
+    void scanBarcodePhoto(file);
+  };
   $('lookupBarcode').onclick=lookupFoodBarcode;
   $('barcodeNumber').onkeydown=event=>{
     if(event.key!=='Enter')return;
@@ -1026,7 +1093,7 @@ function setUpBarcodeScanner(){
     if(!$('mealDisclosure').open)closeBarcodeScanner();
   });
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&barcodeSession){
+    if(document.hidden&&barcodeSession?.camera){
       stopBarcodeCamera();
       $('barcodeStatus').textContent='';
     }
