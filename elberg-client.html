@@ -581,12 +581,13 @@ async function loadOwnFoods(){
 const nutrientLimit=key=>key==='kcal'?10000:1000;
 const mealIngredients=[];
 let editingLoggedMeal=null;
+let mealIngredientBase=null;
 const roundAmount=value=>Math.round(value*10)/10;
 const nutritionText=get=>nutrients.map(([key,label,unit])=>
   (key==='kcal'?'':label+' ')+formatAmount.format(get(key))+' '+unit
 ).join(' · ');
 const ingredientTotals=()=>Object.fromEntries(nutrients.map(([key])=>[
-  key,roundAmount(mealIngredients.reduce((sum,item)=>sum+item[key],0))
+  key,roundAmount(mealIngredients.reduce((sum,item)=>sum+item[key],mealIngredientBase?.totals[key]??0))
 ]));
 const volumeInMl={ml:1,dl:100,l:1000,tsk:5,spsk:15};
 const ingredientLabel=item=>item.name+' · '+formatAmount.format(item.amount)+' '+item.unit+
@@ -671,7 +672,7 @@ function renderIngredients(){
     list.appendChild(entry);
   }
   const totals=ingredientTotals();
-  $('ingredientTotal').textContent=mealIngredients.length?'I alt: '+nutritionText(key=>totals[key]):'';
+  $('ingredientTotal').textContent=mealIngredients.length||mealIngredientBase?'I alt: '+nutritionText(key=>totals[key]):'';
 }
 
 function clearIngredientFields(){
@@ -1174,6 +1175,7 @@ function setMealBusy(busy) {
 
 function resetLoggedMealForm(){
   editingLoggedMeal=null;
+  mealIngredientBase=null;
   $('mealForm').reset();
   mealIngredients.length=0;
   clearIngredientFields();
@@ -1187,26 +1189,42 @@ function resetLoggedMealForm(){
   setMealMode();
 }
 
+function loggedMealIngredients(meal){
+  const items=Array.isArray(meal.ingredients)?meal.ingredients.filter(item=>item&&typeof item.name==='string'):[];
+  let editable=items.filter(item=>Number.isFinite(item.amount)&&item.amount>0&&
+    Number.isFinite(item.grams)&&item.grams>=0&&nutrients.every(([key])=>Number.isFinite(item[key])));
+  const totals=Object.fromEntries(nutrients.map(([key])=>[key,Number(meal[key])||0]));
+  const remainder=Object.fromEntries(nutrients.map(([key])=>[
+    key,totals[key]-roundAmount(editable.reduce((sum,item)=>sum+item[key],0))
+  ]));
+  const consistent=nutrients.every(([key])=>remainder[key]>=-0.05);
+  const fixed=consistent?items.filter(item=>!editable.includes(item)):items;
+  if(!consistent)editable=[];
+  const base=consistent
+    ?Object.fromEntries(nutrients.map(([key])=>[key,Math.max(0,roundAmount(remainder[key]))]))
+    :totals;
+  return {editable,fixed,base};
+}
+
 function editLoggedMeal(meal){
   if(!userId||changingMeal||editingLoggedMeal?.id===meal.id)return;
   if((editingLoggedMeal||$('mealName').value.trim()||mealIngredients.length||$('ingredientAmount').value)&&
     !confirm('Skift til redigering af '+meal.name+'? Ændringer, du ikke har gemt, går tabt.'))return;
   resetLoggedMealForm();
   editingLoggedMeal=meal;
-  const items=Array.isArray(meal.ingredients)?meal.ingredients:[];
-  const canEditIngredients=items.length>0&&items.every(item=>item&&typeof item.name==='string'&&
-    Number.isFinite(item.amount)&&item.amount>0&&Number.isFinite(item.grams)&&item.grams>=0&&
-    nutrients.every(([key])=>Number.isFinite(item[key])));
+  const {editable,fixed,base}=loggedMealIngredients(meal);
   $('mealName').value=meal.name;
-  $('mealMode').value=canEditIngredients?'ingredients':'manual';
-  if(canEditIngredients)mealIngredients.push(...items.map(item=>({...item})));
+  $('mealMode').value='ingredients';
+  mealIngredients.push(...editable.map(item=>({...item})));
+  if(!editable.length||fixed.length||nutrients.some(([key])=>base[key]>0)){
+    mealIngredientBase={totals:base,items:fixed};
+    $('mealEditHint').textContent='Eksisterende registrering: '+nutritionText(key=>base[key])+
+      '. Mad, du tilføjer, lægges oveni.';
+    $('mealEditHint').hidden=false;
+  }
   for(const [key,,,input] of nutrients)$(input).value=meal[key]??'';
   setMealMode();
   renderIngredients();
-  if(items.length&&!canEditIngredients){
-    $('mealEditHint').textContent='Ret måltidets samlede kcal og makroer, eller vælg ingredienser og indtast dem igen.';
-    $('mealEditHint').hidden=false;
-  }
   $('saveMeal').textContent='Gem ændringer';
   $('cancelMealEdit').hidden=false;
   $('mealDate').disabled=true;
@@ -1245,7 +1263,7 @@ $('mealForm').onsubmit=async event=>{
     return;
   }
   const manual=$('mealMode').value==='manual';
-  if(!manual&&(!mealIngredients.length||$('ingredientFood').value||$('ingredientAmount').value)){
+  if(!manual&&((!mealIngredients.length&&!mealIngredientBase)||$('ingredientFood').value||$('ingredientAmount').value)){
     $('mealFormStatus').textContent='Tilføj den valgte ingrediens til måltidet, før du gemmer.';
     return;
   }
@@ -1259,7 +1277,7 @@ $('mealForm').onsubmit=async event=>{
   const original=editingLoggedMeal;
   const ingredients=manual
     ?(original&&Array.isArray(original.ingredients)&&!mealIngredients.length?original.ingredients:[])
-    :mealIngredients.map(item=>({...item}));
+    :[...(mealIngredientBase?.items??[]),...mealIngredients.map(item=>({...item}))];
   setMealBusy(true);
   $('mealFormStatus').textContent='Gemmer måltid…';
   try {
