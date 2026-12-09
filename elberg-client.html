@@ -240,7 +240,6 @@ h1{font-size:23px}
 <div><label for="mealFat">Fedt (g)</label><input id="mealFat" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
 <div><label for="mealCarbs">Kulhydrat (g)</label><input id="mealCarbs" type="number" inputmode="decimal" min="0" max="1000" step="0.1" required></div>
 </div>
-<p id="mealEditHint" class="muted" hidden></p>
 <button id="saveMeal">Gem måltid</button>
 <button type="button" class="quiet" id="cancelMealEdit" hidden>Annullér redigering</button>
 <p id="mealFormStatus" class="muted" role="status"></p>
@@ -624,6 +623,31 @@ function showIngredientFields(){
 function renderIngredients(){
   const list=$('mealIngredients');
   list.replaceChildren();
+  if(mealIngredientBase){
+    const base=mealIngredientBase;
+    const entry=document.createElement('div');
+    entry.className='entry meal-entry';
+    const title=document.createElement('strong');
+    title.textContent='Oprindelig registrering';
+    const details=document.createElement('div');
+    details.textContent=[
+      ...base.items.map(ingredientLabel),
+      nutritionText(key=>base.totals[key])
+    ].join('\n');
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.textContent='Fjern oprindelig registrering';
+    remove.onclick=()=>{
+      if(changingMeal)return;
+      mealIngredientBase=null;
+      renderIngredients();
+      $('mealFormStatus').textContent=mealIngredients.length
+        ?'Den oprindelige registrering fjernes, når du gemmer.'
+        :'Tilføj en fødevare, før du gemmer, eller brug Slet måltid i loggen.';
+    };
+    entry.append(title,details,remove);
+    list.appendChild(entry);
+  }
   for(const [index,item] of mealIngredients.entries()){
     const entry=document.createElement('div');
     entry.className='entry meal-entry';
@@ -1182,7 +1206,6 @@ function resetLoggedMealForm(){
   renderIngredients();
   $('ingredientStatus').textContent='';
   $('mealFormStatus').textContent='';
-  $('mealEditHint').hidden=true;
   $('cancelMealEdit').hidden=true;
   $('saveMeal').textContent='Gem måltid';
   $('mealDate').disabled=changingMeal;
@@ -1218,9 +1241,6 @@ function editLoggedMeal(meal){
   mealIngredients.push(...editable.map(item=>({...item})));
   if(!editable.length||fixed.length||nutrients.some(([key])=>base[key]>0)){
     mealIngredientBase={totals:base,items:fixed};
-    $('mealEditHint').textContent='Eksisterende registrering: '+nutritionText(key=>base[key])+
-      '. Mad, du tilføjer, lægges oveni.';
-    $('mealEditHint').hidden=false;
   }
   for(const [key,,,input] of nutrients)$(input).value=meal[key]??'';
   setMealMode();
