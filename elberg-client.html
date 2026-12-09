@@ -119,6 +119,20 @@ h1{font-size:23px}
 .catalog-video-filter{display:flex;align-items:center;gap:8px;margin-top:8px}
 .catalog-video-filter input{width:20px;min-height:20px;margin:0;accent-color:var(--accent)}
 .catalog-video-filter label{margin:0;padding:10px 0}
+#trainingDays:not([hidden]){display:grid;gap:8px}
+.training-day-card{border:1px solid var(--edge);border-radius:12px;background:#1a1a1a;min-width:0}
+.training-day-card.is-open{border-color:var(--accent);background:#201c16}
+.training-day-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px;text-align:left;background:transparent;color:#f5f2eb;min-height:56px}
+.training-day-toggle span:first-child{min-width:0;overflow-wrap:anywhere}
+.training-day-toggle small{display:block;color:#b9b4aa;font-size:.76rem;font-weight:500;margin-top:3px}
+.training-day-toggle[aria-expanded=true]{color:var(--accent)}
+.training-day-arrow{flex:none;color:var(--accent)}
+.training-day-card #trainingDayContent{padding:0 12px 12px}
+.training-day-card #trainingDayContent[hidden]{display:none}
+.portal-help{font-size:.875rem}
+.portal-help summary{color:var(--accent);min-height:44px}
+.portal-help p:last-child{margin-bottom:0}
+#training-program-panel>.portal-help{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -149,6 +163,7 @@ h1{font-size:23px}
 <section id="portal-overview" data-portal-panel="overview">
 <div class="card">
 <div class="overview-header"><h2 id="welcome">Velkommen</h2></div>
+<details class="disclosure portal-help"><summary>Hjælp til overblikket</summary><p>Brug genvejene til at registrere eller se beskeder. Under Min profil finder du dit mål og Log ud.</p></details>
 <div class="portal-actions overview-actions">
 <button type="button" data-portal-go="nutrition">Registrér mad</button>
 <button type="button" data-portal-go="training">Registrér træning</button>
@@ -176,6 +191,7 @@ h1{font-size:23px}
 <h2>Kost</h2>
 <div><label for="mealDate">Dato for måltider</label><input id="mealDate" type="date" required></div>
 </div>
+<details class="disclosure portal-help"><summary>Hjælp til kost</summary><p>Åbn Registrér måltid. Søg efter mad eller scan en stregkode, vælg mængde, og tryk Tilføj ingrediens. Afslut med Gem måltid. Brug Rediger i måltidsloggen, hvis du vil rette et gemt måltid.</p></details>
 <details class="disclosure" id="mealDisclosure"><summary>Registrér måltid</summary>
 <form id="mealForm" novalidate>
 <label for="mealName">Måltid</label>
@@ -282,10 +298,12 @@ h1{font-size:23px}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<div id="trainingDayPicker" hidden>
-<label for="trainingDay">Vælg træningsdag</label>
-<select id="trainingDay"></select>
-<details class="disclosure" id="renameClientTrainingDay">
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Tryk Registrér sæt ved øvelsen. Indtast kg og gentagelser eller tid, og gem hvert sæt for sig. Lad kg stå tomt ved kropsvægt.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
+<div id="trainingDays" role="group" aria-label="Træningsdage" hidden></div>
+<div id="trainingDayHome"></div>
+<div id="trainingDayContent">
+<div id="training"></div>
+<details class="disclosure" id="renameClientTrainingDay" hidden>
 <summary>Omdøb træningsdag</summary>
 <form id="renameClientTrainingDayForm">
 <label for="clientNewDayName">Din overskrift</label>
@@ -295,7 +313,6 @@ h1{font-size:23px}
 </form>
 </details>
 </div>
-<div id="training"></div>
 <details id="ownTrainingExercises" class="disclosure">
 <summary id="ownTrainingSummary">Mine øvelser</summary>
 <div id="extraExercises"></div>
@@ -325,6 +342,7 @@ h1{font-size:23px}
 </div>
 <div id="trainingHistoryPanel" class="card" data-training-panel="history" hidden>
 <h2>Træningshistorik</h2>
+<details class="disclosure portal-help"><summary>Hjælp til historik</summary><p>Vælg en dato for at se de sæt, du gemte den dag. Åbn Seneste 3 træningsgange for at se de nyeste træningsdage.</p></details>
 <h3>Sæt på den valgte dato</h3>
 <div id="trainingSetHistory"></div>
 <p id="trainingHistoryStatus" class="muted" role="status"></p>
@@ -336,6 +354,7 @@ h1{font-size:23px}
 </div>
 <div id="training-add-panel" class="card" data-training-panel="add" hidden>
 <h2>Tilføj øvelser</h2>
+<details class="disclosure portal-help"><summary>Hjælp til øvelser</summary><p>Vælg en øvelse fra kataloget, find en hjemmeøvelse, eller opret din egen. Tilføjede øvelser ligger under Program → Mine øvelser.</p></details>
 <details id="exerciseLibrary" class="disclosure">
 <summary>Vælg fra øvelseskataloget</summary>
 <label for="exerciseSearch">Søg efter øvelse eller kropsdel</label>
@@ -381,6 +400,7 @@ h1{font-size:23px}
 <section id="portal-followup" data-portal-panel="followup" hidden>
 <form id="checkin" class="card">
 <h2>Min registrering</h2>
+<details class="disclosure portal-help"><summary>Hjælp til opfølgning</summary><p>Registrér fx din vægt, dit energiniveau eller din søvn. Du vælger selv hvilke felter, du udfylder. Gem for at føje registreringen til din historik.</p></details>
 <p class="muted">Udfyld kun de oplysninger, du ønsker at registrere.</p>
 
 <label for="weight">Vægt i kg (valgfrit)</label>
@@ -409,6 +429,7 @@ h1{font-size:23px}
 <section id="portal-messages" data-portal-panel="messages" hidden>
 <div class="card" id="client-chat" data-chat-box>
 <h2>Beskeder</h2>
+<details class="disclosure portal-help"><summary>Hjælp til beskeder</summary><p>Skriv din besked, og tryk Send besked. Når din coach svarer, vises det i samtalen.</p></details>
 <p class="muted" data-chat-status role="status">Beskeder indlæses, når fanen åbnes.</p>
 <button type="button" class="quiet secondary" data-chat-older hidden>Vis ældre beskeder</button>
 <div class="message-thread" data-chat-thread aria-label="Samtale" tabindex="0"></div>
@@ -1399,11 +1420,14 @@ let coachExercises=[];
 let setsForTrainingDate=new Map();
 let clientTrainingDayNames=new Map();
 let savingClientDayName=false;
+let selectedTrainingDay=null;
+const trainingDayCards=new Map();
+const trainingDayName=day=>clientTrainingDayNames.get(day)||(day||'Øvelser uden fast dag');
 
 function showClientDayNameField(){
-  const day=$('trainingDay').value;
+  const day=selectedTrainingDay;
   $('renameClientTrainingDay').hidden=!day;
-  $('clientNewDayName').value=clientTrainingDayNames.get(day)??day;
+  $('clientNewDayName').value=day?trainingDayName(day):'';
   $('clientDayRenameStatus').textContent='';
 }
 
@@ -1414,16 +1438,66 @@ async function loadClientTrainingDayNames(client){
   clientTrainingDayNames=new Map(data.map(row=>[row.training_day,row.display_name]));
 }
 
-function setTrainingDayOptions(){
-  const days=[...new Set(coachExercises.map(item=>item.trainingDay))];
-  $('trainingDayPicker').hidden=!days.some(Boolean);
-  const picker=$('trainingDay');
-  const selected=picker.value;
-  picker.replaceChildren(...days.map(day=>new Option(
-    clientTrainingDayNames.get(day)||(day||'Øvelser uden fast dag'),day
-  )));
-  if(days.includes(selected))picker.value=selected;
+function showSelectedTrainingDay(){
+  const content=$('trainingDayContent');
+  for(const [day,{card,button,arrow}] of trainingDayCards){
+    const open=day===selectedTrainingDay;
+    card.classList.toggle('is-open',open);
+    button.setAttribute('aria-expanded',String(open));
+    arrow.textContent=open?'▾':'▸';
+  }
+  const active=trainingDayCards.get(selectedTrainingDay);
+  const target=active?.card??$('trainingDayHome');
+  if(content.parentElement!==target)target.appendChild(content);
+  content.hidden=trainingDayCards.size>0&&!active;
   showClientDayNameField();
+}
+
+function setTrainingDayOptions(){
+  const counts=new Map();
+  for(const item of coachExercises){
+    const day=item.trainingDay??'';
+    counts.set(day,(counts.get(day)??0)+1);
+  }
+  const days=$('trainingDays');
+  $('trainingDayHome').appendChild($('trainingDayContent'));
+  days.replaceChildren();
+  trainingDayCards.clear();
+  const grouped=[...counts.keys()].some(Boolean);
+  days.hidden=!grouped;
+  selectedTrainingDay=grouped&&counts.size===1?counts.keys().next().value:null;
+  if(grouped){
+    for(const [day,count] of counts){
+      const card=document.createElement('div');
+      card.className='training-day-card';
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='training-day-toggle';
+      button.setAttribute('aria-controls','trainingDayContent');
+      const body=document.createElement('span');
+      const name=document.createElement('strong');
+      name.textContent=trainingDayName(day);
+      const size=document.createElement('small');
+      size.textContent=count===1?'1 øvelse':count+' øvelser';
+      body.append(name,size);
+      const arrow=document.createElement('span');
+      arrow.className='training-day-arrow';
+      arrow.setAttribute('aria-hidden','true');
+      button.append(body,arrow);
+      button.onclick=()=>{
+        if(changingTraining)return;
+        closeTrainingVideos();
+        selectedTrainingDay=selectedTrainingDay===day?null:day;
+        $('renameClientTrainingDay').open=false;
+        showSelectedTrainingDay();
+        renderTrainingExercises();
+      };
+      card.appendChild(button);
+      days.appendChild(card);
+      trainingDayCards.set(day,{card,button,arrow,name});
+    }
+  }
+  showSelectedTrainingDay();
 }
 
 function renderTrainingSetCount(){
@@ -1542,7 +1616,7 @@ function renderTrainingExercises(){
   trainingCards.clear();
   $('ownTrainingSummary').textContent='Mine øvelser ('+clientExercises.length+')';
   for(const [container,source,items,emptyMessage] of [
-    [$('training'),'coach',coachExercises.filter(item=>(item.trainingDay??'')===$('trainingDay').value),'Dit træningsprogram er endnu ikke klar.'],
+    [$('training'),'coach',coachExercises.filter(item=>!trainingDayCards.size||(item.trainingDay??'')===selectedTrainingDay),'Dit træningsprogram er endnu ikke klar.'],
     [$('extraExercises'),'client',clientExercises,'Ingen tilføjede øvelser endnu.']
   ]){
     container.replaceChildren();
@@ -2057,7 +2131,8 @@ async function loadTrainingSets(){
 
 function setTrainingBusy(busy){
   changingTraining=busy;
-  for(const id of ['trainingDate','trainingDay','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
+  for(const {button} of trainingDayCards.values())button.disabled=busy;
+  for(const id of ['trainingDate','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
 }
 
 async function deleteTrainingSet(id){
@@ -2075,14 +2150,10 @@ async function deleteTrainingSet(id){
   }
 }
 
-$('trainingDay').onchange=()=>{
-  showClientDayNameField();
-  renderTrainingExercises();
-};
 $('renameClientTrainingDayForm').onsubmit=async event=>{
   event.preventDefault();
   const client=userId;
-  const day=$('trainingDay').value;
+  const day=selectedTrainingDay;
   const name=$('clientNewDayName').value.trim();
   const status=$('clientDayRenameStatus');
   if(!client||!day||savingClientDayName)return;
@@ -2090,8 +2161,8 @@ $('renameClientTrainingDayForm').onsubmit=async event=>{
     status.textContent='Indtast en overskrift på 1–60 tegn.';
     return;
   }
-  if([...$('trainingDay').options].some(option=>option.value!==day&&
-    option.text.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){
+  if([...trainingDayCards.keys()].some(other=>other!==day&&
+    trainingDayName(other).toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){
     status.textContent='En anden træningsdag har allerede den overskrift.';
     return;
   }
@@ -2105,11 +2176,11 @@ $('renameClientTrainingDayForm').onsubmit=async event=>{
     if(error)throw error;
     if(userId!==client)return;
     clientTrainingDayNames.set(day,name);
-    const current=$('trainingDay').value;
-    setTrainingDayOptions();
-    if(current===day)status.textContent='Overskriften er gemt.';
+    const card=trainingDayCards.get(day);
+    if(card)card.name.textContent=name;
+    if(selectedTrainingDay===day)status.textContent='Overskriften er gemt.';
   }catch{
-    if(userId===client&&$('trainingDay').value===day)status.textContent='Overskriften kunne ikke gemmes.';
+    if(userId===client&&selectedTrainingDay===day)status.textContent='Overskriften kunne ikke gemmes.';
   }finally{
     savingClientDayName=false;
     $('saveClientDayName').disabled=false;
