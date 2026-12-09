@@ -154,6 +154,9 @@ h1{font-size:23px}
 .program-stopwatch strong{font-size:.75rem}
 .stopwatch-time{font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--accent)}
 .program-stopwatch button{width:auto;margin:0;padding:5px 7px;font-size:.75rem}
+.program-set-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.program-set-actions [aria-pressed=true]{color:var(--accent);outline:1px solid var(--accent)}
+.program-set-grid .set-grid-remove{color:#ffb1a3;font-size:1.25rem}
 </style>
 </head>
 <body>
@@ -328,7 +331,7 @@ h1{font-size:23px}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -1723,7 +1726,7 @@ function renderProgramStopwatch(card){
   const index=(setsForTrainingDate.get(key)??[]).length;
   const values=draft.rows[index];
   stopwatch.replaceChildren();
-  stopwatch.hidden=!draft.timed||!values;
+  stopwatch.hidden=!draft.timed||!values||card.removingSets;
   if(stopwatch.hidden)return;
 
   const label=trainingElement('strong','Stopur · sæt '+(index+1));
@@ -1797,7 +1800,7 @@ function renderSetRows(card){
   }
   grid.replaceChildren();
   card.nextDurationInput=null;
-  for(const label of ['Sæt','Sidst','Kg',draft.timed?'Sek.':'Reps','Gem']){
+  for(const label of ['Sæt','Sidst','Kg',draft.timed?'Sek.':'Reps',card.removingSets?'Fjern':'Gem']){
     const heading=trainingElement('span',label);
     heading.className='set-grid-label';
     grid.appendChild(heading);
@@ -1812,12 +1815,13 @@ function renderSetRows(card){
       :'–');
     prior.className='set-grid-prior';
     if(last)prior.title=formatTrainingSet(last);
+    const remove=card.removingSets?programSetRemoveButton(card,index,logged):null;
     if(logged){
       const done=trainingElement('span','✓');
       done.className='set-grid-done';
       done.setAttribute('aria-label','Sæt '+number+' gemt');
       grid.append(numberCell,prior,trainingElement('span',logged.weight_kg==null?'–':trainingWeightFormat.format(logged.weight_kg)),
-        trainingElement('span',logged.reps??logged.duration_seconds+' s'),done);
+        trainingElement('span',logged.reps??logged.duration_seconds+' s'),remove??done);
       continue;
     }
     const values=draft.rows[index]??(draft.rows[index]={weight:'',amount:''});
@@ -1833,6 +1837,7 @@ function renderSetRows(card){
       input.max=max;
       input.step=step;
       input.value=values[field];
+      input.readOnly=Boolean(card.removingSets);
       input.setAttribute('aria-label',label+' for sæt '+number+' · '+item.name);
       input.oninput=()=>{values[field]=input.value;};
     }
@@ -1856,11 +1861,41 @@ function renderSetRows(card){
         save.click();
       }
     };
-    grid.append(numberCell,prior,weight,amount,save);
+    grid.append(numberCell,prior,weight,amount,remove??save);
   }
   card.unit.disabled=saved.length>0;
-  card.add.disabled=rowCount>=100;
+  card.add.disabled=changingTraining||rowCount>=100;
+  card.removeMode.disabled=changingTraining||rowCount===0;
   renderProgramStopwatch(card);
+}
+
+function programSetRemoveButton(card,index,logged){
+  const button=trainingElement('button','×');
+  button.type='button';
+  button.className='quiet set-grid-remove';
+  button.setAttribute('aria-label','Fjern sæt '+(index+1)+' · '+card.item.name);
+  button.dataset.unavailable=String(Boolean(logged)&&logged.id==null);
+  button.disabled=changingTraining||button.dataset.unavailable==='true';
+  button.onclick=()=>{
+    if(changingTraining)return;
+    if(logged){
+      void deleteTrainingSet(logged.id,card);
+      return;
+    }
+    const saved=(setsForTrainingDate.get(card.key)??[]).length;
+    card.draft.count=Math.max(card.draft.count,saved)-1;
+    card.draft.rows.splice(index,1);
+    if(!card.draft.count)setProgramRemoveMode(card,false);
+    else renderSetRows(card);
+  };
+  return button;
+}
+
+function setProgramRemoveMode(card,enabled){
+  card.removingSets=enabled;
+  card.removeMode.setAttribute('aria-pressed',String(enabled));
+  card.removeMode.textContent=enabled?'Færdig':'Fjern sæt';
+  renderSetRows(card);
 }
 
 async function saveProgramSet(card,weight,amount){
@@ -1940,8 +1975,16 @@ function createProgramCard(item,source){
   const add=trainingElement('button','+ Tilføj sæt');
   add.type='button';
   add.className='quiet';
+  const removeMode=trainingElement('button','Fjern sæt');
+  removeMode.type='button';
+  removeMode.className='quiet';
+  removeMode.setAttribute('aria-pressed','false');
+  const actions=trainingElement('div');
+  actions.className='program-set-actions';
+  actions.append(add,removeMode);
   const itemWithSource={...item,source};
-  const card={row,item:itemWithSource,key,draft,grid,unit,add,status,stopwatch,previous:[]};
+  const card={row,item:itemWithSource,key,draft,grid,unit,add,removeMode,status,stopwatch,previous:[]};
+  removeMode.onclick=()=>setProgramRemoveMode(card,!card.removingSets);
   const history=trainingElement('details');
   history.className='exercise-options';
   const past=trainingElement('div');
@@ -1973,7 +2016,7 @@ function createProgramCard(item,source){
     draft.count=Math.max(draft.count,(setsForTrainingDate.get(key)??[]).length)+1;
     renderSetRows(card);
   };
-  row.append(unit,stopwatch,grid,add,status,history);
+  row.append(unit,stopwatch,grid,actions,status,history);
   if(source==='client'){
     const options=trainingElement('details');
     options.className='exercise-options';
@@ -2434,20 +2477,38 @@ function setTrainingBusy(busy){
     card.grid.querySelectorAll('.set-grid-save').forEach((button,index)=>{button.disabled=busy||index!==0||loadedTrainingDate!==$('trainingDate').value;});
     card.unit.disabled=busy||saved>0;
     card.add.disabled=busy||Math.max(saved,card.draft.count)>=100;
+    card.removeMode.disabled=busy||Math.max(saved,card.draft.count)===0;
+    card.grid.querySelectorAll('.set-grid-remove').forEach(button=>{
+      button.disabled=busy||button.dataset.unavailable==='true';
+    });
     renderProgramStopwatch(card);
   }
 }
 
-async function deleteTrainingSet(id){
-  if(!userId||changingTraining||!confirm('Slet det registrerede sæt?'))return;
+async function deleteTrainingSet(id,card){
+  if(!userId||changingTraining||id==null||!confirm('Slet det registrerede sæt?'))return;
   setTrainingBusy(true);
   try{
-    const {error}=await api.from('client_training_sets').delete().eq('client_id',userId).eq('id',id);
+    const {error}=await api.from('client_training_sets').delete().eq('client_id',userId).eq('id',id).select('id').single();
     if(error)throw error;
+    for(const [key,sets] of setsForTrainingDate){
+      const index=sets.findIndex(row=>row.id===id);
+      if(index<0)continue;
+      setsForTrainingDate.set(key,sets.filter(row=>row.id!==id));
+      const visible=trainingCards.get(key);
+      if(visible){
+        visible.draft.count=Math.max(visible.draft.count,sets.length)-1;
+        visible.draft.rows.splice(index,1);
+        if(!visible.draft.count)setProgramRemoveMode(visible,false);
+        else renderSetRows(visible);
+      }
+      break;
+    }
+    if(card)card.status.textContent='Sættet er slettet.';
     $('trainingHistoryStatus').textContent='Sættet er slettet fra loggen.';
     await refreshTraining();
   }catch{
-    $('trainingHistoryStatus').textContent='Sættet kunne ikke slettes.';
+    (card?.status??$('trainingHistoryStatus')).textContent='Sættet kunne ikke slettes.';
   }finally{
     setTrainingBusy(false);
   }
