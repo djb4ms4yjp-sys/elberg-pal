@@ -885,12 +885,11 @@ function rememberBarcode(client,code,foodId){
 function stopBarcodeCamera(){
   const session=barcodeSession;
   barcodeSession=null;
-  session?.controls?.stop();
+  clearTimeout(session?.scanTimer);
   session?.stream?.getTracks().forEach(track=>track.stop());
   $('barcodeVideo').srcObject=null;
   $('barcodeVideo').hidden=true;
   $('startBarcodeCamera').textContent='Åbn kamera';
-  clearTimeout(session?.hintTimer);
 }
 
 function closeBarcodeScanner(){
@@ -900,18 +899,40 @@ function closeBarcodeScanner(){
 }
 
 function loadBarcodeDecoder(){
-  barcodeDecoder??=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
-    script.onload=()=>resolve(window.ZXingBrowser);
-    script.onerror=()=>{
-      script.remove();
+  barcodeDecoder??=import('https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.11.0/dist/inlined/index.mjs')
+    .catch(error=>{
       barcodeDecoder=null;
-      reject(new Error('Scanner unavailable'));
-    };
-    document.head.append(script);
-  });
+      throw error;
+    });
   return barcodeDecoder;
+}
+
+async function readBarcodeFrame(decoder,canvas,source,width,height,{center=false,rotation=0}={}){
+  const insetX=center?Math.floor(width*.06):0;
+  const insetY=center?Math.floor(height*.23):0;
+  const cropWidth=width-insetX*2;
+  const cropHeight=height-insetY*2;
+  const scale=Math.min(1,1600/Math.max(cropWidth,cropHeight));
+  const drawWidth=Math.max(1,Math.round(cropWidth*scale));
+  const drawHeight=Math.max(1,Math.round(cropHeight*scale));
+  const angle=rotation*Math.PI/180;
+  canvas.width=Math.ceil(Math.abs(drawWidth*Math.cos(angle))+Math.abs(drawHeight*Math.sin(angle)));
+  canvas.height=Math.ceil(Math.abs(drawWidth*Math.sin(angle))+Math.abs(drawHeight*Math.cos(angle)));
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  if(!context)throw Error('Kunne ikke læse billedet');
+  context.fillStyle='#fff';
+  context.fillRect(0,0,canvas.width,canvas.height);
+  context.translate(canvas.width/2,canvas.height/2);
+  context.rotate(angle);
+  context.drawImage(source,insetX,insetY,cropWidth,cropHeight,-drawWidth/2,-drawHeight/2,drawWidth,drawHeight);
+  const symbols=await decoder.scanImageData(context.getImageData(0,0,canvas.width,canvas.height));
+  const codes=new Set();
+  for(const symbol of symbols){
+    if(!/^(?:ZBAR_)?(?:EAN8|EAN13|UPCA|UPCE|ISBN13|I25)$/.test(symbol.typeName))continue;
+    const code=symbol.decode();
+    if(validBarcode(code))codes.add(code);
+  }
+  return {code:codes.size===1?[...codes][0]:'',multiple:codes.size>1};
 }
 
 async function startBarcodeCamera(){
@@ -922,17 +943,24 @@ async function startBarcodeCamera(){
     return;
   }
   barcodeLookup?.abort();
+  const status=$('barcodeStatus');
+  if(!navigator.mediaDevices?.getUserMedia){
+    status.textContent='Kameraet er ikke tilgængeligt her. Brug et foto eller indtast koden.';
+    return;
+  }
   const session={camera:true};
   barcodeSession=session;
-  const status=$('barcodeStatus');
+  const video=$('barcodeVideo');
   $('startBarcodeCamera').textContent='Luk kamera';
   status.textContent='Åbner kamera…';
-  try {
-    if(!navigator.mediaDevices?.getUserMedia){
-      stopBarcodeCamera();
-      status.textContent='Kameraet er ikke tilgængeligt her. Brug et foto eller indtast koden.';
-      return;
-    }
+  const fail=error=>{
+    if(barcodeSession!==session)return;
+    stopBarcodeCamera();
+    status.textContent=error?.name==='NotAllowedError'
+      ?'Kameraadgang blev afvist. Brug et foto, eller indtast koden.'
+      :'Kamerascanneren kunne ikke starte. Brug et foto, eller indtast koden.';
+  };
+  try{
     const stream=await navigator.mediaDevices.getUserMedia({
       video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},
       audio:false
@@ -942,30 +970,42 @@ async function startBarcodeCamera(){
       return;
     }
     session.stream=stream;
-    const zxing=await loadBarcodeDecoder();
+    video.srcObject=stream;
+    video.hidden=false;
+    const [decoder]=await Promise.all([loadBarcodeDecoder(),video.play()]);
     if(barcodeSession!==session)return;
-    $('barcodeVideo').hidden=false;
-    const reader=new zxing.BrowserMultiFormatOneDReader();
-    status.textContent='Hold stregkoden foran kameraet.';
-    const controls=await reader.decodeFromStream(stream,$('barcodeVideo'),(result,error,controls)=>{
-      const code=result?.getText();
-      if(barcodeSession!==session||!validBarcode(code))return;
-      session.controls=controls;
-      $('barcodeNumber').value=code;
-      void lookupFoodBarcode();
-    });
-    if(barcodeSession===session){
-      session.controls=controls;
-      session.hintTimer=setTimeout(()=>{
-        if(barcodeSession===session)status.textContent='Hold stregkoden stille i godt lys. Prøv at flytte kameraet lidt væk, eller tag et foto.';
-      },7000);
-    }else if(!session.controls)controls.stop();
-  } catch(error) {
-    if(barcodeSession!==session)return;
-    stopBarcodeCamera();
-    status.textContent=error?.name==='NotAllowedError'
-      ?'Kameraadgang blev afvist. Brug et foto, eller indtast koden.'
-      :'Kamerascanneren kunne ikke starte. Brug et foto, eller indtast koden.';
+    const canvas=document.createElement('canvas');
+    const started=Date.now();
+    let frame=0;
+    status.textContent='Hold én hel stregkode midt i billedet.';
+    const scan=async()=>{
+      if(barcodeSession!==session)return;
+      try{
+        if(video.readyState>=2&&video.videoWidth&&video.videoHeight){
+          const attempt=frame++%5;
+          const result=await readBarcodeFrame(decoder,canvas,video,video.videoWidth,video.videoHeight,{
+            center:attempt!==2,
+            rotation:attempt===3?15:attempt===4?-15:0
+          });
+          if(barcodeSession!==session)return;
+          if(result.code){
+            $('barcodeNumber').value=result.code;
+            void lookupFoodBarcode();
+            return;
+          }
+          if(result.multiple)status.textContent='Vis én stregkode ad gangen.';
+          else if(Date.now()-started>6500){
+            status.textContent='Prøv godt lys og lidt større afstand, så hele stregkoden kan ses. Du kan også tage et foto.';
+          }
+        }
+        session.scanTimer=setTimeout(scan,150);
+      }catch(error){
+        fail(error);
+      }
+    };
+    void scan();
+  }catch(error){
+    fail(error);
   }
 }
 
@@ -979,18 +1019,28 @@ async function scanBarcodePhoto(file){
   status.textContent='Læser stregkoden på fotoet…';
   const address=URL.createObjectURL(file);
   try{
-    const zxing=await loadBarcodeDecoder();
-    if(barcodeSession!==session)return;
-    const reader=new zxing.BrowserMultiFormatOneDReader();
-    const result=await reader.decodeFromImageUrl(address);
-    if(barcodeSession!==session)return;
-    const code=result.getText();
-    if(!validBarcode(code))throw Error('Ugyldig stregkode');
-    $('barcodeNumber').value=code;
-    await lookupFoodBarcode();
+    const image=new Image();
+    image.src=address;
+    const [decoder]=await Promise.all([loadBarcodeDecoder(),image.decode()]);
+    const canvas=document.createElement('canvas');
+    for(const rotation of [0,15,-15,30,-30]){
+      if(barcodeSession!==session)return;
+      const result=await readBarcodeFrame(decoder,canvas,image,image.naturalWidth,image.naturalHeight,{rotation});
+      if(barcodeSession!==session)return;
+      if(result.multiple){
+        status.textContent='Fotoet viser flere stregkoder. Tag et foto med kun én kode.';
+        return;
+      }
+      if(result.code){
+        $('barcodeNumber').value=result.code;
+        await lookupFoodBarcode();
+        return;
+      }
+    }
+    status.textContent='Fotoet kunne ikke læses. Tag et skarpt foto af hele stregkoden, eller indtast tallene.';
   }catch{
     if(barcodeSession===session){
-      status.textContent='Fotoet kunne ikke læses. Tag et skarpt foto af hele stregkoden, eller indtast tallene.';
+      status.textContent='Fotoet eller stregkodelæseren kunne ikke indlæses. Prøv igen, eller indtast tallene.';
     }
   }finally{
     URL.revokeObjectURL(address);
