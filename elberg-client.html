@@ -119,20 +119,6 @@ h1{font-size:23px}
 .catalog-video-filter{display:flex;align-items:center;gap:8px;margin-top:8px}
 .catalog-video-filter input{width:20px;min-height:20px;margin:0;accent-color:var(--accent)}
 .catalog-video-filter label{margin:0;padding:10px 0}
-#trainingDays:not([hidden]){display:grid;gap:8px}
-.training-day-card{border:1px solid var(--edge);border-radius:12px;background:#1a1a1a;min-width:0}
-.training-day-card.is-open{border-color:var(--accent);background:#201c16}
-.training-day-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:12px;text-align:left;background:transparent;color:#f5f2eb;min-height:56px}
-.training-day-toggle span:first-child{min-width:0;overflow-wrap:anywhere}
-.training-day-toggle small{display:block;color:#b9b4aa;font-size:.76rem;font-weight:500;margin-top:3px}
-.training-day-toggle[aria-expanded=true]{color:var(--accent)}
-.training-day-arrow{flex:none;color:var(--accent)}
-.training-day-card #trainingDayContent{padding:0 12px 12px}
-.training-day-card #trainingDayContent[hidden]{display:none}
-.portal-help{font-size:.875rem}
-.portal-help summary{color:var(--accent);min-height:44px}
-.portal-help p:last-child{margin-bottom:0}
-#training-program-panel>.portal-help{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -163,7 +149,6 @@ h1{font-size:23px}
 <section id="portal-overview" data-portal-panel="overview">
 <div class="card">
 <div class="overview-header"><h2 id="welcome">Velkommen</h2></div>
-<details class="disclosure portal-help"><summary>Hjælp til overblikket</summary><p>Brug genvejene til at registrere eller se beskeder. Under Min profil finder du dit mål og Log ud.</p></details>
 <div class="portal-actions overview-actions">
 <button type="button" data-portal-go="nutrition">Registrér mad</button>
 <button type="button" data-portal-go="training">Registrér træning</button>
@@ -191,10 +176,8 @@ h1{font-size:23px}
 <h2>Kost</h2>
 <div><label for="mealDate">Dato for måltider</label><input id="mealDate" type="date" required></div>
 </div>
-<details class="disclosure portal-help"><summary>Hjælp til kost</summary><p>Åbn Registrér måltid. Søg efter mad eller scan en stregkode, vælg mængde, og tryk Tilføj ingrediens. Afslut med Gem måltid. Brug Rediger i måltidsloggen, hvis du vil rette et gemt måltid.</p></details>
 <details class="disclosure" id="mealDisclosure"><summary>Registrér måltid</summary>
 <form id="mealForm" novalidate>
-<details class="disclosure portal-help"><summary>Hvordan gemmer jeg et måltid?</summary><ol><li>Skriv et navn, fx Frokost.</li><li>Find hver fødevare, vælg mængden, og tryk <strong>Tilføj ingrediens</strong> for hver fødevare.</li><li>Tryk <strong>Gem måltid</strong> nederst. Kender du allerede måltidets samlede kcal og makroer, kan du vælge det under <strong>Registrér med</strong>.</li></ol></details>
 <label for="mealName">Måltid</label>
 <input id="mealName" required maxlength="120" placeholder="F.eks. frokost">
 <label for="mealMode">Registrér med</label>
@@ -205,11 +188,8 @@ h1{font-size:23px}
 <div id="ingredientEditor">
 <details id="barcodeScanner" class="disclosure">
 <summary>Scan stregkode</summary>
-<details class="disclosure portal-help"><summary>Hvordan scanner jeg en vare?</summary><p>Tryk <strong>Åbn kamera</strong>, giv adgang, og hold stregkoden foran kameraet. Du kan også trykke <strong>Tag foto af stregkoden</strong> eller indtaste tallene og trykke <strong>Find vare</strong>. Tjek tallene mod pakken, vælg mængden, og tilføj varen.</p></details>
 <button type="button" class="quiet" id="startBarcodeCamera">Åbn kamera</button>
-<video id="barcodeVideo" playsinline muted autoplay hidden style="width:100%;max-height:280px"></video>
-<button type="button" class="quiet" id="takeBarcodePhoto">Tag foto af stregkoden</button>
-<input id="barcodePhoto" type="file" accept="image/*" capture="environment" hidden>
+<video id="barcodeVideo" playsinline muted hidden style="width:100%;max-height:280px"></video>
 <label for="barcodeNumber">Eller indtast stregkoden</label>
 <input id="barcodeNumber" type="text" inputmode="numeric" maxlength="14" autocomplete="off">
 <button type="button" class="quiet" id="lookupBarcode">Find vare</button>
@@ -232,7 +212,6 @@ h1{font-size:23px}
 <p>Frida, DTU Fødevareinstituttet. Navne og fire næringsværdier pr. 100 g fra <a href="https://nutrola.dk/kilder/">Nutrolas sammenstilling</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Skyr naturel 0,2 % følger varedeklarationen fra Arla Pro. Kogte hvide ris er fra <a href="https://fdc.nal.usda.gov/food-details/168878/nutrients">USDA FoodData Central</a>.</p>
 </details>
 <div id="customNutrition" class="hidden">
-<details class="disclosure portal-help"><summary>Hvad hvis varen mangler?</summary><p>Indtast navn og næringsværdier pr. 100 g fra pakken. Tryk <strong>Tilføj ingrediens</strong> for at bruge varen i måltidet. Tryk <strong>Gem i Mine fødevarer</strong>, hvis du vil kunne finde varen igen.</p></details>
 <label for="ingredientName">Navn på fødevare</label>
 <input id="ingredientName" maxlength="120">
 <p class="muted">Indtast værdierne pr. 100 g fra pakken.</p>
@@ -250,7 +229,6 @@ h1{font-size:23px}
 <p class="muted">Vej 1 dl, eller brug vægten pr. 100 ml fra pakken.</p>
 </div>
 <p id="ingredientWeight" class="muted"></p>
-<details class="disclosure portal-help"><summary>Hvilken mængde skal jeg skrive?</summary><p>Skriv, hvor meget du spiste, fx <strong>150</strong> og <strong>Gram (g)</strong>. Hvis du vælger ml eller dl, skal du også angive, hvad 100 ml af varen vejer i gram.</p></details>
 <button type="button" id="addIngredient">Tilføj ingrediens</button>
 <p id="ingredientStatus" class="muted" role="status"></p>
 <div id="mealIngredients"></div>
@@ -270,7 +248,6 @@ h1{font-size:23px}
 <p id="mealStatus" class="muted" role="status"></p>
 <div class="meal-log-totals">
 <h3>Kcal og makroer</h3>
-<details class="disclosure portal-help"><summary>Sådan læser du dagens tal</summary><p><strong>Mål</strong> er dagens mål fra din coach. <strong>Spist</strong> er det, du har registreret på den valgte dato. <strong>Tilbage</strong> er forskellen.</p></details>
 <div class="meal-log-table">
 <table class="meal-table" aria-label="Kcal og makroer for den valgte dato">
 <thead><tr><th scope="col">Næring</th><th scope="col">Mål</th><th scope="col">Spist</th><th scope="col">Tilbage</th></tr></thead>
@@ -281,12 +258,10 @@ h1{font-size:23px}
 </div>
 <details class="disclosure">
 <summary>Favoritmåltider</summary>
-<details class="disclosure portal-help"><summary>Hvordan bruger jeg en favorit?</summary><p>Nye måltider føjes automatisk til favoritter. Tryk <strong>Registrér i dag</strong> for at logge en ny portion i dag.</p></details>
 <p id="favoriteMealStatus" class="muted" role="status"></p>
 <div id="favoriteMeals"></div>
 </details>
 <h3>Registrerede måltider</h3>
-<details class="disclosure portal-help"><summary>Hvordan retter jeg et gemt måltid?</summary><ol><li>Vælg datoen øverst på Kost, og tryk <strong>Rediger</strong> ved måltidet.</li><li>Tilføj mad, ret mængden, eller tryk <strong>Fjern</strong> ved en ingrediens. Ved ældre måltider kan <strong>Fjern oprindelig registrering</strong> fjerne den gamle del samlet.</li><li>Tryk <strong>Gem ændringer</strong>. Vil du fjerne hele måltidet, bruger du <strong>Slet måltid</strong> i listen.</li></ol></details>
 <div id="loggedMeals"></div>
 <button id="reloadMeals" type="button">Opdatér måltidslog</button>
 </div>
@@ -307,12 +282,10 @@ h1{font-size:23px}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Tryk Registrér sæt ved øvelsen. Indtast kg og gentagelser eller tid, og gem hvert sæt for sig. Lad kg stå tomt ved kropsvægt.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
-<div id="trainingDays" role="group" aria-label="Træningsdage" hidden></div>
-<div id="trainingDayHome"></div>
-<div id="trainingDayContent">
-<div id="training"></div>
-<details class="disclosure" id="renameClientTrainingDay" hidden>
+<div id="trainingDayPicker" hidden>
+<label for="trainingDay">Vælg træningsdag</label>
+<select id="trainingDay"></select>
+<details class="disclosure" id="renameClientTrainingDay">
 <summary>Omdøb træningsdag</summary>
 <form id="renameClientTrainingDayForm">
 <label for="clientNewDayName">Din overskrift</label>
@@ -322,15 +295,14 @@ h1{font-size:23px}
 </form>
 </details>
 </div>
+<div id="training"></div>
 <details id="ownTrainingExercises" class="disclosure">
 <summary id="ownTrainingSummary">Mine øvelser</summary>
-<details class="disclosure portal-help"><summary>Hvor finder jeg de øvelser, jeg har tilføjet?</summary><p>Øvelser, du selv har tilføjet, ligger her. Brug <strong>Registrér sæt</strong> for at logge dem, eller åbn <strong>Valg for</strong> ved en øvelse for at fjerne den fra listen.</p></details>
 <div id="extraExercises"></div>
 </details>
 <div id="trainingFormHome" class="hidden"></div>
 <form id="trainingSetForm" class="hidden">
 <h4 id="trainingFormTitle">Registrér sæt</h4>
-<details class="disclosure portal-help"><summary>Hvad skal jeg skrive for hvert sæt?</summary><p>Hvis du løftede 20 kg 10 gange, så skriv <strong>20</strong> i kg og <strong>10</strong> i gentagelser. Tryk <strong>Gem sæt</strong> efter hvert sæt. Vælg <strong>Tid i sekunder</strong> for fx planke.</p></details>
 <input type="hidden" id="trainedExercise">
 <details id="trainingDescription" class="disclosure" hidden>
 <summary>Sådan udføres øvelsen</summary>
@@ -353,7 +325,6 @@ h1{font-size:23px}
 </div>
 <div id="trainingHistoryPanel" class="card" data-training-panel="history" hidden>
 <h2>Træningshistorik</h2>
-<details class="disclosure portal-help"><summary>Hjælp til historik</summary><p>Vælg en dato for at se de sæt, du gemte den dag. Åbn Seneste 3 træningsgange for at se de nyeste træningsdage.</p></details>
 <h3>Sæt på den valgte dato</h3>
 <div id="trainingSetHistory"></div>
 <p id="trainingHistoryStatus" class="muted" role="status"></p>
@@ -365,10 +336,8 @@ h1{font-size:23px}
 </div>
 <div id="training-add-panel" class="card" data-training-panel="add" hidden>
 <h2>Tilføj øvelser</h2>
-<details class="disclosure portal-help"><summary>Hjælp til øvelser</summary><p>Vælg en øvelse fra kataloget, find en hjemmeøvelse, eller opret din egen. Tilføjede øvelser ligger under Program → Mine øvelser.</p></details>
 <details id="exerciseLibrary" class="disclosure">
 <summary>Vælg fra øvelseskataloget</summary>
-<details class="disclosure portal-help"><summary>Hvordan tilføjer jeg en øvelse fra kataloget?</summary><p>Søg på fx ryg eller roning, vælg en øvelse, og tryk <strong>Tilføj som egen øvelse</strong>. Markér <strong>Vis kun øvelser med video</strong> for at se dem med en demonstration.</p></details>
 <label for="exerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="exerciseSearch" type="search" placeholder="F.eks. roning eller ryg">
 <div class="catalog-video-filter">
@@ -384,7 +353,6 @@ h1{font-size:23px}
 </details>
 <details class="disclosure">
 <summary>Hjemmeøvelser</summary>
-<details class="disclosure portal-help"><summary>Hvordan vælger jeg en hjemmeøvelse?</summary><p>Vælg <strong>Med elastik</strong> eller <strong>Uden redskaber</strong>. Vælg derefter øvelsen, og tryk <strong>Tilføj hjemmeøvelse</strong>.</p></details>
 <label for="homeEquipment">Redskaber</label>
 <select id="homeEquipment"><option value="band">Med elastik</option><option value="bodyweight">Uden redskaber</option></select>
 <label for="homeExercise">Vælg hjemmeøvelse</label>
@@ -396,7 +364,6 @@ h1{font-size:23px}
 </details>
 <details class="disclosure">
 <summary>Opret og gem egen øvelse</summary>
-<details class="disclosure portal-help"><summary>Hvordan opretter jeg min egen øvelse?</summary><p>Skriv øvelsens navn, fx <strong>Skulderpres med elastik</strong>. Du kan også skrive en beskrivelse eller indsætte et videolink. Tryk <strong>Gem egen øvelse</strong>. Den ligger bagefter under <strong>Program → Mine øvelser</strong>.</p></details>
 <form id="customExerciseForm">
 <label for="customExerciseName">Øvelsens navn</label>
 <input id="customExerciseName" maxlength="160" required>
@@ -414,7 +381,6 @@ h1{font-size:23px}
 <section id="portal-followup" data-portal-panel="followup" hidden>
 <form id="checkin" class="card">
 <h2>Min registrering</h2>
-<details class="disclosure portal-help"><summary>Hjælp til opfølgning</summary><p>Registrér fx din vægt, dit energiniveau eller din søvn. Du vælger selv hvilke felter, du udfylder. Gem for at føje registreringen til din historik.</p></details>
 <p class="muted">Udfyld kun de oplysninger, du ønsker at registrere.</p>
 
 <label for="weight">Vægt i kg (valgfrit)</label>
@@ -443,7 +409,6 @@ h1{font-size:23px}
 <section id="portal-messages" data-portal-panel="messages" hidden>
 <div class="card" id="client-chat" data-chat-box>
 <h2>Beskeder</h2>
-<details class="disclosure portal-help"><summary>Hjælp til beskeder</summary><p>Skriv din besked, og tryk Send besked. Når din coach svarer, vises det i samtalen.</p></details>
 <p class="muted" data-chat-status role="status">Beskeder indlæses, når fanen åbnes.</p>
 <button type="button" class="quiet secondary" data-chat-older hidden>Vis ældre beskeder</button>
 <div class="message-thread" data-chat-thread aria-label="Samtale" tabindex="0"></div>
@@ -879,7 +844,6 @@ function stopBarcodeCamera(){
   $('barcodeVideo').srcObject=null;
   $('barcodeVideo').hidden=true;
   $('startBarcodeCamera').textContent='Åbn kamera';
-  clearTimeout(session?.hintTimer);
 }
 
 function closeBarcodeScanner(){
@@ -911,28 +875,20 @@ async function startBarcodeCamera(){
     return;
   }
   barcodeLookup?.abort();
-  const session={camera:true};
+  const session={};
   barcodeSession=session;
   const status=$('barcodeStatus');
   $('startBarcodeCamera').textContent='Luk kamera';
   status.textContent='Åbner kamera…';
   try {
-    if(!navigator.mediaDevices?.getUserMedia){
-      stopBarcodeCamera();
-      status.textContent='Kameraet er ikke tilgængeligt her. Brug et foto eller indtast koden.';
-      return;
-    }
-    const stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},
-      audio:false
-    });
+    const zxing=await loadBarcodeDecoder();
+    if(barcodeSession!==session)return;
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
     if(barcodeSession!==session){
       stream.getTracks().forEach(track=>track.stop());
       return;
     }
     session.stream=stream;
-    const zxing=await loadBarcodeDecoder();
-    if(barcodeSession!==session)return;
     $('barcodeVideo').hidden=false;
     const reader=new zxing.BrowserMultiFormatOneDReader();
     status.textContent='Hold stregkoden foran kameraet.';
@@ -943,47 +899,12 @@ async function startBarcodeCamera(){
       $('barcodeNumber').value=code;
       void lookupFoodBarcode();
     });
-    if(barcodeSession===session){
-      session.controls=controls;
-      session.hintTimer=setTimeout(()=>{
-        if(barcodeSession===session)status.textContent='Hold stregkoden stille i godt lys. Prøv at flytte kameraet lidt væk, eller tag et foto.';
-      },7000);
-    }else if(!session.controls)controls.stop();
-  } catch(error) {
+    if(barcodeSession===session)session.controls=controls;
+    else if(!session.controls)controls.stop();
+  } catch {
     if(barcodeSession!==session)return;
     stopBarcodeCamera();
-    status.textContent=error?.name==='NotAllowedError'
-      ?'Kameraadgang blev afvist. Brug et foto, eller indtast koden.'
-      :'Kamerascanneren kunne ikke starte. Brug et foto, eller indtast koden.';
-  }
-}
-
-async function scanBarcodePhoto(file){
-  if(!file||!userId||changingMeal||savingFood)return;
-  stopBarcodeCamera();
-  barcodeLookup?.abort();
-  const session={};
-  barcodeSession=session;
-  const status=$('barcodeStatus');
-  status.textContent='Læser stregkoden på fotoet…';
-  const address=URL.createObjectURL(file);
-  try{
-    const zxing=await loadBarcodeDecoder();
-    if(barcodeSession!==session)return;
-    const reader=new zxing.BrowserMultiFormatOneDReader();
-    const result=await reader.decodeFromImageUrl(address);
-    if(barcodeSession!==session)return;
-    const code=result.getText();
-    if(!validBarcode(code))throw Error('Ugyldig stregkode');
-    $('barcodeNumber').value=code;
-    await lookupFoodBarcode();
-  }catch{
-    if(barcodeSession===session){
-      status.textContent='Fotoet kunne ikke læses. Tag et skarpt foto af hele stregkoden, eller indtast tallene.';
-    }
-  }finally{
-    URL.revokeObjectURL(address);
-    if(barcodeSession===session)stopBarcodeCamera();
+    status.textContent='Kameraet kunne ikke åbnes. Indtast stregkoden nedenfor.';
   }
 }
 
@@ -1071,15 +992,6 @@ function fillBarcodeFood(code,food,selection){
 
 function setUpBarcodeScanner(){
   $('startBarcodeCamera').onclick=startBarcodeCamera;
-  $('takeBarcodePhoto').onclick=()=>{
-    stopBarcodeCamera();
-    $('barcodePhoto').click();
-  };
-  $('barcodePhoto').onchange=event=>{
-    const file=event.target.files[0];
-    event.target.value='';
-    void scanBarcodePhoto(file);
-  };
   $('lookupBarcode').onclick=lookupFoodBarcode;
   $('barcodeNumber').onkeydown=event=>{
     if(event.key!=='Enter')return;
@@ -1093,7 +1005,7 @@ function setUpBarcodeScanner(){
     if(!$('mealDisclosure').open)closeBarcodeScanner();
   });
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&barcodeSession?.camera){
+    if(document.hidden&&barcodeSession){
       stopBarcodeCamera();
       $('barcodeStatus').textContent='';
     }
@@ -1487,14 +1399,11 @@ let coachExercises=[];
 let setsForTrainingDate=new Map();
 let clientTrainingDayNames=new Map();
 let savingClientDayName=false;
-let selectedTrainingDay=null;
-const trainingDayCards=new Map();
-const trainingDayName=day=>clientTrainingDayNames.get(day)||(day||'Øvelser uden fast dag');
 
 function showClientDayNameField(){
-  const day=selectedTrainingDay;
+  const day=$('trainingDay').value;
   $('renameClientTrainingDay').hidden=!day;
-  $('clientNewDayName').value=day?trainingDayName(day):'';
+  $('clientNewDayName').value=clientTrainingDayNames.get(day)??day;
   $('clientDayRenameStatus').textContent='';
 }
 
@@ -1505,66 +1414,16 @@ async function loadClientTrainingDayNames(client){
   clientTrainingDayNames=new Map(data.map(row=>[row.training_day,row.display_name]));
 }
 
-function showSelectedTrainingDay(){
-  const content=$('trainingDayContent');
-  for(const [day,{card,button,arrow}] of trainingDayCards){
-    const open=day===selectedTrainingDay;
-    card.classList.toggle('is-open',open);
-    button.setAttribute('aria-expanded',String(open));
-    arrow.textContent=open?'▾':'▸';
-  }
-  const active=trainingDayCards.get(selectedTrainingDay);
-  const target=active?.card??$('trainingDayHome');
-  if(content.parentElement!==target)target.appendChild(content);
-  content.hidden=trainingDayCards.size>0&&!active;
-  showClientDayNameField();
-}
-
 function setTrainingDayOptions(){
-  const counts=new Map();
-  for(const item of coachExercises){
-    const day=item.trainingDay??'';
-    counts.set(day,(counts.get(day)??0)+1);
-  }
-  const days=$('trainingDays');
-  $('trainingDayHome').appendChild($('trainingDayContent'));
-  days.replaceChildren();
-  trainingDayCards.clear();
-  const grouped=[...counts.keys()].some(Boolean);
-  days.hidden=!grouped;
-  selectedTrainingDay=grouped&&counts.size===1?counts.keys().next().value:null;
-  if(grouped){
-    for(const [day,count] of counts){
-      const card=document.createElement('div');
-      card.className='training-day-card';
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='training-day-toggle';
-      button.setAttribute('aria-controls','trainingDayContent');
-      const body=document.createElement('span');
-      const name=document.createElement('strong');
-      name.textContent=trainingDayName(day);
-      const size=document.createElement('small');
-      size.textContent=count===1?'1 øvelse':count+' øvelser';
-      body.append(name,size);
-      const arrow=document.createElement('span');
-      arrow.className='training-day-arrow';
-      arrow.setAttribute('aria-hidden','true');
-      button.append(body,arrow);
-      button.onclick=()=>{
-        if(changingTraining)return;
-        closeTrainingVideos();
-        selectedTrainingDay=selectedTrainingDay===day?null:day;
-        $('renameClientTrainingDay').open=false;
-        showSelectedTrainingDay();
-        renderTrainingExercises();
-      };
-      card.appendChild(button);
-      days.appendChild(card);
-      trainingDayCards.set(day,{card,button,arrow,name});
-    }
-  }
-  showSelectedTrainingDay();
+  const days=[...new Set(coachExercises.map(item=>item.trainingDay))];
+  $('trainingDayPicker').hidden=!days.some(Boolean);
+  const picker=$('trainingDay');
+  const selected=picker.value;
+  picker.replaceChildren(...days.map(day=>new Option(
+    clientTrainingDayNames.get(day)||(day||'Øvelser uden fast dag'),day
+  )));
+  if(days.includes(selected))picker.value=selected;
+  showClientDayNameField();
 }
 
 function renderTrainingSetCount(){
@@ -1683,7 +1542,7 @@ function renderTrainingExercises(){
   trainingCards.clear();
   $('ownTrainingSummary').textContent='Mine øvelser ('+clientExercises.length+')';
   for(const [container,source,items,emptyMessage] of [
-    [$('training'),'coach',coachExercises.filter(item=>!trainingDayCards.size||(item.trainingDay??'')===selectedTrainingDay),'Dit træningsprogram er endnu ikke klar.'],
+    [$('training'),'coach',coachExercises.filter(item=>(item.trainingDay??'')===$('trainingDay').value),'Dit træningsprogram er endnu ikke klar.'],
     [$('extraExercises'),'client',clientExercises,'Ingen tilføjede øvelser endnu.']
   ]){
     container.replaceChildren();
@@ -2198,8 +2057,7 @@ async function loadTrainingSets(){
 
 function setTrainingBusy(busy){
   changingTraining=busy;
-  for(const {button} of trainingDayCards.values())button.disabled=busy;
-  for(const id of ['trainingDate','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
+  for(const id of ['trainingDate','trainingDay','trainingWeight','trainingUnit','trainingAmount','saveTrainingSet','refreshTrainingSets'])$(id).disabled=busy;
 }
 
 async function deleteTrainingSet(id){
@@ -2217,10 +2075,14 @@ async function deleteTrainingSet(id){
   }
 }
 
+$('trainingDay').onchange=()=>{
+  showClientDayNameField();
+  renderTrainingExercises();
+};
 $('renameClientTrainingDayForm').onsubmit=async event=>{
   event.preventDefault();
   const client=userId;
-  const day=selectedTrainingDay;
+  const day=$('trainingDay').value;
   const name=$('clientNewDayName').value.trim();
   const status=$('clientDayRenameStatus');
   if(!client||!day||savingClientDayName)return;
@@ -2228,8 +2090,8 @@ $('renameClientTrainingDayForm').onsubmit=async event=>{
     status.textContent='Indtast en overskrift på 1–60 tegn.';
     return;
   }
-  if([...trainingDayCards.keys()].some(other=>other!==day&&
-    trainingDayName(other).toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){
+  if([...$('trainingDay').options].some(option=>option.value!==day&&
+    option.text.toLocaleLowerCase('da-DK')===name.toLocaleLowerCase('da-DK'))){
     status.textContent='En anden træningsdag har allerede den overskrift.';
     return;
   }
@@ -2243,11 +2105,11 @@ $('renameClientTrainingDayForm').onsubmit=async event=>{
     if(error)throw error;
     if(userId!==client)return;
     clientTrainingDayNames.set(day,name);
-    const card=trainingDayCards.get(day);
-    if(card)card.name.textContent=name;
-    if(selectedTrainingDay===day)status.textContent='Overskriften er gemt.';
+    const current=$('trainingDay').value;
+    setTrainingDayOptions();
+    if(current===day)status.textContent='Overskriften er gemt.';
   }catch{
-    if(userId===client&&selectedTrainingDay===day)status.textContent='Overskriften kunne ikke gemmes.';
+    if(userId===client&&$('trainingDay').value===day)status.textContent='Overskriften kunne ikke gemmes.';
   }finally{
     savingClientDayName=false;
     $('saveClientDayName').disabled=false;
