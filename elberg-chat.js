@@ -34,7 +34,7 @@
   const pageSize = 50;
   const messageTime = new Intl.DateTimeFormat('da-DK', {dateStyle: 'short', timeStyle: 'short'});
 
-  function create({api, root, accountId, otherName, onRead}) {
+  function create({api, root, accountId, otherName, onRead, deleteMessage}) {
     const thread = root.querySelector('[data-chat-thread]');
     const status = root.querySelector('[data-chat-status]');
     const feedback = root.querySelector('[data-chat-feedback]');
@@ -55,6 +55,8 @@
     let latestLoadedId = 0;
     let lastMarkedRead = 0;
     let markingRead = false;
+    let deletingMessage = false;
+    const removedMessages = new Set();
 
     async function acknowledgeVisibleMessages() {
       if (!active || !conversation || document.hidden || markingRead ||
@@ -113,11 +115,56 @@
         const body = document.createElement('div');
         body.textContent = message.body;
         article.append(meta, body);
+        if(deleteMessage){
+          const remove=document.createElement('button');
+          remove.type='button';
+          remove.className='secondary message-delete';
+          remove.textContent='Slet besked';
+          remove.disabled=deletingMessage;
+          remove.onclick=()=>void removeMessage(message.id);
+          article.appendChild(remove);
+        }
         thread.appendChild(article);
       }
       if (scroll === 'latest') thread.scrollTop = thread.scrollHeight;
       else if (scroll === 'older') thread.scrollTop = oldTop + thread.scrollHeight - oldHeight;
       else thread.scrollTop = oldTop;
+    }
+
+    async function removeMessage(id){
+      if(!conversation||deletingMessage||!confirm('Slet beskeden for begge deltagere?'))return;
+      const request=generation;
+      const clientId=conversation;
+      deletingMessage=true;
+      render('keep');
+      try{
+        const {data,error}=await deleteMessage(clientId,id);
+        if(request!==generation)return;
+        if(error||!data)throw error??Error('Beskeden findes ikke');
+        removedMessages.add(id);
+        messages=messages.filter(message=>message.id!==id);
+        status.textContent=messages.length?'':'Der er endnu ingen beskeder.';
+        feedback.textContent='Beskeden er slettet.';
+        onRead?.();
+      }catch{
+        if(request===generation)feedback.textContent='Beskeden kunne ikke slettes. Opdatér samtalen, og prøv igen.';
+      }finally{
+        if(request===generation){
+          deletingMessage=false;
+          render('keep');
+        }
+      }
+    }
+
+    async function reconcileMessageDeletes(clientId,request){
+      const loaded=messages.map(message=>message.id);
+      for(let offset=0;offset<loaded.length;offset+=pageSize){
+        const batch=loaded.slice(offset,offset+pageSize);
+        const result=await api.from('client_messages').select('id').eq('client_id',clientId).in('id',batch);
+        if(request!==generation||result.error)return;
+        const remaining=new Set(result.data.map(message=>message.id));
+        for(const id of batch)if(!remaining.has(id))removedMessages.add(id);
+      }
     }
 
     function fetchRows(clientId) {
@@ -137,7 +184,7 @@
         let data;
         if (initial || mode === 'older') {
           let query = fetchRows(clientId);
-          if (!initial) query = query.lt('id', messages[0].id);
+          if (!initial&&messages.length) query = query.lt('id', messages[0].id);
           const result = await query.order('id', {ascending: false}).limit(pageSize + 1);
           if (request !== generation) return;
           if (result.error) throw result.error;
@@ -157,10 +204,12 @@
           }
           latestLoadedId = last;
         }
-        if (initial || data.length) {
+        if(!initial&&mode!=='older')await reconcileMessageDeletes(clientId,request);
+        if(request!==generation)return;
+        if (initial || data.length || messages.some(message=>removedMessages.has(message.id))) {
           const merged = new Map(messages.map(message => [message.id, message]));
-          for (const message of data) merged.set(message.id, message);
-          messages = [...merged.values()].sort((a, b) => a.id - b.id);
+          for(const message of data)merged.set(message.id,message);
+          messages = [...merged.values()].filter(message=>!removedMessages.has(message.id)).sort((a, b) => a.id - b.id);
           render(initial || (mode !== 'older' && atBottom) ? 'latest' : mode === 'older' ? 'older' : 'keep');
         }
         initialized = true;
@@ -188,6 +237,8 @@
       latestLoadedId = 0;
       lastMarkedRead = 0;
       markingRead = false;
+      deletingMessage=false;
+      removedMessages.clear();
       input.value = '';
       feedback.textContent = '';
       status.textContent = emptyMessage;
