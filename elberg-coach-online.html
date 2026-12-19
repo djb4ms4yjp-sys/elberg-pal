@@ -26,6 +26,8 @@ summary{cursor:pointer;font-weight:650}
 .catalog-video-filter{display:flex;align-items:center;gap:8px;margin-top:8px}
 .catalog-video-filter input{width:20px;height:20px;margin:0}
 .catalog-video-filter label{margin:0;padding:10px 0}
+.meal-log-name{font-size:1.05rem;margin:.25rem 0}
+.message-bubble .message-delete{display:block;width:auto;min-height:44px;margin:4px 0 0;padding:5px 9px;font-size:.8rem}
 </style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card"><span id="syncStatus"></span><button class="secondary" id="retry">Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active"><h2>Overblik</h2>
 <div class="card">
 <h3>Beskeder <span id="coachInboxBadge" class="message-badge" hidden></span></h3>
@@ -92,6 +94,12 @@ summary{cursor:pointer;font-weight:650}
   <div id="coachTrainingLog"></div>
 </div>
 <details class="stat"><summary>Se træningsprogram</summary><div id="profileTrainingDetails"></div></details>
+<details class="stat" id="coachTrainingProgress">
+  <summary>Første og seneste 3 træningspas</summary>
+  <p id="coachTrainingProgressStatus" class="muted" role="status"></p>
+  <div id="coachTrainingProgressList"></div>
+  <button type="button" class="secondary" id="refreshCoachTrainingProgress">Opdatér træningspas</button>
+</details>
 </div>
 <div class="profile-pane" id="profile-nutrition" data-profile-content="nutrition" hidden>
 <button data-profile-go="nutrition" class="secondary">Rediger kostplan</button>
@@ -99,7 +107,7 @@ summary{cursor:pointer;font-weight:650}
   <b class="gold">Klientens måltidslog</b>
   <label for="coachMealDate">Dato</label>
   <input id="coachMealDate" type="date">
-  <p><b>Kaloriemål pr. dag</b><br><span id="coachMealKcalTarget"></span></p>
+  <p><b>Kaloriemål pr. dag</b><br><span id="coachMealKcalTarget"></span><br><span id="coachMealMacroTarget" class="muted"></span></p>
   <button id="refreshCoachMeals" type="button" class="secondary">Opdatér måltidslog</button>
   <p id="coachMealStatus" class="muted" role="status"></p>
   <div id="coachMealLog"></div>
@@ -132,7 +140,7 @@ summary{cursor:pointer;font-weight:650}
 </div>
 </div>
 </div>
-</section><section id="energy"><h2>Energiberegner</h2><div class="card"><label>Klient (valgfri)</label><select id="energyClient"></select><div class="grid"><div><label>Køn</label><select id="sex"><option value="male">Mand</option><option value="female">Kvinde</option></select></div><div><label>Alder</label><input id="age" type="number" value="35"></div><div><label>Højde</label><input id="height" type="number" value="180"></div><div><label>Vægt</label><input id="weight" type="number" value="80" step="0.1"></div><div><label>PAL</label><input id="pal" type="number" value="1.6" step="0.05"></div><div><label>Mål</label><select id="adjust"><option value="0">Vedligehold</option><option value="250">Muskelopbygning (+250)</option><option value="-400">Fedttab (−400)</option></select></div></div><button id="calculate">Beregn</button><p class="result" id="calories"></p><p id="details"></p></div></section><section id="training"><h2>Træningsplan</h2><div class="card"><label>Klient</label><select id="trainingClient"></select><details class="stat" open>
+</section><section id="energy"><h2>Energiberegner</h2><div class="card"><label>Klient (valgfri)</label><select id="energyClient"></select><div class="grid"><div><label>Køn</label><select id="sex"><option value="male">Mand</option><option value="female">Kvinde</option></select></div><div><label>Alder</label><input id="age" type="number" value="35"></div><div><label>Højde</label><input id="height" type="number" value="180"></div><div><label>Vægt</label><input id="weight" type="number" value="80" step="0.1"></div><div><label>PAL</label><input id="pal" type="number" value="1.6" step="0.05"></div><div><label>Mål</label><select id="adjust"><option value="0">Vedligehold</option><option value="250">Muskelopbygning (+250)</option><option value="-400">Fedttab (−400)</option></select></div></div><button id="calculate">Beregn</button><p class="result" id="calories"></p><p id="details"></p></div></section><section id="training"><h2>Træningsplan</h2><div class="card"><label>Klient</label><select id="trainingClient"></select><button type="button" class="secondary" id="openSelectedClientTraining" disabled>Se klientens øvelser og træningspas</button><details class="stat" open>
 <summary>Vælg fra øvelseskataloget</summary>
 <label for="coachExerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="coachExerciseSearch" type="search" placeholder="F.eks. roning">
@@ -206,7 +214,7 @@ summary{cursor:pointer;font-weight:650}
 </div>
 <button id="saveMeal">Tilføj måltid</button><button type="button" class="secondary hidden" id="cancelMealEdit">Annuller redigering</button>
 <p id="coachMealDraftStatus" class="muted" role="status"></p>
-</div><div class="card"><div id="mealList"></div><p id="mealTotal" class="result"></p></div></section><section id="followup"><h2>Opfølgning</h2><div class="card"><label>Klient</label><select id="followClient"></select><label>Dato</label><input id="followDate" type="date"><label>Vægt</label><input id="followWeight" type="number" step="0.1"><label>Note</label><textarea id="followNote"></textarea><button id="saveFollow">Gem opfølgning</button></div><div class="card" id="followList"></div><details class="card"><summary>Sikkerhedskopi</summary><button id="exportData">Eksportér backup</button><label>Indlæs backup (erstatter nuværende data)</label><input id="importData" type="file" accept=".json,application/json"><p class="muted">Opbevar backup sikkert.</p></details></section><nav aria-label="Coachmenu"><button data-go="home">Hjem</button><button data-go="clients">Klienter</button><button data-go="energy">Energi</button><button data-go="training">Træning</button><button data-go="nutrition">Kost</button><button data-go="followup">Mere</button></nav></div></main><script src="elberg-foods.js"></script><script src="elberg-chat.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+</div><div class="card"><div id="mealList"></div><p id="mealTotal" class="result"></p></div></section><section id="followup"><h2>Opfølgning</h2><div class="card"><label>Klient</label><select id="followClient"></select><label>Dato</label><input id="followDate" type="date"><label>Vægt</label><input id="followWeight" type="number" step="0.1"><label>Note</label><textarea id="followNote"></textarea><button id="saveFollow">Gem opfølgning</button></div><div class="card" id="followList"></div><details class="card"><summary>Sikkerhedskopi</summary><button id="exportData">Eksportér backup</button><label>Indlæs backup (erstatter nuværende data)</label><input id="importData" type="file" accept=".json,application/json"><p class="muted">Opbevar backup sikkert.</p></details></section><nav aria-label="Coachmenu"><button data-go="home">Hjem</button><button data-go="clients">Klienter</button><button data-go="energy">Energi</button><button data-go="training">Træning</button><button data-go="nutrition">Kost</button><button data-go="followup">Mere</button></nav></div></main><script src="elberg-foods.js"></script><script src="elberg-chat.js?v=coach-delete-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (()=>{'use strict';const $=id=>document.getElementById(id),v=id=>$(id).value,n=id=>Number(v(id)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),text=(id,s)=>$(id).textContent=s,uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),empty=()=>({clients:[],exercises:[],meals:[],followups:[],energyRecords:[],macroRecords:[]});const api=window.supabase?.createClient('https://exkjvpwrusvacicnrsqj.supabase.co','sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',{auth:{persistSession:false}});let db=empty(),account=null,revision=0,dirty=false,busy=false,profileId='',pending=null,request=0,inviting=false;const fields=['Name','Age','Weight','Height','Sex','Goal','Notes'],sels={energy:'energyClient',training:'trainingClient',nutrition:'foodClient',followup:'followClient'};const status=s=>text('syncStatus',s);async function flush(){if(!account||busy||!dirty)return;busy=true;try{while(dirty){dirty=false;status('Gemmer online…');const {data,error}=await api.from('coach_workspace').update({payload:JSON.parse(JSON.stringify(db)),revision:revision+1}).eq('coach_id',account).eq('revision',revision).select('revision').maybeSingle();if(error||!data)throw Error(error?.message||'Data ændret på anden enhed. Eksportér backup.');revision=data.revision;}status('Gemt online');}catch(e){dirty=true;status('IKKE GEMT: '+e.message)}finally{busy=false}}function save(){dirty=true;render();void flush()}$('retry').onclick=flush;window.addEventListener('beforeunload',e=>{if(dirty||busy||inviting||deletingClient){e.preventDefault();e.returnValue=''}});$('login').onclick=async()=>{if(!api)return text('authStatus','Forbindelse mangler');$('login').disabled=true;try{const {data,error}=await api.auth.signInWithPassword({email:v('email').trim(),password:v('password')});if(error)throw error;const id=data.user.id;const role=await api.from('coaches').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Denne konto har ikke coachadgang.');let r=await api.from('coach_workspace').select('payload,revision').eq('coach_id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){r=await api.from('coach_workspace').insert({coach_id:id,payload:empty()}).select('payload,revision').single();if(r.error)throw r.error}db={...empty(),...r.data.payload};revision=r.data.revision;account=id;$('password').value='';$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');render();go('home');status('Forbundet · data hentet');coachInbox?.start()}catch(e){await api.auth.signOut();text('authStatus',e.message)}finally{$('login').disabled=false}};$('logout').onclick=async()=>{if(dirty||busy||inviting)return alert('Vent på lagring eller klientoprettelse.');coachInbox?.stop();coachChat?.setActive(false);coachChat?.setConversation(null);await api.auth.signOut();location.reload()};function go(id){if(id!=='profile'){++coachChatRequest;coachChat?.setActive(false)}if(id==='training')void loadCoachExerciseCatalog();document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('active',e.dataset.go===id));window.scrollTo(0,0)}const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}<p class="muted">${esc(x.note)}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
 let exerciseCatalogRequest;
 let editingExercise='';
@@ -672,6 +680,7 @@ for(const id of ['macroKcal','pf','ff'])$(id).addEventListener('input',clearMacr
 
 function lists(){const f=v('foodClient');
   const trainingClient=v('trainingClient')||'general';
+  $('openSelectedClientTraining').disabled=!v('trainingClient');
   const foodClient=f||'general';
   if(draftTrainingClient!==trainingClient){
     draftTrainingClient=trainingClient;
@@ -693,7 +702,8 @@ $('newClient').onclick=()=>{edit('');showClientEditor()};
 function edit(id){const c=db.clients.find(x=>x.id===id);$('clientId').value=c?.id||'';for(const f of fields)$('client'+f).value=c?.[f.toLowerCase()]??'';go('clients');if(c)showClientEditor()} $('clearClient').onclick=()=>edit('');$('saveClient').onclick=()=>{if(!v('clientName').trim())return alert('Indtast navn');const id=v('clientId')||uid(),i=db.clients.findIndex(x=>x.id===id),c={...(db.clients[i]||{}),id};for(const f of fields)c[f.toLowerCase()]=v('client'+f).trim();if(i<0)db.clients.push(c);else db.clients[i]=c;edit('');$('clientEditor').open=false;save()};function stat(title,html){return `<div class="stat"><b class="gold">${title}</b><div>${html}</div></div>`}const coachChatRoot=$('coach-chat');
 const coachChat=api&&window.elbergChat?.create({
   api,root:coachChatRoot,accountId:()=>account,otherName:()=>$('profileName').textContent||'Klient',
-  onRead:()=>coachInbox?.refresh()
+  onRead:()=>coachInbox?.refresh(),
+  deleteMessage:(clientId,messageId)=>api.rpc('delete_coach_chat_message',{p_client_id:clientId,p_message_id:messageId})
 });
 let inboxSignature='';
 const inboxDate=new Intl.DateTimeFormat('da-DK',{dateStyle:'short',timeStyle:'short'});
@@ -796,6 +806,15 @@ function openProfilePane(pane){
     coachChat?.setActive(false);
   }
 }
+$('openSelectedClientTraining').onclick=()=>{
+  const id=v('trainingClient');
+  if(!id)return;
+  openProfile(id);
+  openProfilePane('training');
+  $('coachAddedExercises').open=true;
+  $('coachTrainingProgress').open=true;
+};
+
 function openProfile(id){
   const c=db.clients.find(x=>x.id===id);
   if(!c)return;
@@ -807,6 +826,10 @@ function openProfile(id){
   }
   profileId=id;
   ++coachAddedExercisesRequest;
+  ++coachTrainingProgressRequest;
+  $('coachTrainingProgress').open=false;
+  $('coachTrainingProgressList').replaceChildren();
+  text('coachTrainingProgressStatus','');
   $('coachAddedExercises').open=false;
   $('coachAddedExercisesList').replaceChildren();
   text('coachAddedExercisesStatus','');
@@ -846,9 +869,14 @@ async function loadCoachMeals() {
   log.replaceChildren();
   $('coachMealDayTotal').hidden = true;
   text('coachMealDayAmounts', '');
-  const target = [latest('macroRecords', client)?.kcal, latest('energyRecords', client)?.target]
+  const macroTarget=latest('macroRecords',client);
+  const target = [macroTarget?.kcal, latest('energyRecords', client)?.target]
     .map(Number).find(value => Number.isFinite(value) && value > 0);
   text('coachMealKcalTarget', target === undefined ? 'Intet kaloriemål gemt' : mealAmount.format(target) + ' kcal');
+  const macros=mealNutrients.slice(1).filter(([key])=>macroTarget?.[key]!=null&&
+    Number.isFinite(Number(macroTarget[key]))).map(([key,label,unit])=>
+      label+' '+mealAmount.format(Number(macroTarget[key]))+' '+unit);
+  text('coachMealMacroTarget',macros.length?macros.join(' · '):'Intet makromål gemt');
   if (!account || !client || !date) {
     text('coachMealStatus', 'Vælg en dato.');
     return;
@@ -891,7 +919,7 @@ async function loadCoachMeals() {
       ).join('') + '</ul>'
       : '';
     log.innerHTML = meals.map(item =>
-      `<div class="entry"><b>${esc(item.name)}</b><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p>${ingredients(item.ingredients)}</div>`
+      `<div class="entry"><h4 class="gold meal-log-name">${esc(item.name)}</h4><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p>${ingredients(item.ingredients)}</div>`
     ).join('');
   } catch {
     if (requestId === mealLogRequest) text('coachMealStatus', 'Måltidsloggen kunne ikke hentes. Prøv at opdatere.');
@@ -999,6 +1027,126 @@ async function loadCoachTraining(){
 $('coachTrainingDate').onchange=loadCoachTraining;
 $('refreshCoachTraining').onclick=loadCoachTraining;
 
+let coachTrainingProgressRequest=0;
+
+function renderCoachTrainingProgress(list,days,first,recent){
+  const formatDate=date=>coachCheckinDate.format(new Date(date+'T12:00:00Z'));
+  const exercisesFor=rows=>{
+    const groups=new Map();
+    for(const row of rows){
+      const key=[row.client_id,row.source,row.exercise_ref].join(':');
+      if(!groups.has(key))groups.set(key,{name:row.exercise_name,source:row.source,sets:[]});
+      groups.get(key).sets.push(row);
+    }
+    return groups;
+  };
+  const sumVolume=rows=>rows.reduce((sum,row)=>sum+
+    (row.weight_kg!=null&&row.reps!=null?Number(row.weight_kg)*Number(row.reps):0),0);
+  const number=amount=>trainingWeightFormat.format(amount);
+  const newest=recent[0];
+  const initialExercises=exercisesFor(days.get(first));
+  const recentExercises=exercisesFor(days.get(newest));
+  const comparison=[];
+  if(first!==newest){
+    for(const [key,current] of recentExercises){
+      const initial=initialExercises.get(key);
+      if(!initial)continue;
+      const bestLoad=sets=>Math.max(0,...sets.filter(row=>row.reps!=null).map(row=>Number(row.weight_kg)||0));
+      const bestTime=sets=>Math.max(0,...sets.map(row=>Number(row.duration_seconds)||0));
+      const beforeLoad=bestLoad(initial.sets),afterLoad=bestLoad(current.sets);
+      const beforeTime=bestTime(initial.sets),afterTime=bestTime(current.sets);
+      const values=[];
+      if(beforeLoad&&afterLoad)values.push(number(beforeLoad)+' → '+number(afterLoad)+' kg (tungeste sæt)');
+      if(beforeTime&&afterTime)values.push(number(beforeTime)+' → '+number(afterTime)+' sek. (længste sæt)');
+      if(!beforeLoad&&!afterLoad){
+        const bestReps=sets=>Math.max(0,...sets.map(row=>Number(row.reps)||0));
+        const beforeReps=bestReps(initial.sets),afterReps=bestReps(current.sets);
+        if(beforeReps&&afterReps)values.push(number(beforeReps)+' → '+number(afterReps)+' gentagelser');
+      }
+      if(values.length)comparison.push('<li><strong>'+esc(current.name)+'</strong> · '+values.join(' · ')+'</li>');
+    }
+  }
+  const dates=[...new Set([first,...recent])];
+  list.innerHTML=(comparison.length
+    ?'<h4 class="gold">Fremgang fra første til seneste pas</h4><ul>'+comparison.join('')+'</ul>'
+    :'')+dates.map(date=>{
+    const rows=days.get(date);
+    const exercises=exercisesFor(rows);
+    const label=date===first?'Første træningspas':date===newest?'Seneste træningspas':'Tidligere træningspas';
+    const reps=rows.reduce((sum,row)=>sum+(Number(row.reps)||0),0);
+    const volume=sumVolume(rows);
+    const duration=rows.reduce((sum,row)=>sum+(Number(row.duration_seconds)||0),0);
+    const totals=[rows.length+' sæt',reps?number(reps)+' gentagelser':'',
+      volume?number(volume)+' kg samlet (kg × reps)':'',duration?number(duration)+' sek. i alt':''].filter(Boolean);
+    return `<details class="stat"><summary>${label} · ${formatDate(date)} · ${exercises.size} øvelser</summary>
+      <p class="muted">${totals.join(' · ')}</p>${[...exercises.values()].map(({name,source,sets})=>
+        `<div class="entry"><strong>${esc(name)}</strong>${source==='coach'?'':' <span class="muted">· Klientens egen øvelse</span>'}
+          <div>${sets.map((row,index)=>{
+            const weight=row.weight_kg==null?'':number(row.weight_kg)+' kg × ';
+            const effort=row.reps==null?number(row.duration_seconds)+' sek.':number(row.reps)+' reps';
+            return 'Sæt '+(index+1)+' · '+weight+effort;
+          }).join('<br>')}</div></div>`).join('')}</details>`;
+  }).join('');
+}
+
+async function loadCoachTrainingProgress(){
+  const profile=profileId,coach=account;
+  if(!coach||!profile)return;
+  const stamp=++coachTrainingProgressRequest;
+  const current=()=>stamp===coachTrainingProgressRequest&&profileId===profile&&account===coach;
+  const status=$('coachTrainingProgressStatus');
+  const list=$('coachTrainingProgressList');
+  list.replaceChildren();
+  status.textContent='Henter træningspas…';
+  try{
+    const links=await api.from('client_portal').select('client_id')
+      .eq('coach_id',coach).eq('workspace_client_id',profile);
+    if(!current())return;
+    if(links.error)throw links.error;
+    if(!links.data.length){status.textContent='Klienten har endnu ingen portaladgang.';return;}
+    const ids=links.data.map(row=>row.client_id);
+    const dateQuery=()=>api.from('client_training_sets').select('training_date').in('client_id',ids);
+    const firstRequest=dateQuery().order('training_date').limit(1);
+    const recentRequest=(async()=>{
+      const dates=[];
+      for(let index=0;index<3&&current();index++){
+        let query=dateQuery();
+        if(dates.length)query=query.lt('training_date',dates.at(-1));
+        const result=await query.order('training_date',{ascending:false}).limit(1);
+        if(result.error)throw result.error;
+        if(!result.data.length)break;
+        dates.push(result.data[0].training_date);
+      }
+      return dates;
+    })();
+    const [firstResult,recent]=await Promise.all([firstRequest,recentRequest]);
+    if(!current())return;
+    if(firstResult.error)throw firstResult.error;
+    if(!firstResult.data.length||!recent.length){status.textContent='Ingen træningspas registreret endnu.';return;}
+    const first=firstResult.data[0].training_date;
+    const days=new Map([...new Set([first,...recent])].map(date=>[date,[]]));
+    for(let offset=0;;offset+=100){
+      const result=await api.from('client_training_sets')
+        .select('client_id,training_date,exercise_ref,exercise_name,source,weight_kg,reps,duration_seconds')
+        .in('client_id',ids).in('training_date',[...days.keys()])
+        .order('training_date').order('created_at').order('id').range(offset,offset+99);
+      if(!current())return;
+      if(result.error)throw result.error;
+      for(const row of result.data)days.get(row.training_date)?.push(row);
+      if(result.data.length<100)break;
+    }
+    renderCoachTrainingProgress(list,days,first,recent);
+    status.textContent='';
+  }catch{
+    if(current())status.textContent='Træningspassene kunne ikke hentes. Prøv at opdatere.';
+  }
+}
+
+$('coachTrainingProgress').addEventListener('toggle',()=>{
+  if($('coachTrainingProgress').open)void loadCoachTrainingProgress();
+});
+$('refreshCoachTrainingProgress').onclick=loadCoachTrainingProgress;
+
 let passwordClientId='';
 let resettingClientPassword=false;
 
@@ -1089,7 +1237,50 @@ $('clientAccessForm').onsubmit=async event=>{
 async function loadPortal(id){const r=++request;accessClientId='';$('clientAccessForm').classList.add('hidden');$('invite').disabled=true;text('inviteStatus','Henter klientadgang…');text('checkins','Henter…');text('graph','Henter vægtudvikling…');try{const {data,error}=await api.from('client_portal').select('client_id,profile').eq('coach_id',account).eq('workspace_client_id',id);if(error)throw error;if(r!==request)return;passwordClientId=data.length===1?id:'';
   $('clientPasswordEditor').classList.toggle('hidden',!passwordClientId);
   if(passwordClientId)void loadClientAccessType(id);
-  if(!data.length){text('inviteStatus','Endnu ikke tilknyttet');$('invite').disabled=inviting;text('checkins','Ingen tilknyttet klient');text('graph','Ingen vægtdata');return}text('inviteStatus','Klientlogin tilknyttet'+(data[0].profile?.email?' · '+data[0].profile.email:''));const q=await api.from('client_checkins').select('weight,energy,sleep_hours,note,created_at').in('client_id',data.map(x=>x.client_id)).order('created_at',{ascending:false}).limit(1000);if(q.error)throw q.error;if(r!==request)return;$('checkins').innerHTML=q.data.map(x=>`<div class="entry">${esc(new Date(x.created_at).toLocaleString('da-DK'))}<p>Vægt: ${esc(x.weight??'–')} kg · Energi: ${esc(x.energy??'–')}/10 · Søvn: ${esc(x.sleep_hours??'–')} timer</p>${esc(x.note)}</div>`).join('')||'Ingen registreringer endnu.';graph(q.data)}catch(e){if(r===request){text('inviteStatus','Kunne ikke kontrollere adgang: '+e.message);text('checkins','Kunne ikke hente');text('graph','Kunne ikke hente')}}}function graph(data){const a=data.filter(x=>Number(x.weight)>0&&Number.isFinite(Date.parse(x.created_at))).reverse();if(!a.length)return text('graph','Ingen vægtdata endnu.');const w=a.map(x=>Number(x.weight)),t=a.map(x=>Date.parse(x.created_at)),lo=Math.min(...w)-.5,hi=Math.max(...w)+.5,pts=w.map((x,i)=>[t.at(-1)===t[0]?180:45+290*(t[i]-t[0])/(t.at(-1)-t[0]),20+130*(hi-x)/(hi-lo)]),fmt=x=>x.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:1});$('graph').innerHTML=`<b class="gold">Vægtudvikling</b><svg viewBox="0 0 350 175" width="100%">${Array.from({length:5},(_,i)=>`<line x1="45" x2="335" y1="${20+i*32.5}" y2="${20+i*32.5}" stroke="#444"/><text x="39" y="${24+i*32.5}" fill="#aaa" font-size="10" text-anchor="end">${fmt(hi-i*(hi-lo)/4)}</text>`).join('')}<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#e6b65e" stroke-width="3"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#e6b65e"/>`).join('')}</svg><p>Start: ${fmt(w[0])} kg · Seneste: ${fmt(w.at(-1))} kg</p><p>Ændring: ${fmt(w.at(-1)-w[0])} kg · ${w.length} registreringer</p>`}
+  if(!data.length){text('inviteStatus','Endnu ikke tilknyttet');$('invite').disabled=inviting;text('checkins','Ingen tilknyttet klient');text('graph','Ingen vægtdata');return}text('inviteStatus','Klientlogin tilknyttet'+(data[0].profile?.email?' · '+data[0].profile.email:''));const checkins=[];
+  for(let offset=0;;offset+=500){
+    const q=await api.from('client_checkins').select('weight,energy,sleep_hours,note,created_at')
+      .in('client_id',data.map(x=>x.client_id)).order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+    if(r!==request)return;
+    if(q.error)throw q.error;
+    checkins.push(...q.data);
+    if(q.data.length<500)break;
+  }
+  $('checkins').innerHTML=checkins.map(x=>`<div class="entry">${esc(new Date(x.created_at).toLocaleString('da-DK'))}<p>Vægt: ${esc(x.weight??'–')} kg · Energi: ${esc(x.energy??'–')}/10 · Søvn: ${esc(x.sleep_hours??'–')} timer</p>${esc(x.note)}</div>`).join('')||'Ingen registreringer endnu.';graph(checkins)}catch(e){if(r===request){text('inviteStatus','Kunne ikke kontrollere adgang: '+e.message);text('checkins','Kunne ikke hente');text('graph','Kunne ikke hente')}}}const coachCheckinDate=new Intl.DateTimeFormat('da-DK',{dateStyle:'short',timeZone:'Europe/Copenhagen'});
+function graph(data){
+  const points=data.filter(row=>Number.isFinite(Number(row.weight))&&Number(row.weight)>0&&
+    Number.isFinite(Date.parse(row.created_at))).map(row=>({
+      weight:Number(row.weight),time:Date.parse(row.created_at)
+    })).sort((a,b)=>a.time-b.time);
+  if(!points.length)return text('graph','Ingen vægtdata endnu.');
+  const first=points[0],last=points.at(-1);
+  const weights=points.map(point=>point.weight);
+  const low=Math.min(...weights)-.5,high=Math.max(...weights)+.5;
+  const span=last.time-first.time;
+  const x=time=>span?50+268*(time-first.time)/span:184;
+  const y=weight=>20+130*(high-weight)/(high-low);
+  const fmt=value=>value.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const firstDate=coachCheckinDate.format(first.time),lastDate=coachCheckinDate.format(last.time);
+  const ticks=firstDate===lastDate?[{time:first.time,label:firstDate,anchor:'middle',position:184}]:[
+    {time:first.time,label:firstDate,anchor:'start',position:50},
+    {time:last.time,label:lastDate,anchor:'end',position:318}
+  ];
+  if(ticks.length===2){
+    const middle=coachCheckinDate.format(first.time+span/2);
+    if(middle!==firstDate&&middle!==lastDate)ticks.splice(1,0,{label:middle,anchor:'middle',position:184});
+  }
+  $('graph').innerHTML=`<b class="gold">Vægtudvikling</b>
+    <svg viewBox="0 0 350 187" width="100%" role="img" aria-label="Vægt fra ${firstDate} til ${lastDate}">
+    ${Array.from({length:5},(_,i)=>`<line x1="50" x2="318" y1="${20+i*32.5}" y2="${20+i*32.5}" stroke="#444"/><text x="44" y="${24+i*32.5}" fill="#aaa" font-size="10" text-anchor="end">${fmt(high-i*(high-low)/4)}</text>`).join('')}
+    <polyline points="${points.map(point=>x(point.time)+','+y(point.weight)).join(' ')}" fill="none" stroke="#e6b65e" stroke-width="3"/>
+    ${points.map(point=>`<circle cx="${x(point.time)}" cy="${y(point.weight)}" r="3" fill="#e6b65e"><title>${coachCheckinDate.format(point.time)} · ${fmt(point.weight)} kg</title></circle>`).join('')}
+    ${ticks.map(tick=>`<text x="${tick.position}" y="171" fill="#bbb" font-size="11" text-anchor="${tick.anchor}">${tick.label}</text>`).join('')}
+    </svg>
+    <p><strong>Startvægt</strong> · ${fmt(first.weight)} kg · ${firstDate}<br>
+    <strong>Seneste vægt</strong> · ${fmt(last.weight)} kg · ${lastDate}</p>
+    <p>Ændring ${fmt(last.weight-first.weight)} kg · ${points.length} registreringer</p>`;
+}
+
 $('invite').onclick=async()=>{const id=profileId,c=db.clients.find(x=>x.id===id),address=v('inviteEmail').trim(),password=v('invitePassword');if(inviting||!c||!address||!$('inviteEmail').checkValidity())return alert('Indtast gyldig e-mail');if(dirty||busy)return alert('Vent til klienten er gemt online.');if(password.length<12)return alert('Adgangskoden skal have mindst 12 tegn');if(!confirm('Opret klientadgang til '+address+'?'))return;inviting=true;$('invite').disabled=true;text('inviteStatus','Opretter klientadgang…');try{const {data:s,error:se}=await api.auth.getSession();if(se||!s.session)throw Error('Log ind igen');const {data,error}=await api.functions.invoke('invite-client',{headers:{Authorization:'Bearer '+s.session.access_token},body:{email:address,name:c.name,password,workspace_client_id:id}});if(error){let message=error.message;try{const body=await error.context.json();message=body.error||message}catch{}throw Error(message)}if(!data?.success)throw Error(data?.error||'Klientoprettelsen mislykkedes');if(profileId===id){$('inviteEmail').value='';$('invitePassword').value='';text('inviteStatus','Klientadgang oprettet til '+address);void loadPortal(id)}else alert('Klientadgang oprettet til '+address)}catch(e){if(profileId===id){text('inviteStatus','Fejl: '+e.message);$('invite').disabled=false}else alert(e.message)}finally{inviting=false;if(profileId!==id&&profileId)void loadPortal(profileId)}};
 let deletingClient=false;
 async function deleteClient(id){
