@@ -88,12 +88,12 @@ h1{font-size:23px}
 .meal-heading h2{margin:0}
 .meal-heading label{margin:0;font-size:.85rem}
 .meal-heading input{margin-top:4px;width:auto;max-width:100%}
-#mealDisclosure>summary,#barcodeScanner>summary{color:var(--accent);line-height:1.4}
+#mealDisclosure>summary,#barcodeScanner>summary,#mealPhotoScanner>summary{color:var(--accent);line-height:1.4}
 .card .meal-log-totals{margin-top:12px}
 .card details.disclosure>summary{padding:10px 0}
 .card details.disclosure{padding:2px 12px}
 .card details.disclosure[open]{padding-bottom:12px}
-#mealDisclosure,#barcodeScanner{border-color:#655031}
+#mealDisclosure,#barcodeScanner,#mealPhotoScanner{border-color:#655031}
 #portal-training>nav{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
 #portal-training>nav button{font-size:.84rem;padding:8px 4px}
 .training-video summary{color:var(--accent);min-height:44px;padding:12px 0}
@@ -227,6 +227,22 @@ h1{font-size:23px}
 <option value="manual">Måltidets samlede kcal og makroer</option>
 </select>
 <div id="ingredientEditor">
+<details id="mealPhotoScanner" class="disclosure">
+<summary>Scan madfoto</summary>
+<p class="muted">Billedet sendes til OpenAI til analyse. Mængder og kalorier er skøn.</p>
+<div class="portal-actions">
+<button type="button" id="takeMealPhoto">Tag billede</button>
+<button type="button" id="pickMealPhoto">Vælg billede</button>
+</div>
+<input type="file" id="mealPhotoCamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="mealPhotoFile" accept="image/*" hidden>
+<p id="mealPhotoStatus" class="muted" role="status"></p>
+<div id="mealPhotoReview" hidden>
+<div id="mealPhotoItems"></div>
+<p id="mealPhotoTotal" role="status"></p>
+<button type="button" id="addMealPhoto">Tilføj til måltid</button>
+</div>
+</details>
 <details id="barcodeScanner" class="disclosure">
 <summary>Scan stregkode</summary>
 <details class="disclosure portal-help"><summary>Hvordan scanner jeg en vare?</summary><p>Tryk <strong>Åbn kamera</strong>, giv adgang, og hold stregkoden foran kameraet. Du kan også trykke <strong>Tag foto af stregkoden</strong> eller indtaste tallene og trykke <strong>Find vare</strong>. Tjek tallene mod pakken, vælg mængden, og tilføj varen.</p></details>
@@ -762,8 +778,11 @@ function setMealMode(){
   $('manualNutrients').classList.toggle('hidden',!manual);
   $('ingredientEditor').classList.toggle('hidden',manual);
   for(const input of $('ingredientEditor').querySelectorAll('input, select, button'))input.disabled=manual;
-  if(manual)closeBarcodeScanner();
-  else showIngredientFields();
+  if(manual){
+    closeBarcodeScanner();
+    resetMealPhoto();
+    $('mealPhotoScanner').open=false;
+  }else showIngredientFields();
   for(const [,,,id] of nutrients){
     $(id).disabled=!manual;
     $(id).required=manual;
@@ -1163,6 +1182,145 @@ function setUpBarcodeScanner(){
 }
 
 setUpBarcodeScanner();
+
+let mealPhotoRequest=0;
+let mealPhotoDraft=[];
+const mealPhotoStatus=$('mealPhotoStatus');
+const mealPhotoReview=$('mealPhotoReview');
+const mealPhotoList=$('mealPhotoItems');
+
+function resetMealPhoto(){
+  mealPhotoRequest++;
+  mealPhotoDraft=[];
+  mealPhotoStatus.textContent='';
+  mealPhotoReview.hidden=true;
+  mealPhotoList.replaceChildren();
+}
+
+async function prepareMealPhoto(file){
+  if(file.size>20_000_000)throw Error('Vælg et billede på højst 20 MB.');
+  const url=URL.createObjectURL(file);
+  try{
+    const image=new Image();
+    image.src=url;
+    await image.decode().catch(()=>{throw Error('Billedet kunne ikke åbnes. Prøv at tage et nyt billede.');});
+    const scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const context=canvas.getContext('2d',{alpha:false});
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL('image/jpeg',0.8);
+  }finally{
+    URL.revokeObjectURL(url);
+  }
+}
+
+function updateMealPhotoTotal(){
+  const valid=mealPhotoDraft.length>0&&mealPhotoDraft.every(({amount})=>amount.checkValidity());
+  $('addMealPhoto').disabled=!valid;
+  const kcal=mealPhotoDraft.reduce((total,{item,amount})=>total+item.kcal*amount.valueAsNumber/100,0);
+  $('mealPhotoTotal').textContent=valid?'Skøn i alt · '+Math.round(kcal)+' kcal':'Angiv en gyldig mængde i gram.';
+}
+
+function showMealPhotoItems(items){
+  for(const item of items){
+    const row=document.createElement('div');
+    row.className='entry';
+    const label=document.createElement('label');
+    label.textContent=item.name+' (g)';
+    const amount=document.createElement('input');
+    amount.type='number';
+    amount.inputMode='decimal';
+    amount.min='0.1';
+    amount.max='10000';
+    amount.step='any';
+    amount.required=true;
+    amount.value=item.grams;
+    amount.oninput=updateMealPhotoTotal;
+    label.appendChild(amount);
+
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.textContent='Fjern '+item.name;
+    remove.onclick=()=>{
+      mealPhotoDraft=mealPhotoDraft.filter(entry=>entry.amount!==amount);
+      row.remove();
+      updateMealPhotoTotal();
+    };
+    row.append(label,remove);
+    mealPhotoDraft.push({item,amount});
+    mealPhotoList.appendChild(row);
+  }
+  mealPhotoReview.hidden=false;
+  updateMealPhotoTotal();
+}
+
+async function scanMealPhoto(file){
+  if(!file||!userId||changingMeal)return;
+  resetMealPhoto();
+  const requestId=mealPhotoRequest;
+  const client=userId;
+  const date=$('mealDate').value;
+  const originalMeal=editingLoggedMeal;
+  const isCurrent=()=>mealPhotoRequest===requestId&&userId===client&&
+    $('mealDate').value===date&&editingLoggedMeal===originalMeal&&
+    $('mealDisclosure').open&&$('mealPhotoScanner').open;
+  mealPhotoStatus.textContent='Analyserer billedet …';
+  try{
+    const image=await prepareMealPhoto(file);
+    if(!isCurrent())return;
+    const {data,error}=await api.functions.invoke('meal-photo',{body:{image}});
+    if(!isCurrent())return;
+    if(error){
+      const response=await error.context?.json?.().catch(()=>null);
+      throw Error(response?.error||'Madfoto er ikke tilgængeligt lige nu.');
+    }
+    if(!data?.items?.length){
+      mealPhotoStatus.textContent='Ingen mad genkendt. Prøv et skarpere billede af tallerkenen.';
+      return;
+    }
+    mealPhotoStatus.textContent=data.note||'Kontrollér mængderne, før du tilføjer ingredienserne.';
+    showMealPhotoItems(data.items);
+  }catch(error){
+    if(isCurrent())mealPhotoStatus.textContent=error.message;
+  }
+}
+
+for(const [button,input] of [['takeMealPhoto','mealPhotoCamera'],['pickMealPhoto','mealPhotoFile']]){
+  $(button).onclick=()=>$(input).click();
+  $(input).onchange=()=>{
+    const file=$(input).files[0];
+    $(input).value='';
+    void scanMealPhoto(file);
+  };
+}
+$('addMealPhoto').onclick=()=>{
+  if(!userId||changingMeal||!mealPhotoDraft.length||
+    mealPhotoDraft.some(({amount})=>!amount.checkValidity()))return;
+  if(mealIngredients.length+mealPhotoDraft.length>50){
+    mealPhotoStatus.textContent='Du kan tilføje op til 50 ingredienser pr. måltid.';
+    return;
+  }
+  for(const {item,amount} of mealPhotoDraft){
+    const grams=amount.valueAsNumber;
+    const values=Object.fromEntries(nutrients.map(([key])=>[key,item[key]*grams/100]));
+    mealIngredients.push({name:item.name,amount:grams,unit:'g',grams,...values});
+  }
+  renderIngredients();
+  resetMealPhoto();
+  mealPhotoStatus.textContent='Ingredienser tilføjet. Giv måltidet et navn, og tryk Gem måltid.';
+};
+$('mealPhotoScanner').addEventListener('toggle',()=>{
+  if(!$('mealPhotoScanner').open)resetMealPhoto();
+});
+$('mealDisclosure').addEventListener('toggle',()=>{
+  if(!$('mealDisclosure').open){
+    resetMealPhoto();
+    $('mealPhotoScanner').open=false;
+  }
+});
+$('mealDate').addEventListener('change',resetMealPhoto);
 showFoodResults();
 setMealMode();
 
@@ -1347,6 +1505,8 @@ function setMealBusy(busy) {
 }
 
 function resetLoggedMealForm(){
+  resetMealPhoto();
+  $('mealPhotoScanner').open=false;
   editingLoggedMeal=null;
   mealIngredientBase=null;
   $('mealForm').reset();
@@ -1383,6 +1543,8 @@ function editLoggedMeal(meal){
   if((editingLoggedMeal||$('mealName').value.trim()||mealIngredients.length||$('ingredientAmount').value)&&
     !confirm('Skift til redigering af '+meal.name+'? Ændringer, du ikke har gemt, går tabt.'))return;
   resetLoggedMealForm();
+  resetMealPhoto();
+  $('mealPhotoScanner').open=false;
   editingLoggedMeal=meal;
   const {editable,fixed,base}=loggedMealIngredients(meal);
   $('mealName').value=meal.name;
@@ -2747,6 +2909,7 @@ $('save').disabled=false;
 $('refresh').onclick=history;
 
 $('logout').onclick=async()=>{
+resetMealPhoto();
 closeBarcodeScanner();
 clientInbox?.stop();
 clientChat?.setActive(false);
