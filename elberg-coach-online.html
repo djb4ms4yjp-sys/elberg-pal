@@ -1,4 +1,4 @@
-<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101010"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
+<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
 :root{--accent:#e6b65e;--edge:#343434}
 header{padding:18px 12px}
 main{max-width:900px;padding-inline:clamp(12px,4vw,24px)}
@@ -28,23 +28,158 @@ summary{cursor:pointer;font-weight:650}
 .catalog-video-filter label{margin:0;padding:10px 0}
 .meal-log-name{font-size:1.05rem;margin:.25rem 0}
 .message-bubble .message-delete{display:block;width:auto;min-height:44px;margin:4px 0 0;padding:5px 9px;font-size:.8rem}
-</style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card"><span id="syncStatus"></span><button class="secondary" id="retry">Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active"><h2>Overblik</h2>
-<div class="card">
-<h3>Beskeder <span id="coachInboxBadge" class="message-badge" hidden></span></h3>
-<p id="coachInboxStatus" class="muted" role="status">Henter beskeder…</p>
-<div id="coachInboxList"></div>
-<button id="refreshCoachInbox" type="button" class="secondary">Opdatér indbakke</button>
+
+:root{color-scheme:dark;--accent:#ffcc00;--edge:#354258;--panel:#131e30;--surface:#182436;--ink:#f6f7fa;--muted:#b9c3d1;--bg:#0b1220;--accent-bg:#2e2c22}
+body{background:linear-gradient(156deg,#121d30 0%,var(--bg) 62%);background-attachment:fixed;color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{border:0;padding:22px 12px 16px}
+header strong{display:block;font-size:clamp(25px,6.6vw,34px);letter-spacing:.23em;font-weight:850}
+header small{font-size:clamp(10px,2.4vw,12px);letter-spacing:.24em;color:#d7deea;margin-top:3px}
+main{max-width:900px;padding:0 clamp(12px,3.8vw,26px) calc(96px + env(safe-area-inset-bottom))}
+.card,.stat{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:none;padding:clamp(13px,3.5vw,22px);margin:0 0 12px}
+.stat{border-radius:11px;padding:12px;background:#101a29;margin:10px 0}
+.card>h2:first-child,.card>h3:first-child{margin-top:0}
+h2{font-size:clamp(1.25rem,5vw,1.65rem);font-weight:780;letter-spacing:-.025em;margin:0 0 12px;line-height:1.2}
+h3{font-size:1.04rem;color:var(--accent);margin:0 0 12px;line-height:1.25}
+b.gold,.gold,.result{color:var(--accent)}
+.muted,label{color:var(--muted)}
+p,li{text-wrap:pretty;overflow-wrap:anywhere;line-height:1.45}
+input,select,textarea{background:#0d1625;color:var(--ink);border:1px solid var(--edge);border-radius:10px;min-width:0;min-height:44px}
+input[type=date]{max-width:190px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{color:#141b25;background:var(--accent);border:1px solid transparent;border-radius:10px;cursor:pointer;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+button.secondary,button.quiet{background:var(--surface);color:var(--ink);border:1px solid var(--edge)}
+button:disabled{opacity:.5;cursor:default}
+[hidden],.hidden,section:not(.active){display:none!important}
+nav{z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:8px max(5px,calc((100vw - 860px)/2)) calc(8px + env(safe-area-inset-bottom));background:#131e30;border-color:var(--edge);box-shadow:0 -4px 28px #05091055}
+nav button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;max-width:none;min-width:0;line-height:1.16;font-size:clamp(.58rem,2.55vw,.83rem);font-weight:700;color:var(--ink);padding:7px 1px;min-height:50px;border:1px solid transparent;border-radius:9px}
+nav button.active{background:var(--accent);color:#111827;border:1px solid var(--accent)}
+.nav-mark{font-size:1.1rem;line-height:1}
+.subnav,.profile-navigation{display:grid;grid-template-columns:repeat(var(--tabs,3),minmax(0,1fr));gap:6px;margin:0 0 12px}
+.profile-navigation{--tabs:5;margin:12px 0}
+.subnav button,.profile-navigation button{min-width:0;margin:0;min-height:44px;padding:8px 3px;border:1px solid var(--edge);background:#101a29;color:var(--ink);font-size:clamp(.68rem,2.7vw,.92rem);font-weight:750;overflow-wrap:anywhere;line-height:1.15}
+.subnav button[aria-pressed=true],.profile-navigation button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#111827}
+#profile .profile-navigation button{font-size:clamp(.61rem,2.45vw,.9rem)}
+.profile-subnav{margin-top:11px}
+.profile-pane>.subnav{margin-top:10px}
+.profile-pane .stat{margin:0 0 10px}
+.profile-pane>.stat:last-child,.profile-pane>.card:last-child{margin-bottom:0}
+.profile-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.profile-header h2{margin-bottom:7px}
+#profileName{margin:5px 0 2px}
+#profileMeta{margin:4px 0 6px}
+#profileAccessLabel{color:var(--accent);font-size:.84rem;margin:0}
+.profile-identity{padding-bottom:8px}
+#profile>.card>.profile-pane>.card{background:#101a29}
+.syncbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 10px;margin-bottom:12px;background:#101a29}
+.syncbar #syncStatus{color:var(--muted);font-size:.78rem;flex:1;min-width:112px;overflow-wrap:anywhere}
+.syncbar button{font-size:.74rem;min-height:34px;padding:6px 9px;margin:0}
+.syncbar #syncStatus[data-error=true]{color:#ffb1a3}
+.page-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.page-heading h2,.page-heading h3{margin:0}
+.page-heading>button{margin:0;font-size:.81rem;padding:9px 12px}
+.home-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric{padding:10px 8px;min-width:0;border:1px solid var(--edge);border-radius:12px;background:var(--surface)}
+.metric small{display:block;font-size:clamp(.65rem,2.7vw,.88rem);font-weight:620;color:var(--muted);line-height:1.2;overflow-wrap:anywhere}
+.metric strong{display:block;font-size:clamp(1.6rem,6.4vw,2.25rem);font-weight:800;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.metric .metric-mark{color:var(--accent);font-weight:800;font-size:1.2rem;margin-bottom:7px}
+.home-client-row{display:flex;align-items:center;gap:9px;justify-content:space-between;text-align:left;width:100%;padding:11px 9px;margin:6px 0;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:10px}
+.home-client-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.home-client-row small{display:block;color:var(--muted);font-weight:500;font-size:.74rem;margin-top:3px}
+.home-client-row .chevron{color:var(--accent);flex:none;font-size:1.2rem}
+.home-inbox-summary{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.home-inbox-summary h3{margin:0}
+.home-inbox-summary p{margin:5px 0 0}
+.home-inbox-summary button{font-size:.8rem;margin:0;flex:none}
+#coachInboxPanel{margin-bottom:0;border:0;padding:0}
+#coachInboxPanel>summary{color:var(--accent);font-size:.86rem}
+#coachInboxPanel[open]{margin-top:10px}
+.entry{border-color:var(--edge);min-width:0;overflow-wrap:anywhere}
+.client-list .entry{display:grid;gap:6px;background:#101a29;border:1px solid var(--edge);border-radius:11px;margin:8px 0;padding:12px}
+.client-list .entry b{color:var(--accent)}
+.client-list .entry p{color:var(--muted);font-size:.85rem}
+.client-list .entry button{margin:3px 4px 0 0;font-size:.8rem;padding:9px 11px}
+.client-list .entry [data-delete],#profileDelete{color:#ffb1a3}
+details.card,details.stat{background:#101a29;border:1px solid var(--edge);border-radius:11px}
+details.card>summary,details.stat>summary{padding:4px 0;color:var(--accent);font-weight:720;line-height:1.25}
+details[open]>summary{margin-bottom:10px}
+#clientEditor>h3{margin-top:0}
+#exerciseList .entry,#mealList .entry,#followList .entry{border:1px solid var(--edge);background:#101a29;border-radius:11px;padding:12px;margin:8px 0}
+#exerciseList .entry>strong,#mealList .entry>b{color:var(--accent)}
+#exerciseList .entry button,#mealList .entry button,#followList .entry button{font-size:.78rem;margin:5px 4px 0 0;padding:8px 10px;min-height:40px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.result{font-size:1.35rem}
+.profile-meal-heading{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px}
+.profile-meal-heading h3{margin:0}.profile-meal-heading button{font-size:.77rem;padding:8px;margin:0}
+.profile-meal-heading label{margin:0 0 4px}
+.profile-meal-heading input{width:auto;max-width:100%;font-size:.9rem}
+.goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.goal-tile{background:var(--surface);border:1px solid var(--edge);border-radius:11px;padding:10px;min-width:0}
+.goal-tile span{display:block;color:var(--muted);font-size:.78rem}
+.goal-tile strong{display:block;font-size:clamp(1rem,4vw,1.4rem);line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
+.goal-tile:first-child strong{color:var(--accent)}
+.intake-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;margin:14px 0}
+.kcal-circle{--pct:0%;width:min(170px,60vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) 0 var(--pct),#475569 var(--pct) 100%);margin:auto;padding:12px}
+.kcal-circle-inner{background:#101a29;border-radius:50%;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:6px}
+.kcal-circle-inner strong{font-size:clamp(1.2rem,5vw,1.8rem);font-variant-numeric:tabular-nums;line-height:1.12}
+.kcal-circle-inner span{font-size:.78rem;color:var(--muted)}
+.kcal-circle-inner .ring-percent{color:var(--accent);font-weight:750;font-size:.92rem}
+.kcal-remaining{text-align:center;color:var(--muted);font-size:.78rem;margin:8px 0 0}
+.macro-bars{background:#101a29;border:1px solid var(--edge);border-radius:11px;padding:5px 10px}
+.macro-row{padding:10px 0}
+.macro-row+.macro-row{border-top:1px solid var(--edge)}
+.macro-meta,.macro-foot{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:.8rem}
+.macro-meta strong{font-size:.88rem}
+.macro-meta span,.macro-foot{color:var(--muted)}
+.macro-track{margin:7px 0 5px;background:#475569;border-radius:999px;height:7px;overflow:hidden}
+.macro-track span{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit}
+.meal-log-entry{padding:10px!important;margin:8px 0!important}
+.meal-log-entry summary{display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--accent);list-style:none;padding:7px 0!important}
+.meal-log-entry summary::-webkit-details-marker{display:none}
+.meal-log-entry summary span:first-child{min-width:0;overflow-wrap:anywhere}
+.meal-log-entry summary span:last-child{flex:none;color:var(--ink);font-size:.8rem}
+.meal-log-entry summary span:last-child:after{content:" ›";color:var(--accent);font-size:1rem}
+.meal-log-entry[open] summary span:last-child:after{content:" ⌄"}
+.meal-log-entry p{margin:6px 0;font-size:.86rem}
+#coach-chat .message-thread{background:#0d1625;border:1px solid var(--edge);border-radius:12px}
+#coach-chat .message-bubble{background:var(--surface);border:1px solid var(--edge)}
+#coach-chat .message-bubble[data-own=true]{background:var(--accent-bg);border-color:#665719}
+#coach-chat .message-bubble small{color:var(--muted)}
+#coach-chat .message-delete{color:#ffb1a3}
+#coachInboxBadge,.message-badge{background:var(--accent)!important;color:#141b25!important}
+a{color:var(--accent)}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#workspace :is(button,input,summary,textarea,select){scroll-margin-bottom:95px}
+@media(min-width:590px){.goal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.intake-grid{grid-template-columns:minmax(145px,.8fr) minmax(0,1.45fr)}}
+@media(min-width:355px) and (max-width:589px){
+.intake-grid{grid-template-columns:minmax(95px,.75fr) minmax(0,1.35fr);gap:7px}
+.kcal-circle{width:100%;max-width:145px;padding:9px}
+.kcal-circle-inner strong{font-size:clamp(1rem,4.2vw,1.5rem)}
+.kcal-circle-inner span{font-size:.65rem}
+.kcal-circle-inner .ring-percent{font-size:.8rem}
+.kcal-remaining{font-size:.69rem}
+.macro-bars{padding:3px 7px}.macro-row{padding:8px 0}.macro-meta,.macro-foot{font-size:.66rem}.macro-meta{flex-wrap:wrap;row-gap:2px}.macro-meta strong{font-size:.75rem}
+}
+@media(max-width:380px){#profile .subnav[aria-label="Klientens træning"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.subnav,.profile-navigation{gap:4px}.profile-navigation{grid-template-columns:repeat(3,minmax(0,1fr))}.home-metrics{gap:5px}.metric{padding:8px 5px}.home-inbox-summary{flex-wrap:wrap}}
+
+</style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card syncbar"><span id="syncStatus" role="status"></span><button class="secondary" id="retry" hidden>Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active">
+<div class="card"><div class="page-heading"><h2>Overblik</h2><button id="newClient">+ Opret klient</button></div>
+<div class="home-metrics">
+<div class="metric"><div class="metric-mark" aria-hidden="true">♟</div><small>Klienter</small><strong id="homeClientCount">0</strong></div>
+<div class="metric"><div class="metric-mark" aria-hidden="true">✉</div><small>Ulæste beskeder</small><strong id="homeUnreadCount">–</strong></div>
+<div class="metric"><div class="metric-mark" aria-hidden="true">↗</div><small>Med træningsplan</small><strong id="homeTrainingCount">0</strong></div>
+</div><p id="summary" class="muted"></p>
 </div>
-<div class="card"><p id="summary"></p><button id="newClient">Opret klient</button><button data-go="clients" class="secondary">Se klienter</button><button data-go="energy">Åbn beregner</button></div></section><section id="clients">
-<h2>Klienter</h2>
-<div class="card client-list"><h3>Gemte klienter</h3><div id="clientList"></div></div>
-<details class="card" id="clientEditor"><summary>Opret / rediger klient</summary><input id="clientId" type="hidden"><label>Navn</label><input id="clientName"><div class="grid"><div><label>Alder</label><input id="clientAge" type="number"></div><div><label>Vægt (kg)</label><input id="clientWeight" type="number" step="0.1"></div><div><label>Højde (cm)</label><input id="clientHeight" type="number"></div><div><label>Køn (beregningsformel)</label><select id="clientSex"><option value="">Ikke angivet</option><option value="male">Mand</option><option value="female">Kvinde</option></select></div></div><label>Mål</label><input id="clientGoal"><label>Noter</label><textarea id="clientNotes"></textarea><button id="saveClient">Gem klient</button><button id="clearClient" class="secondary">Ryd formular</button></details>
-</section>
-<section id="profile">
+<div class="card"><div class="page-heading"><h3>Mine klienter</h3><button data-go="clients" class="secondary">Se alle</button></div><div id="homeClientList"></div></div>
+<div class="card"><div class="home-inbox-summary"><div><h3>Beskeder <span id="coachInboxBadge" class="message-badge" hidden></span></h3><p id="homeInboxSummary" class="muted">Henter indbakke…</p></div><button id="openCoachInbox" type="button" class="secondary">Åbn indbakke</button></div>
+<details id="coachInboxPanel"><summary>Samtaler</summary><p id="coachInboxStatus" class="muted" role="status">Henter beskeder…</p><div id="coachInboxList"></div><button id="refreshCoachInbox" type="button" class="secondary">Opdatér indbakke</button></details>
+</div>
+<div class="card"><div class="page-heading"><h3>Værktøjer</h3><button data-go="energy" class="secondary">Åbn beregner</button></div></div>
+</section><section id="clients"><h2>Klienter</h2><div class="subnav" role="group" aria-label="Klientmenu" style="--tabs:2"><button type="button" data-sub-go="client-menu:list" aria-controls="client-menu-list" aria-pressed="true">Klientliste</button><button type="button" data-sub-go="client-menu:editor" aria-controls="client-menu-editor" aria-pressed="false">Opret / rediger</button></div><div id="client-menu-list" data-sub-panel="client-menu:list"><div class="card client-list"><div class="page-heading"><h3>Gemte klienter</h3><button type="button" id="createClientFromList">+ Opret klient</button></div><div id="clientList"></div></div></div><div id="client-menu-editor" data-sub-panel="client-menu:editor" hidden><div class="card" id="clientEditor"><h3>Opret / rediger klient</h3><input id="clientId" type="hidden"><label>Navn</label><input id="clientName"><div class="grid"><div><label>Alder</label><input id="clientAge" type="number"></div><div><label>Vægt (kg)</label><input id="clientWeight" type="number" step="0.1"></div><div><label>Højde (cm)</label><input id="clientHeight" type="number"></div><div><label>Køn (beregningsformel)</label><select id="clientSex"><option value="">Ikke angivet</option><option value="male">Mand</option><option value="female">Kvinde</option></select></div></div><label>Mål</label><input id="clientGoal"><label>Noter</label><textarea id="clientNotes"></textarea><button id="saveClient">Gem klient</button><button id="clearClient" class="secondary">Ryd formular</button></div></div></section><section id="profile">
 <div class="card">
 <button data-go="clients" class="secondary">← Klienter</button>
-<h2 id="profileName"></h2>
-<p id="profileMeta" class="muted"></p>
+<div class="profile-identity"><h2 id="profileName"></h2>
+<p id="profileMeta" class="muted"></p><p id="profileAccessLabel" hidden></p></div>
 <div class="profile-navigation" role="group" aria-label="Klientprofil">
 <button type="button" data-profile-pane="overview" aria-controls="profile-overview" aria-pressed="true">Overblik</button>
 <button type="button" data-profile-pane="training" aria-controls="profile-training" aria-pressed="false">Træning</button>
@@ -77,15 +212,7 @@ summary{cursor:pointer;font-weight:650}
 </details>
 </details>
 </div>
-<div class="profile-pane" id="profile-training" data-profile-content="training" hidden>
-<button data-profile-go="training" class="secondary">Rediger træningsprogram</button>
-<details class="stat" id="coachAddedExercises">
-  <summary>Øvelser tilføjet af klienten</summary>
-  <p id="coachAddedExercisesStatus" class="muted" role="status"></p>
-  <div id="coachAddedExercisesList"></div>
-  <button id="refreshCoachAddedExercises" type="button" class="secondary">Opdatér øvelser</button>
-</details>
-<div class="stat">
+<div class="profile-pane" id="profile-training" data-profile-content="training" hidden><div class="subnav" role="group" aria-label="Klientens træning" style="--tabs:4"><button type="button" data-sub-go="profile-training-menu:program" aria-controls="profile-training-menu-program" aria-pressed="false">Program</button><button type="button" data-sub-go="profile-training-menu:log" aria-controls="profile-training-menu-log" aria-pressed="true">Træningslog</button><button type="button" data-sub-go="profile-training-menu:progress" aria-controls="profile-training-menu-progress" aria-pressed="false">Fremskridt</button><button type="button" data-sub-go="profile-training-menu:own" aria-controls="profile-training-menu-own" aria-pressed="false">Egne øvelser</button></div><div id="profile-training-menu-program" data-sub-panel="profile-training-menu:program" hidden><div class="stat"><h3>Træningsprogram</h3><div id="profileTrainingDetails"></div><button data-profile-go="training" class="secondary">Rediger træningsprogram</button></div></div><div id="profile-training-menu-log" data-sub-panel="profile-training-menu:log"><div class="stat">
   <b class="gold">Klientens træningslog</b>
   <label for="coachTrainingDate">Dato</label>
   <input id="coachTrainingDate" type="date">
@@ -93,37 +220,33 @@ summary{cursor:pointer;font-weight:650}
   <p id="coachTrainingStatus" class="muted" role="status"></p>
   <div id="coachTrainingLog"></div>
 </div>
-<details class="stat"><summary>Se træningsprogram</summary><div id="profileTrainingDetails"></div></details>
-<details class="stat" id="coachTrainingProgress">
+</div><div id="profile-training-menu-progress" data-sub-panel="profile-training-menu:progress" hidden><details class="stat" id="coachTrainingProgress">
   <summary>Første og seneste 3 træningspas</summary>
   <p id="coachTrainingProgressStatus" class="muted" role="status"></p>
   <div id="coachTrainingProgressList"></div>
   <button type="button" class="secondary" id="refreshCoachTrainingProgress">Opdatér træningspas</button>
-</details>
+</details></div><div id="profile-training-menu-own" data-sub-panel="profile-training-menu:own" hidden><details class="stat" id="coachAddedExercises">
+  <summary>Øvelser tilføjet af klienten</summary>
+  <p id="coachAddedExercisesStatus" class="muted" role="status"></p>
+  <div id="coachAddedExercisesList"></div>
+  <button id="refreshCoachAddedExercises" type="button" class="secondary">Opdatér øvelser</button>
+</details></div></div>
+<div class="profile-pane" id="profile-nutrition" data-profile-content="nutrition" hidden><div class="subnav" role="group" aria-label="Klientens kost" style="--tabs:2"><button type="button" data-sub-go="profile-nutrition-menu:log" aria-controls="profile-nutrition-menu-log" aria-pressed="true">Måltidslog</button><button type="button" data-sub-go="profile-nutrition-menu:plan" aria-controls="profile-nutrition-menu-plan" aria-pressed="false">Kostplan</button></div><div id="profile-nutrition-menu-log" data-sub-panel="profile-nutrition-menu:log"><div class="stat">
+<div class="profile-meal-heading"><h3>Måltidslog</h3><div><label for="coachMealDate">Dato</label><input id="coachMealDate" type="date"></div><button data-profile-go="nutrition" class="secondary">Rediger kostplan</button></div>
+<div class="sr-only"><span id="coachMealKcalTarget"></span><span id="coachMealMacroTarget"></span></div>
+<div class="goal-grid">
+<div class="goal-tile"><span>Kalorier</span><strong id="coachGoal-kcal">–</strong></div>
+<div class="goal-tile"><span>Protein</span><strong id="coachGoal-protein">–</strong></div>
+<div class="goal-tile"><span>Kulhydrat</span><strong id="coachGoal-carbs">–</strong></div>
+<div class="goal-tile"><span>Fedt</span><strong id="coachGoal-fat">–</strong></div>
 </div>
-<div class="profile-pane" id="profile-nutrition" data-profile-content="nutrition" hidden>
-<button data-profile-go="nutrition" class="secondary">Rediger kostplan</button>
-<div class="stat">
-  <b class="gold">Klientens måltidslog</b>
-  <label for="coachMealDate">Dato</label>
-  <input id="coachMealDate" type="date">
-  <p><b>Kaloriemål pr. dag</b><br><span id="coachMealKcalTarget"></span><br><span id="coachMealMacroTarget" class="muted"></span></p>
-  <button id="refreshCoachMeals" type="button" class="secondary">Opdatér måltidslog</button>
-  <p id="coachMealStatus" class="muted" role="status"></p>
-  <div id="coachMealLog"></div>
-  <div id="coachMealDayTotal" class="entry" hidden>
-    <b>I alt for dagen</b>
-    <p id="coachMealDayAmounts" class="gold" role="status"></p>
-  </div>
-</div>
-<details class="stat"><summary>Se kostplan og makromål</summary><div id="profileNutritionDetails"></div></details>
-</div>
-<div class="profile-pane" id="profile-followup" data-profile-content="followup" hidden>
-<button data-profile-go="followup" class="secondary">Tilføj opfølgning</button>
-<div class="stat" id="graph"></div>
-<div class="stat"><b class="gold">Klientens egne registreringer</b><div id="checkins"></div></div>
-<details class="stat"><summary>Se coachens opfølgninger</summary><div id="profileFollowupDetails"></div></details>
-</div>
+<div class="intake-grid"><div><div class="kcal-circle" id="coachKcalCircle" role="img" aria-label="Kalorieindtag"><div class="kcal-circle-inner"><strong id="coachKcalEaten">–</strong><span id="coachKcalGoal">/ – kcal</span><span id="coachKcalPercent" class="ring-percent">–</span></div></div><p id="coachKcalRemaining" class="kcal-remaining"></p></div><div id="coachMacroBars" class="macro-bars"></div></div>
+<p id="coachMealStatus" class="muted" role="status"></p>
+<div id="coachMealLog"></div>
+<div id="coachMealDayTotal" class="entry" hidden><b>I alt for dagen</b><p id="coachMealDayAmounts" class="gold" role="status"></p></div>
+<button id="refreshCoachMeals" type="button" class="secondary">Opdatér måltidslog</button>
+</div></div><div id="profile-nutrition-menu-plan" data-sub-panel="profile-nutrition-menu:plan" hidden><div class="stat"><h3>Kostplan og makromål</h3><div id="profileNutritionDetails"></div><button data-profile-go="nutrition" class="secondary">Rediger kostplan</button></div></div></div>
+<div class="profile-pane" id="profile-followup" data-profile-content="followup" hidden><div class="subnav" role="group" aria-label="Klientens opfølgning" style="--tabs:3"><button type="button" data-sub-go="profile-follow-menu:graph" aria-controls="profile-follow-menu-graph" aria-pressed="true">Vægtgraf</button><button type="button" data-sub-go="profile-follow-menu:client" aria-controls="profile-follow-menu-client" aria-pressed="false">Klientens log</button><button type="button" data-sub-go="profile-follow-menu:coach" aria-controls="profile-follow-menu-coach" aria-pressed="false">Coachens log</button></div><div id="profile-follow-menu-graph" data-sub-panel="profile-follow-menu:graph"><div class="stat" id="graph"></div></div><div id="profile-follow-menu-client" data-sub-panel="profile-follow-menu:client" hidden><div class="stat"><h3>Klientens egne registreringer</h3><div id="checkins"></div></div></div><div id="profile-follow-menu-coach" data-sub-panel="profile-follow-menu:coach" hidden><div class="stat"><h3>Coachens opfølgninger</h3><div id="profileFollowupDetails"></div><button data-profile-go="followup" class="secondary">Tilføj opfølgning</button></div></div></div>
 <div class="profile-pane" id="profile-messages" data-profile-content="messages" hidden>
 <div class="card" id="coach-chat" data-chat-box>
 <h2>Beskeder</h2>
@@ -140,7 +263,18 @@ summary{cursor:pointer;font-weight:650}
 </div>
 </div>
 </div>
-</section><section id="energy"><h2>Energiberegner</h2><div class="card"><label>Klient (valgfri)</label><select id="energyClient"></select><div class="grid"><div><label>Køn</label><select id="sex"><option value="male">Mand</option><option value="female">Kvinde</option></select></div><div><label>Alder</label><input id="age" type="number" value="35"></div><div><label>Højde</label><input id="height" type="number" value="180"></div><div><label>Vægt</label><input id="weight" type="number" value="80" step="0.1"></div><div><label>PAL</label><input id="pal" type="number" value="1.6" step="0.05"></div><div><label>Mål</label><select id="adjust"><option value="0">Vedligehold</option><option value="250">Muskelopbygning (+250)</option><option value="-400">Fedttab (−400)</option></select></div></div><button id="calculate">Beregn</button><p class="result" id="calories"></p><p id="details"></p></div></section><section id="training"><h2>Træningsplan</h2><div class="card"><label>Klient</label><select id="trainingClient"></select><button type="button" class="secondary" id="openSelectedClientTraining" disabled>Se klientens øvelser og træningspas</button><details class="stat" open>
+</section><section id="energy"><h2>Energi</h2><div class="subnav" role="group" aria-label="Energimenu" style="--tabs:2"><button type="button" data-sub-go="energy-menu:calculate" aria-controls="energy-menu-calculate" aria-pressed="true">Beregn</button><button type="button" data-sub-go="energy-menu:history" aria-controls="energy-menu-history" aria-pressed="false">PAL og historik</button></div><div class="card"><label for="energyClient">Klient (valgfri)</label><select id="energyClient"></select></div><div id="energy-menu-calculate" data-sub-panel="energy-menu:calculate"><div class="card"><h3>Energiberegner</h3><div class="grid"><div><label>Køn</label><select id="sex"><option value="male">Mand</option><option value="female">Kvinde</option></select></div><div><label>Alder</label><input id="age" type="number" value="35"></div><div><label>Højde</label><input id="height" type="number" value="180"></div><div><label>Vægt</label><input id="weight" type="number" value="80" step="0.1"></div><div><label>PAL (aktivitetsfaktor)</label><input id="pal" type="number" value="1.6" step="0.05"></div><div><label>Mål</label><select id="adjust"><option value="0">Vedligehold</option><option value="250">Muskelopbygning (+250)</option><option value="-400">Fedttab (−400)</option></select></div></div><button id="calculate">Beregn</button><p class="result" id="calories"></p><p id="details"></p></div></div><div id="energy-menu-history" data-sub-panel="energy-menu:history" hidden><div class="card"><h3>PAL</h3><p class="muted">PAL er aktivitetsfaktoren, som ganges med hvileforbrændingen. Vurder klientens samlede aktivitet i hverdagen, og indtast faktoren i beregneren.</p><h3>Gemte energiberegninger</h3><div id="coachEnergyHistory"></div></div></div></section><section id="training"><h2>Træning</h2><div class="subnav" role="group" aria-label="Træningsmenu" style="--tabs:2"><button type="button" data-sub-go="training-menu:program" aria-controls="training-menu-program" aria-pressed="true">Program</button><button type="button" data-sub-go="training-menu:editor" aria-controls="training-menu-editor" aria-pressed="false">Tilføj øvelse</button></div><div class="card"><label for="trainingClient">Klient</label><select id="trainingClient"></select><button type="button" class="secondary" id="openSelectedClientTraining" disabled>Se klientens træningspas</button></div><div id="training-menu-program" data-sub-panel="training-menu:program"><div class="card"><div class="page-heading"><h3>Træningsprogram</h3><button type="button" data-sub-go="training-menu:editor">+ Tilføj</button></div><div id="exerciseList"></div></div><details class="card" id="renameCoachTrainingDay" hidden>
+<summary>Omdøb træningsdag</summary>
+<form id="renameCoachTrainingDayForm">
+<label for="coachDayToRename">Træningsdag</label>
+<select id="coachDayToRename" required></select>
+<label for="coachNewDayName">Ny overskrift</label>
+<input id="coachNewDayName" maxlength="60" required>
+<button type="submit">Gem overskrift</button>
+<p id="coachDayRenameStatus" class="muted" role="status"></p>
+</form>
+</details>
+</div><div id="training-menu-editor" data-sub-panel="training-menu:editor" hidden><div class="card"><h3>Tilføj eller rediger øvelse</h3><details class="stat" open>
 <summary>Vælg fra øvelseskataloget</summary>
 <label for="coachExerciseSearch">Søg efter øvelse eller kropsdel</label>
 <input id="coachExerciseSearch" type="search" placeholder="F.eks. roning">
@@ -163,22 +297,10 @@ summary{cursor:pointer;font-weight:650}
 </details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
 <input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
 <datalist id="coachTrainingDays"></datalist>
-<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div><details class="card" id="renameCoachTrainingDay" hidden>
-<summary>Omdøb træningsdag</summary>
-<form id="renameCoachTrainingDayForm">
-<label for="coachDayToRename">Træningsdag</label>
-<select id="coachDayToRename" required></select>
-<label for="coachNewDayName">Ny overskrift</label>
-<input id="coachNewDayName" maxlength="60" required>
-<button type="submit">Gem overskrift</button>
-<p id="coachDayRenameStatus" class="muted" role="status"></p>
-</form>
-</details>
-<div class="card" id="exerciseList"></div></section><section id="nutrition"><h2>Kostplan</h2><div class="card"><label>Klient</label><select id="foodClient"></select><h3>Automatisk makrofordeling</h3><label for="macroKcal">Kaloriemål (kcal pr. dag)</label>
+<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div></section><section id="nutrition"><h2>Kost</h2><div class="subnav" role="group" aria-label="Kostmenu" style="--tabs:3"><button type="button" data-sub-go="nutrition-menu:macros" aria-controls="nutrition-menu-macros" aria-pressed="true">Makromål</button><button type="button" data-sub-go="nutrition-menu:plan" aria-controls="nutrition-menu-plan" aria-pressed="false">Kostplan</button><button type="button" data-sub-go="nutrition-menu:editor" aria-controls="nutrition-menu-editor" aria-pressed="false">Tilføj måltid</button></div><div class="card"><label for="foodClient">Klient</label><select id="foodClient"></select><button type="button" class="secondary" id="openSelectedClientMeals" disabled>Se klientens måltidslog</button></div><div id="nutrition-menu-macros" data-sub-panel="nutrition-menu:macros"><div class="card"><h3>Automatisk makrofordeling</h3><label for="macroKcal">Kaloriemål (kcal pr. dag)</label>
 <input id="macroKcal" type="number" inputmode="numeric" min="1" step="1" aria-describedby="macroKcalHint">
 <p id="macroKcalHint" class="muted"></p>
-<div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button><p id="macroSaved"></p></div><div class="card">
-<h3>Måltid i kostplanen</h3>
+<div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button><p id="macroSaved"></p></div></div><div id="nutrition-menu-plan" data-sub-panel="nutrition-menu:plan" hidden><div class="card"><div class="page-heading"><h3>Kostplan</h3><button type="button" data-sub-go="nutrition-menu:editor">+ Tilføj måltid</button></div><div id="mealList"></div><p id="mealTotal" class="result"></p></div></div><div id="nutrition-menu-editor" data-sub-panel="nutrition-menu:editor" hidden><div class="card"><h3>Måltid i kostplanen</h3>
 <label for="meal">Måltidets navn</label><input id="meal" maxlength="120">
 <label for="coachMealMode">Registrér med</label>
 <select id="coachMealMode">
@@ -214,8 +336,19 @@ summary{cursor:pointer;font-weight:650}
 </div>
 <button id="saveMeal">Tilføj måltid</button><button type="button" class="secondary hidden" id="cancelMealEdit">Annuller redigering</button>
 <p id="coachMealDraftStatus" class="muted" role="status"></p>
-</div><div class="card"><div id="mealList"></div><p id="mealTotal" class="result"></p></div></section><section id="followup"><h2>Opfølgning</h2><div class="card"><label>Klient</label><select id="followClient"></select><label>Dato</label><input id="followDate" type="date"><label>Vægt</label><input id="followWeight" type="number" step="0.1"><label>Note</label><textarea id="followNote"></textarea><button id="saveFollow">Gem opfølgning</button></div><div class="card" id="followList"></div><details class="card"><summary>Sikkerhedskopi</summary><button id="exportData">Eksportér backup</button><label>Indlæs backup (erstatter nuværende data)</label><input id="importData" type="file" accept=".json,application/json"><p class="muted">Opbevar backup sikkert.</p></details></section><nav aria-label="Coachmenu"><button data-go="home">Hjem</button><button data-go="clients">Klienter</button><button data-go="energy">Energi</button><button data-go="training">Træning</button><button data-go="nutrition">Kost</button><button data-go="followup">Mere</button></nav></div></main><script src="elberg-foods.js"></script><script src="elberg-chat.js?v=coach-delete-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-(()=>{'use strict';const $=id=>document.getElementById(id),v=id=>$(id).value,n=id=>Number(v(id)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),text=(id,s)=>$(id).textContent=s,uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),empty=()=>({clients:[],exercises:[],meals:[],followups:[],energyRecords:[],macroRecords:[]});const api=window.supabase?.createClient('https://exkjvpwrusvacicnrsqj.supabase.co','sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',{auth:{persistSession:false}});let db=empty(),account=null,revision=0,dirty=false,busy=false,profileId='',pending=null,request=0,inviting=false;const fields=['Name','Age','Weight','Height','Sex','Goal','Notes'],sels={energy:'energyClient',training:'trainingClient',nutrition:'foodClient',followup:'followClient'};const status=s=>text('syncStatus',s);async function flush(){if(!account||busy||!dirty)return;busy=true;try{while(dirty){dirty=false;status('Gemmer online…');const {data,error}=await api.from('coach_workspace').update({payload:JSON.parse(JSON.stringify(db)),revision:revision+1}).eq('coach_id',account).eq('revision',revision).select('revision').maybeSingle();if(error||!data)throw Error(error?.message||'Data ændret på anden enhed. Eksportér backup.');revision=data.revision;}status('Gemt online');}catch(e){dirty=true;status('IKKE GEMT: '+e.message)}finally{busy=false}}function save(){dirty=true;render();void flush()}$('retry').onclick=flush;window.addEventListener('beforeunload',e=>{if(dirty||busy||inviting||deletingClient){e.preventDefault();e.returnValue=''}});$('login').onclick=async()=>{if(!api)return text('authStatus','Forbindelse mangler');$('login').disabled=true;try{const {data,error}=await api.auth.signInWithPassword({email:v('email').trim(),password:v('password')});if(error)throw error;const id=data.user.id;const role=await api.from('coaches').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Denne konto har ikke coachadgang.');let r=await api.from('coach_workspace').select('payload,revision').eq('coach_id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){r=await api.from('coach_workspace').insert({coach_id:id,payload:empty()}).select('payload,revision').single();if(r.error)throw r.error}db={...empty(),...r.data.payload};revision=r.data.revision;account=id;$('password').value='';$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');render();go('home');status('Forbundet · data hentet');coachInbox?.start()}catch(e){await api.auth.signOut();text('authStatus',e.message)}finally{$('login').disabled=false}};$('logout').onclick=async()=>{if(dirty||busy||inviting)return alert('Vent på lagring eller klientoprettelse.');coachInbox?.stop();coachChat?.setActive(false);coachChat?.setConversation(null);await api.auth.signOut();location.reload()};function go(id){if(id!=='profile'){++coachChatRequest;coachChat?.setActive(false)}if(id==='training')void loadCoachExerciseCatalog();document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('active',e.dataset.go===id));window.scrollTo(0,0)}const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}<p class="muted">${esc(x.note)}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
+</div></div></section><section id="followup"><h2>Opfølgning</h2><div class="subnav" role="group" aria-label="Opfølgningsmenu" style="--tabs:3"><button type="button" data-sub-go="follow-menu:register" aria-controls="follow-menu-register" aria-pressed="true">Registrering</button><button type="button" data-sub-go="follow-menu:history" aria-controls="follow-menu-history" aria-pressed="false">Historik</button><button type="button" data-sub-go="follow-menu:backup" aria-controls="follow-menu-backup" aria-pressed="false">Backup</button></div><div class="card" id="followClientCard"><label for="followClient">Klient</label><select id="followClient"></select><button type="button" class="secondary" id="openSelectedClientFollowup" disabled>Se vægtgraf og klientens log</button></div><div id="follow-menu-register" data-sub-panel="follow-menu:register"><div class="card"><h3>Registrér opfølgning</h3><label>Dato</label><input id="followDate" type="date"><label>Vægt</label><input id="followWeight" type="number" step="0.1"><label>Note</label><textarea id="followNote"></textarea><button id="saveFollow">Gem opfølgning</button></div></div><div id="follow-menu-history" data-sub-panel="follow-menu:history" hidden><div class="card"><h3>Coachens historik</h3><div id="followList"></div></div></div><div id="follow-menu-backup" data-sub-panel="follow-menu:backup" hidden><div class="card"><h3>Sikkerhedskopi</h3><button id="exportData">Eksportér backup</button><label>Indlæs backup (erstatter nuværende data)</label><input id="importData" type="file" accept=".json,application/json"><p class="muted">Opbevar backup sikkert.</p></div></div></section><nav aria-label="Coachmenu"><button type="button" data-go="home" aria-pressed="true"><span class="nav-mark" aria-hidden="true">⌂</span>Hjem</button><button type="button" data-go="clients" aria-pressed="false"><span class="nav-mark" aria-hidden="true">♟</span>Klienter</button><button type="button" data-go="energy" aria-pressed="false"><span class="nav-mark" aria-hidden="true">ϟ</span>Energi</button><button type="button" data-go="training" aria-pressed="false"><span class="nav-mark" aria-hidden="true">↗</span>Træning</button><button type="button" data-go="nutrition" aria-pressed="false"><span class="nav-mark" aria-hidden="true">◉</span>Kost</button><button type="button" data-go="followup" aria-pressed="false"><span class="nav-mark" aria-hidden="true">▥</span>Opfølgning</button></nav></div></main><script src="elberg-foods.js"></script><script src="elberg-chat.js?v=coach-delete-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+(()=>{'use strict';const $=id=>document.getElementById(id),v=id=>$(id).value,n=id=>Number(v(id)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),text=(id,s)=>$(id).textContent=s,uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),empty=()=>({clients:[],exercises:[],meals:[],followups:[],energyRecords:[],macroRecords:[]});const api=window.supabase?.createClient('https://exkjvpwrusvacicnrsqj.supabase.co','sb_publishable_M8-vwbePGcw5Szg2zmh-5A_BFfMAlnf',{auth:{persistSession:false}});let db=empty(),account=null,revision=0,dirty=false,busy=false,profileId='',pending=null,request=0,inviting=false;const fields=['Name','Age','Weight','Height','Sex','Goal','Notes'],sels={energy:'energyClient',training:'trainingClient',nutrition:'foodClient',followup:'followClient'};const status=s=>{text('syncStatus',s);const failed=s.startsWith('IKKE GEMT');$('syncStatus').dataset.error=String(failed);$('retry').hidden=!failed;};async function flush(){if(!account||busy||!dirty)return;busy=true;try{while(dirty){dirty=false;status('Gemmer online…');const {data,error}=await api.from('coach_workspace').update({payload:JSON.parse(JSON.stringify(db)),revision:revision+1}).eq('coach_id',account).eq('revision',revision).select('revision').maybeSingle();if(error||!data)throw Error(error?.message||'Data ændret på anden enhed. Eksportér backup.');revision=data.revision;}status('Gemt online');}catch(e){dirty=true;status('IKKE GEMT: '+e.message)}finally{busy=false}}function save(){dirty=true;render();void flush()}$('retry').onclick=flush;window.addEventListener('beforeunload',e=>{if(dirty||busy||inviting||deletingClient){e.preventDefault();e.returnValue=''}});$('login').onclick=async()=>{if(!api)return text('authStatus','Forbindelse mangler');$('login').disabled=true;try{const {data,error}=await api.auth.signInWithPassword({email:v('email').trim(),password:v('password')});if(error)throw error;const id=data.user.id;const role=await api.from('coaches').select('user_id').eq('user_id',id).maybeSingle();if(role.error||!role.data)throw Error('Denne konto har ikke coachadgang.');let r=await api.from('coach_workspace').select('payload,revision').eq('coach_id',id).maybeSingle();if(r.error)throw r.error;if(!r.data){r=await api.from('coach_workspace').insert({coach_id:id,payload:empty()}).select('payload,revision').single();if(r.error)throw r.error}db={...empty(),...r.data.payload};revision=r.data.revision;account=id;$('password').value='';$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');render();go('home');status('Forbundet · data hentet');coachInbox?.start()}catch(e){await api.auth.signOut();text('authStatus',e.message)}finally{$('login').disabled=false}};$('logout').onclick=async()=>{if(dirty||busy||inviting)return alert('Vent på lagring eller klientoprettelse.');coachInbox?.stop();coachChat?.setActive(false);coachChat?.setConversation(null);await api.auth.signOut();location.reload()};function go(id){if(id!=='profile'){++coachChatRequest;coachChat?.setActive(false)}if(id==='training')void loadCoachExerciseCatalog();document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('nav[aria-label="Coachmenu"] button').forEach(e=>{const selected=e.dataset.go===(id==='profile'?'clients':id);e.classList.toggle('active',selected);e.setAttribute('aria-pressed',String(selected))});window.scrollTo(0,0)}function setCoachSubpanel(group,key,{scroll=true}={}){
+  const prefix=group+':';
+  for(const panel of document.querySelectorAll('[data-sub-panel]'))if(panel.dataset.subPanel.startsWith(prefix))panel.hidden=panel.dataset.subPanel!==prefix+key;
+  for(const button of document.querySelectorAll('[data-sub-go][aria-pressed]'))if(button.dataset.subGo.startsWith(prefix))button.setAttribute('aria-pressed',String(button.dataset.subGo===prefix+key));
+  if(group==='follow-menu')$('followClientCard').hidden=key==='backup';
+  if(group==='profile-training-menu'){
+    if(key==='progress')$('coachTrainingProgress').open=true;
+    if(key==='own')$('coachAddedExercises').open=true;
+  }
+  if(scroll)window.scrollTo(0,0);
+}
+const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}<p class="muted">${esc(x.note)}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
 let exerciseCatalogRequest;
 let editingExercise='';
 let editingMeal='';
@@ -373,6 +506,7 @@ function resetCoachExercise(){
   renderCoachExercises();
   text('coachExerciseDescription','');
   text('saveExercise','Tilføj øvelse');
+  text('coachExerciseDraftStatus','');
   $('cancelExerciseEdit').classList.add('hidden');
 }
 
@@ -391,6 +525,7 @@ function editCoachExercise(id){
   text('coachExerciseDescription',item.description??'');
   text('saveExercise','Gem ændringer');
   $('cancelExerciseEdit').classList.remove('hidden');
+  setCoachSubpanel('training-menu','editor');
   $('exercise').focus();
 }
 
@@ -410,7 +545,7 @@ $('exercise').oninput=()=>{
   renderCoachCatalogVideo();
   text('coachExerciseDescription','');
 };
-$('cancelExerciseEdit').onclick=resetCoachExercise;
+$('cancelExerciseEdit').onclick=()=>{resetCoachExercise();setCoachSubpanel('training-menu','program')};
 $('saveExercise').onclick=()=>{
   const name=v('exercise').trim(),sets=n('sets'),reps=v('reps').trim();
   if(!name||!Number.isInteger(sets)||sets<1||!reps)return alert('Indtast øvelsens navn, antal sæt og gentagelser.');
@@ -420,12 +555,14 @@ $('saveExercise').onclick=()=>{
   const item={id:editingExercise||uid(),client:draftTrainingClient,name,sets,reps,note:v('exerciseNote').trim(),
     trainingDay:priorDay?.trainingDay??day,
     catalogId:pickedExercise?.id??null,description:pickedExercise?.description??''};
+  const wasEditing=Boolean(editingExercise);
   const index=db.exercises.findIndex(x=>x.id===editingExercise&&x.client===draftTrainingClient);
   if(index<0)db.exercises.push(item);
   else db.exercises[index]={...db.exercises[index],...item};
   resetCoachExercise();
   $('coachTrainingDay').value=item.trainingDay;
   save();
+  if(wasEditing)setCoachSubpanel('training-menu','program');else text('coachExerciseDraftStatus','Øvelse tilføjet. Se gemmestatus øverst.');
 };
 
 for(const [key,label,unit] of planNutrients){
@@ -550,6 +687,7 @@ function editCoachMeal(id){
   }
   text('saveMeal','Gem ændringer');
   $('cancelMealEdit').classList.remove('hidden');
+  setCoachSubpanel('nutrition-menu','editor');
   $('meal').focus();
 }
 
@@ -557,7 +695,7 @@ $('coachFoodSearch').oninput=renderCoachFoodChoices;
 $('coachFoodPick').onchange=showCoachFoodFields;
 $('coachIngredientUnit').onchange=showCoachFoodFields;
 $('coachMealMode').onchange=setCoachMealMode;
-$('cancelMealEdit').onclick=resetCoachMeal;
+$('cancelMealEdit').onclick=()=>{resetCoachMeal();setCoachSubpanel('nutrition-menu','plan')};
 $('addCoachIngredient').onclick=()=>{
   const selected=v('coachFoodPick'),custom=selected==='custom';
   const unit=v('coachIngredientUnit'),amount=$('coachIngredientAmount').valueAsNumber;
@@ -593,11 +731,13 @@ $('saveMeal').onclick=()=>{
       (manual&&!$(input).checkValidity()))))return text('coachMealDraftStatus','Kontrollér måltidets kcal og makroer.');
   const item={id:editingMeal||uid(),client:draftFoodClient,name,...amounts,
     ingredients:manual?[]:planIngredients.map(ingredient=>({...ingredient}))};
+  const wasEditing=Boolean(editingMeal);
   const index=db.meals.findIndex(x=>x.id===editingMeal&&x.client===draftFoodClient);
   if(index<0)db.meals.push(item);
   else db.meals[index]={...db.meals[index],...item};
   resetCoachMeal();
   save();
+  if(wasEditing)setCoachSubpanel('nutrition-menu','plan');else text('coachMealDraftStatus','Måltid tilføjet. Se gemmestatus øverst.');
 };
 
 function renderTraining() {
@@ -681,6 +821,8 @@ for(const id of ['macroKcal','pf','ff'])$(id).addEventListener('input',clearMacr
 function lists(){const f=v('foodClient');
   const trainingClient=v('trainingClient')||'general';
   $('openSelectedClientTraining').disabled=!v('trainingClient');
+  $('openSelectedClientMeals').disabled=!v('foodClient');
+  $('openSelectedClientFollowup').disabled=!v('followClient');
   const foodClient=f||'general';
   if(draftTrainingClient!==trainingClient){
     draftTrainingClient=trainingClient;
@@ -692,14 +834,42 @@ function lists(){const f=v('foodClient');
   if(draftFoodClient!==foodClient){draftFoodClient=foodClient;resetCoachMeal()}
   renderTraining();$('mealList').innerHTML=rows('meals',f||'general').map(item=>`<div class="entry">${meal(item)}
   <button class="secondary" data-edit-meal="${esc(item.id)}">Rediger</button>
-  <button class="secondary" data-remove="meals:${esc(item.id)}">Slet</button></div>`).join('')||'Ingen måltider i planen endnu.';const a=rows('meals',f||'general');text('mealTotal',a.reduce((s,x)=>s+Number(x.kcal),0)+' kcal · '+a.reduce((s,x)=>s+Number(x.protein),0)+' g protein');$('followList').innerHTML=list('followups',v('followClient'),follow,true);const m=latest('macroRecords',f);text('macroSaved',m?'Gemt: '+macro(m):'Ingen makrofordeling gemt');updateMacroKcal(f,m);clearMacroResult()}function render(){for(const id of Object.values(sels)){const old=v(id);$(id).innerHTML='<option value="">Vælg klient</option>'+db.clients.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$(id).value=old;if(!v(id)&&db.clients.length)$(id).value=db.clients[0].id}text('summary',`${db.clients.length} klienter · ${db.exercises.length} øvelser · ${db.meals.length} måltider`);$('clientList').innerHTML=db.clients.map(c=>`<div class="entry"><div><b>${esc(c.name)}</b><p>${esc(c.goal)} · ${esc(c.weight)} kg</p></div><div><button data-profile="${esc(c.id)}">Åbn profil</button><button data-edit="${esc(c.id)}" class="secondary">Rediger</button><button data-delete="${esc(c.id)}" class="secondary">Slet</button></div></div>`).join('')||'Ingen klienter endnu.';lists()}function showClientEditor(){
-  const editor=$('clientEditor');
-  editor.open=true;
-  editor.scrollIntoView({block:'start'});
+  <button class="secondary" data-remove="meals:${esc(item.id)}">Slet</button></div>`).join('')||'Ingen måltider i planen endnu.';const a=rows('meals',f||'general');text('mealTotal',a.reduce((s,x)=>s+Number(x.kcal),0)+' kcal · '+a.reduce((s,x)=>s+Number(x.protein),0)+' g protein');$('followList').innerHTML=list('followups',v('followClient'),follow,true);const m=latest('macroRecords',f);text('macroSaved',m?'Gemt: '+macro(m):'Ingen makrofordeling gemt');updateMacroKcal(f,m);clearMacroResult()}function render(){for(const id of Object.values(sels)){const old=v(id);$(id).innerHTML='<option value="">Vælg klient</option>'+db.clients.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');$(id).value=old;if(!v(id)&&db.clients.length)$(id).value=db.clients[0].id}renderCoachHome();renderCoachEnergyHistory();$('clientList').innerHTML=db.clients.map(c=>`<div class="entry"><div><b>${esc(c.name)}</b><p>${esc(c.goal)} · ${esc(c.weight)} kg</p></div><div><button data-profile="${esc(c.id)}">Åbn profil</button><button data-edit="${esc(c.id)}" class="secondary">Rediger</button><button data-delete="${esc(c.id)}" class="secondary">Slet</button></div></div>`).join('')||'Ingen klienter endnu.';lists()}function renderCoachHome(){
+  const clients=db.clients;
+  const trainingClients=new Set(db.exercises.map(item=>item.client));
+  const mealClients=new Set(db.meals.map(item=>item.client));
+  text('homeClientCount',String(clients.length));
+  text('homeTrainingCount',String(clients.filter(client=>trainingClients.has(client.id)).length));
+  text('summary',db.exercises.length+' øvelser · '+db.meals.length+' måltider i planer');
+  const list=$('homeClientList');
+  list.replaceChildren();
+  if(!clients.length){list.textContent='Ingen klienter endnu.';return;}
+  for(const client of clients.slice(0,4)){
+    const button=document.createElement('button');button.type='button';button.className='home-client-row';button.dataset.profile=client.id;
+    const label=document.createElement('span');const name=document.createElement('strong');name.textContent=client.name;
+    const details=document.createElement('small');const plans=[];
+    if(mealClients.has(client.id))plans.push('Kostplan');
+    if(trainingClients.has(client.id))plans.push('Træningsplan');
+    details.textContent=plans.join(' · ')||'Ingen plan oprettet';
+    label.append(name,details);
+    const arrow=document.createElement('span');arrow.className='chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent='›';
+    button.append(label,arrow);list.append(button);
+  }
+}
+function renderCoachEnergyHistory(){
+  const client=v('energyClient');
+  const list=$('coachEnergyHistory');
+  if(!client){list.textContent='Vælg en klient for at se gemte beregninger.';return;}
+  const records=rows('energyRecords',client).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  list.innerHTML=records.map(record=>'<div class="entry"><b class="gold">'+esc(record.target)+' kcal/dag</b><p class="muted">'+esc(new Date(record.date).toLocaleDateString('da-DK'))+' · PAL '+esc(record.pal)+'</p><p>Hvileforbrænding: '+esc(record.bmr)+' kcal · Vedligehold: '+esc(record.maintenance)+' kcal</p></div>').join('')||'Ingen beregninger gemt endnu.';
+}
+$('openCoachInbox').onclick=()=>{$('coachInboxPanel').open=true;$('coachInboxPanel').scrollIntoView({block:'start'});};
+function showClientEditor(){
+  setCoachSubpanel('client-menu','editor');
   $('clientName').focus({preventScroll:true});
 }
-$('newClient').onclick=()=>{edit('');showClientEditor()};
-function edit(id){const c=db.clients.find(x=>x.id===id);$('clientId').value=c?.id||'';for(const f of fields)$('client'+f).value=c?.[f.toLowerCase()]??'';go('clients');if(c)showClientEditor()} $('clearClient').onclick=()=>edit('');$('saveClient').onclick=()=>{if(!v('clientName').trim())return alert('Indtast navn');const id=v('clientId')||uid(),i=db.clients.findIndex(x=>x.id===id),c={...(db.clients[i]||{}),id};for(const f of fields)c[f.toLowerCase()]=v('client'+f).trim();if(i<0)db.clients.push(c);else db.clients[i]=c;edit('');$('clientEditor').open=false;save()};function stat(title,html){return `<div class="stat"><b class="gold">${title}</b><div>${html}</div></div>`}const coachChatRoot=$('coach-chat');
+$('newClient').onclick=$('createClientFromList').onclick=()=>{edit('');showClientEditor()};
+function edit(id){const c=db.clients.find(x=>x.id===id);$('clientId').value=c?.id||'';for(const f of fields)$('client'+f).value=c?.[f.toLowerCase()]??'';go('clients');if(c)showClientEditor()} $('clearClient').onclick=()=>edit('');$('saveClient').onclick=()=>{if(!v('clientName').trim())return alert('Indtast navn');const id=v('clientId')||uid(),i=db.clients.findIndex(x=>x.id===id),c={...(db.clients[i]||{}),id};for(const f of fields)c[f.toLowerCase()]=v('client'+f).trim();if(i<0)db.clients.push(c);else db.clients[i]=c;edit('');setCoachSubpanel('client-menu','list');save()};function stat(title,html){return `<div class="stat"><b class="gold">${title}</b><div>${html}</div></div>`}const coachChatRoot=$('coach-chat');
 const coachChat=api&&window.elbergChat?.create({
   api,root:coachChatRoot,accountId:()=>account,otherName:()=>$('profileName').textContent||'Klient',
   onRead:()=>coachInbox?.refresh(),
@@ -713,7 +883,9 @@ const coachInbox=api&&window.elbergChat?.createInbox({
     const list=$('coachInboxList');
     const clients=new Map(db.clients.map(client=>[String(client.id),client]));
     const threads=rows.filter(row=>clients.has(String(row.workspace_client_id)));
-    const unread=threads.reduce((sum,row)=>sum+Number(row.unread_count),0);
+    const unread=threads.reduce((sum,row)=>sum+(Number(row.unread_count)||0),0);
+    text('homeUnreadCount',String(unread));
+    text('homeInboxSummary',unread===1?'1 ulæst besked':unread+' ulæste beskeder');
     window.elbergChat.showUnread($('coachInboxBadge'),unread);
     text('coachInboxStatus',threads.length?'':'Ingen beskeder fra klienter endnu.');
     const signature=JSON.stringify(threads.map(row=>[row,clients.get(String(row.workspace_client_id)).name]));
@@ -754,7 +926,7 @@ const coachInbox=api&&window.elbergChat?.createInbox({
       if(button.dataset.chatProfile===focusedProfile)button.focus({preventScroll:true});
     }
   },
-  onError:()=>text('coachInboxStatus','Indbakken kunne ikke opdateres. Prøv igen.')
+  onError:()=>{text('coachInboxStatus','Indbakken kunne ikke opdateres. Prøv igen.');text('homeUnreadCount','–');text('homeInboxSummary','Indbakken kunne ikke opdateres.');}
 });
 $('refreshCoachInbox').onclick=()=>coachInbox?.refresh();
 if(!coachInbox)text('coachInboxStatus','Indbakken kunne ikke indlæses.');
@@ -811,9 +983,10 @@ $('openSelectedClientTraining').onclick=()=>{
   if(!id)return;
   openProfile(id);
   openProfilePane('training');
-  $('coachAddedExercises').open=true;
-  $('coachTrainingProgress').open=true;
+  setCoachSubpanel('profile-training-menu','progress');
 };
+$('openSelectedClientMeals').onclick=()=>{const id=v('foodClient');if(!id)return;openProfile(id);openProfilePane('nutrition');};
+$('openSelectedClientFollowup').onclick=()=>{const id=v('followClient');if(!id)return;openProfile(id);openProfilePane('followup');};
 
 function openProfile(id){
   const c=db.clients.find(x=>x.id===id);
@@ -825,6 +998,10 @@ function openProfile(id){
     coachChat?.setConversation(null);
   }
   profileId=id;
+  $('profileAccessLabel').hidden=true;
+  setCoachSubpanel('profile-training-menu','log',{scroll:false});
+  setCoachSubpanel('profile-nutrition-menu','log',{scroll:false});
+  setCoachSubpanel('profile-follow-menu','graph',{scroll:false});
   ++coachAddedExercisesRequest;
   ++coachTrainingProgressRequest;
   $('coachTrainingProgress').open=false;
@@ -861,6 +1038,41 @@ const mealNutrients = [
   ['carbs', 'Kulhydrat', 'g']
 ];
 
+function renderCoachMealDashboard(goals,meals){
+  const amount=(x,unit='')=>Number.isFinite(x)?mealAmount.format(x)+(unit?' '+unit:''):'–';
+  const percent=(x,goal)=>Number.isFinite(x)&&Number.isFinite(goal)&&goal>0?Math.round(x/goal*100):null;
+  const remaining=(x,goal,unit)=>{
+    if(!Number.isFinite(x)||!Number.isFinite(goal))return '– tilbage';
+    const rest=Math.round((goal-x)*10)/10;
+    return rest<0?amount(-rest,unit)+' over mål':amount(rest,unit)+' tilbage';
+  };
+  const bars=$('coachMacroBars');bars.replaceChildren();
+  const labels={kcal:'Kalorier',protein:'Protein',carbs:'Kulhydrat',fat:'Fedt'};
+  for(const key of ['kcal','protein','carbs','fat']){
+    const unit=key==='kcal'?'kcal':'g';
+    const raw=goals[key];
+    const goal=raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
+    const eaten=Array.isArray(meals)?meals.reduce((sum,item)=>sum+Math.round(Number(item[key])*10),0)/10:null;
+    const pct=percent(eaten,goal);
+    text('coachGoal-'+key,amount(goal,unit));
+    if(key==='kcal'){
+      text('coachKcalEaten',amount(eaten));text('coachKcalGoal','/ '+amount(goal,'kcal'));text('coachKcalPercent',pct===null?'–':pct+' %');
+      $('coachKcalCircle').style.setProperty('--pct',Math.max(0,Math.min(100,pct??0))+'%');
+      $('coachKcalCircle').setAttribute('aria-label','Kalorier: '+amount(eaten,'kcal')+' af '+amount(goal,'kcal'));
+      text('coachKcalRemaining',remaining(eaten,goal,unit));
+    }else{
+      const row=document.createElement('div');row.className='macro-row';
+      const meta=document.createElement('div');meta.className='macro-meta';
+      const label=document.createElement('strong');label.textContent=labels[key];
+      const totals=document.createElement('span');totals.textContent=amount(eaten)+' / '+amount(goal,unit);meta.append(label,totals);
+      const track=document.createElement('div');track.className='macro-track';track.setAttribute('aria-hidden','true');
+      const fill=document.createElement('span');fill.style.width=Math.max(0,Math.min(100,pct??0))+'%';track.append(fill);
+      const foot=document.createElement('div');foot.className='macro-foot';
+      const rest=document.createElement('span');rest.textContent=remaining(eaten,goal,unit);
+      const ratio=document.createElement('span');ratio.textContent=pct===null?'–':pct+' %';foot.append(rest,ratio);row.append(meta,track,foot);bars.append(row);
+    }
+  }
+}
 async function loadCoachMeals() {
   const requestId = ++mealLogRequest;
   const client = profileId;
@@ -877,6 +1089,8 @@ async function loadCoachMeals() {
     Number.isFinite(Number(macroTarget[key]))).map(([key,label,unit])=>
       label+' '+mealAmount.format(Number(macroTarget[key]))+' '+unit);
   text('coachMealMacroTarget',macros.length?macros.join(' · '):'Intet makromål gemt');
+  const goals={...(macroTarget||{}),kcal:target};
+  renderCoachMealDashboard(goals);
   if (!account || !client || !date) {
     text('coachMealStatus', 'Vælg en dato.');
     return;
@@ -910,6 +1124,7 @@ async function loadCoachMeals() {
       return label ? label + ' ' + amount : amount;
     }).join(' · ');
     const total = amounts(key => meals.reduce((sum, item) => sum + Math.round(Number(item[key]) * 10), 0) / 10);
+    renderCoachMealDashboard(goals,meals);
     text('coachMealStatus', meals.length ? '' : 'Ingen registrerede måltider på denne dato.');
     text('coachMealDayAmounts', total);
     $('coachMealDayTotal').hidden = false;
@@ -919,7 +1134,7 @@ async function loadCoachMeals() {
       ).join('') + '</ul>'
       : '';
     log.innerHTML = meals.map(item =>
-      `<div class="entry"><h4 class="gold meal-log-name">${esc(item.name)}</h4><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p>${ingredients(item.ingredients)}</div>`
+      `<details class="stat meal-log-entry"><summary><span>${esc(item.name)}</span><span>${mealAmount.format(Number(item.kcal))} kcal</span></summary><p class="muted">Registreret kl. ${mealTime.format(new Date(item.created_at))}</p><p>${amounts(key => Number(item[key]))}</p>${ingredients(item.ingredients)}</details>`
     ).join('');
   } catch {
     if (requestId === mealLogRequest) text('coachMealStatus', 'Måltidsloggen kunne ikke hentes. Prøv at opdatere.');
@@ -1211,6 +1426,7 @@ async function loadClientAccessType(id){
   }
   accessClientId=id;
   $('clientAccessType').value=data?'both':'nutrition';
+  text('profileAccessLabel',data?'Kost + træning':'Kost');$('profileAccessLabel').hidden=false;
   text('clientAccessStatus','');
 }
 
@@ -1226,7 +1442,7 @@ $('clientAccessForm').onsubmit=async event=>{
       workspace_id:id,training_enabled:enabled
     });
     if(error)throw error;
-    if(accessClientId===id)text('clientAccessStatus','Klientadgang gemt.');
+    if(accessClientId===id){text('clientAccessStatus','Klientadgang gemt.');text('profileAccessLabel',enabled?'Kost + træning':'Kost');$('profileAccessLabel').hidden=false;}
   }catch{
     if(accessClientId===id)text('clientAccessStatus','Klientadgangen kunne ikke gemmes.');
   }finally{
@@ -1271,9 +1487,9 @@ function graph(data){
   }
   $('graph').innerHTML=`<b class="gold">Vægtudvikling</b>
     <svg viewBox="0 0 350 187" width="100%" role="img" aria-label="Vægt fra ${firstDate} til ${lastDate}">
-    ${Array.from({length:5},(_,i)=>`<line x1="50" x2="318" y1="${20+i*32.5}" y2="${20+i*32.5}" stroke="#444"/><text x="44" y="${24+i*32.5}" fill="#aaa" font-size="10" text-anchor="end">${fmt(high-i*(high-low)/4)}</text>`).join('')}
-    <polyline points="${points.map(point=>x(point.time)+','+y(point.weight)).join(' ')}" fill="none" stroke="#e6b65e" stroke-width="3"/>
-    ${points.map(point=>`<circle cx="${x(point.time)}" cy="${y(point.weight)}" r="3" fill="#e6b65e"><title>${coachCheckinDate.format(point.time)} · ${fmt(point.weight)} kg</title></circle>`).join('')}
+    ${Array.from({length:5},(_,i)=>`<line x1="50" x2="318" y1="${20+i*32.5}" y2="${20+i*32.5}" stroke="#354258"/><text x="44" y="${24+i*32.5}" fill="#aaa" font-size="10" text-anchor="end">${fmt(high-i*(high-low)/4)}</text>`).join('')}
+    <polyline points="${points.map(point=>x(point.time)+','+y(point.weight)).join(' ')}" fill="none" stroke="#ffcc00" stroke-width="3"/>
+    ${points.map(point=>`<circle cx="${x(point.time)}" cy="${y(point.weight)}" r="3" fill="#ffcc00"><title>${coachCheckinDate.format(point.time)} · ${fmt(point.weight)} kg</title></circle>`).join('')}
     ${ticks.map(tick=>`<text x="${tick.position}" y="171" fill="#bbb" font-size="11" text-anchor="${tick.anchor}">${tick.label}</text>`).join('')}
     </svg>
     <p><strong>Startvægt</strong> · ${fmt(first.weight)} kg · ${firstDate}<br>
@@ -1321,7 +1537,7 @@ async function deleteClient(id){
   }
 }
 $('profileDelete').onclick=()=>deleteClient(profileId);
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.go)go(d.go);if(d.profile)openProfile(d.profile);if(d.profilePane)openProfilePane(d.profilePane);if(d.edit)edit(d.edit);if(d.profileGo){go(d.profileGo);$(sels[d.profileGo]).value=profileId;lists();if(d.profileGo==='energy')fillEnergy()}if(d.editExercise)editCoachExercise(d.editExercise);if(d.editMeal)editCoachMeal(d.editMeal);if(d.moveExercise)moveExercise(d.moveExercise,Number(d.direction));if(d.remove){const [k,id]=d.remove.split(':');if(k==='exercises'&&editingExercise===id)resetCoachExercise();if(k==='meals'&&editingMeal===id)resetCoachMeal();db[k]=db[k].filter(x=>x.id!==id);save()}if(d.delete)void deleteClient(d.delete)});$('profileEdit').onclick=()=>edit(profileId);function fillEnergy(){const c=db.clients.find(x=>x.id===v('energyClient'));if(c)for(const k of ['age','height','weight','sex'])$(k).value=c[k]||'';text('calories','');text('details','')}$('energyClient').onchange=fillEnergy;for(const id of ['trainingClient','foodClient','followClient'])$(id).onchange=lists;$('calculate').onclick=()=>{const a=n('age'),h=n('height'),w=n('weight'),p=n('pal'),sex=v('sex');if(!(a>0&&h>0&&w>0&&p>=1&&p<=3&&sex))return alert('Kontrollér oplysninger');const bmr=10*w+6.25*h-5*a+(sex==='male'?5:-161),maintenance=bmr*p,target=Math.round(maintenance+n('adjust'));text('calories',target+' kcal/dag');text('details',`Hvileforbrænding: ${Math.round(bmr)} kcal · Vedligehold: ${Math.round(maintenance)} kcal`);if(v('energyClient')){db.energyRecords.push({id:uid(),client:v('energyClient'),date:new Date().toISOString(),target,pal:p,bmr:Math.round(bmr),maintenance:Math.round(maintenance),age:a,height:h,weight:w,sex,adjust:n('adjust')});save()}};$('calculateMacros').onclick=()=>{
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.subGo){const [group,key]=d.subGo.split(':');setCoachSubpanel(group,key)}if(d.go){go(d.go);if(d.go==='clients')setCoachSubpanel('client-menu','list',{scroll:false})}if(d.profile)openProfile(d.profile);if(d.profilePane)openProfilePane(d.profilePane);if(d.edit)edit(d.edit);if(d.profileGo){go(d.profileGo);$(sels[d.profileGo]).value=profileId;lists();if(d.profileGo==='energy'){setCoachSubpanel('energy-menu','calculate');fillEnergy()}else if(d.profileGo==='training')setCoachSubpanel('training-menu','program');else if(d.profileGo==='nutrition')setCoachSubpanel('nutrition-menu','plan');else if(d.profileGo==='followup')setCoachSubpanel('follow-menu','register')}if(d.editExercise)editCoachExercise(d.editExercise);if(d.editMeal)editCoachMeal(d.editMeal);if(d.moveExercise)moveExercise(d.moveExercise,Number(d.direction));if(d.remove){const [k,id]=d.remove.split(':');if(k==='exercises'&&editingExercise===id)resetCoachExercise();if(k==='meals'&&editingMeal===id)resetCoachMeal();db[k]=db[k].filter(x=>x.id!==id);save()}if(d.delete)void deleteClient(d.delete)});$('profileEdit').onclick=()=>edit(profileId);function fillEnergy(){const c=db.clients.find(x=>x.id===v('energyClient'));if(c)for(const k of ['age','height','weight','sex'])$(k).value=c[k]||'';text('calories','');text('details','');renderCoachEnergyHistory()}$('energyClient').onchange=fillEnergy;for(const id of ['trainingClient','foodClient','followClient'])$(id).onchange=lists;$('calculate').onclick=()=>{const a=n('age'),h=n('height'),w=n('weight'),p=n('pal'),sex=v('sex');if(!(a>0&&h>0&&w>0&&p>=1&&p<=3&&sex))return alert('Kontrollér oplysninger');const bmr=10*w+6.25*h-5*a+(sex==='male'?5:-161),maintenance=bmr*p,target=Math.round(maintenance+n('adjust'));text('calories',target+' kcal/dag');text('details',`Hvileforbrænding: ${Math.round(bmr)} kcal · Vedligehold: ${Math.round(maintenance)} kcal`);if(v('energyClient')){db.energyRecords.push({id:uid(),client:v('energyClient'),date:new Date().toISOString(),target,pal:p,bmr:Math.round(bmr),maintenance:Math.round(maintenance),age:a,height:h,weight:w,sex,adjust:n('adjust')});save()}};$('calculateMacros').onclick=()=>{
   clearMacroResult();
   const client=v('foodClient');
   const profile=db.clients.find(item=>item.id===client);
