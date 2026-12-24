@@ -230,6 +230,8 @@ h1{font-size:23px}
 <details id="mealPhotoScanner" class="disclosure">
 <summary>Scan madfoto</summary>
 <p class="muted">Billedet sendes til Cloudflare til analyse. Mængder og kalorier er skøn.</p>
+<p id="mealPhotoUsage" role="status">Op til 10 scanningsforsøg pr. dag.</p>
+<p class="muted">Tælleren nulstilles ved midnat dansk tid. ELBERG deler en gratis Cloudflare-kvote på 10.000 beregningsenheder pr. dag. Hvis den fælles kvote er brugt, holder fotoscanneren pause til kl. 01.00 dansk vintertid eller kl. 02.00 dansk sommertid.</p>
 <div class="portal-actions">
 <button type="button" id="takeMealPhoto">Tag billede</button>
 <button type="button" id="pickMealPhoto">Vælg billede</button>
@@ -1184,6 +1186,7 @@ function setUpBarcodeScanner(){
 setUpBarcodeScanner();
 
 let mealPhotoRequest=0;
+let mealPhotoUsageRequest=0;
 let mealPhotoDraft=[];
 const mealPhotoStatus=$('mealPhotoStatus');
 const mealPhotoReview=$('mealPhotoReview');
@@ -1269,6 +1272,24 @@ function showMealPhotoItems(items){
   updateMealPhotoTotal();
 }
 
+async function loadMealPhotoUsage(){
+  const client=userId;
+  if(!client||!$('mealPhotoScanner').open)return;
+  const requestId=++mealPhotoUsageRequest;
+  const usage=$('mealPhotoUsage');
+  try{
+    const {data,error}=await api.rpc('get_my_meal_photo_usage');
+    if(userId!==client||requestId!==mealPhotoUsageRequest)return;
+    usage.textContent=!error&&Number.isInteger(data)&&data>=0
+      ?data+' af 10 scanningsforsøg brugt i dag.'
+      :'Forbruget kunne ikke hentes. Grænsen er 10 forsøg pr. dag.';
+  }catch{
+    if(userId===client&&requestId===mealPhotoUsageRequest){
+      usage.textContent='Forbruget kunne ikke hentes. Grænsen er 10 forsøg pr. dag.';
+    }
+  }
+}
+
 async function scanMealPhoto(file){
   if(!file||!userId||changingMeal)return;
   resetMealPhoto();
@@ -1297,6 +1318,8 @@ async function scanMealPhoto(file){
     showMealPhotoItems(data.items);
   }catch(error){
     if(isCurrent())mealPhotoStatus.textContent=error.message;
+  }finally{
+    if(userId===client)void loadMealPhotoUsage();
   }
 }
 
@@ -1325,7 +1348,14 @@ $('addMealPhoto').onclick=()=>{
   mealPhotoStatus.textContent='Ingredienser tilføjet. Giv måltidet et navn, og tryk Gem måltid.';
 };
 $('mealPhotoScanner').addEventListener('toggle',()=>{
-  if(!$('mealPhotoScanner').open)resetMealPhoto();
+  if($('mealPhotoScanner').open)void loadMealPhotoUsage();
+  else{
+    mealPhotoUsageRequest++;
+    resetMealPhoto();
+  }
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)void loadMealPhotoUsage();
 });
 $('mealDisclosure').addEventListener('toggle',()=>{
   if(!$('mealDisclosure').open){
@@ -2923,6 +2953,8 @@ $('refresh').onclick=history;
 
 $('logout').onclick=async()=>{
 resetMealPhoto();
+mealPhotoUsageRequest++;
+$('mealPhotoUsage').textContent='Op til 10 scanningsforsøg pr. dag.';
 closeBarcodeScanner();
 clientInbox?.stop();
 clientChat?.setActive(false);
