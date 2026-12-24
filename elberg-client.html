@@ -89,7 +89,7 @@ h1{font-size:23px}
 .meal-heading label{margin:0;font-size:.85rem}
 .meal-heading input{margin-top:4px;width:auto;max-width:100%}
 #mealDisclosure>summary,#barcodeScanner>summary,#mealPhotoScanner>summary{color:var(--accent);line-height:1.4}
-.card .meal-log-totals{margin-top:12px}
+.card .meal-log-totals{margin-top:0}
 .card details.disclosure>summary{padding:10px 0}
 .card details.disclosure{padding:2px 12px}
 .card details.disclosure[open]{padding-bottom:12px}
@@ -157,6 +157,124 @@ h1{font-size:23px}
 .program-set-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .program-set-actions [aria-pressed=true]{color:var(--accent);outline:1px solid var(--accent)}
 .program-set-grid .set-grid-remove{color:#ffb1a3;font-size:1.25rem}
+
+/* ELBERG design system: consistent surfaces, navigation and disclosure panels. */
+:root{--accent:#ffcc00;--edge:#354258;--panel:#131e30;--surface:#182436;--ink:#f6f7fa;--muted:#b9c3d1;--bg:#0b1220;--accent-bg:#2e2c22}
+body{background:linear-gradient(156deg,#121d30 0%,var(--bg) 62%);background-attachment:fixed;color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:780px;padding-inline:clamp(12px,3.8vw,26px)}
+header{padding:22px 0 20px}
+h1{font-size:clamp(25px,6.6vw,34px);letter-spacing:.23em;font-weight:850}
+header .subtitle{color:#d7deea;font-size:clamp(10px,2.4vw,12px);letter-spacing:.24em;margin-top:3px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:none;padding:clamp(13px,3.5vw,22px);margin-bottom:12px}
+h2{font-size:clamp(1.25rem,5vw,1.6rem);font-weight:780;letter-spacing:-.025em}
+h3{font-size:1.04rem;color:var(--accent);margin:0 0 12px}
+.card>h3:not(:first-child){margin-top:20px}
+label,.muted,.set-grid-label,.set-grid-prior,.exercise-options{color:var(--muted)}
+.muted a,.entry a{color:var(--accent)}
+input,textarea,select{background:#0d1625;color:var(--ink);border:1px solid var(--edge);border-radius:10px;min-width:0}
+button{color:#141b25;background:var(--accent);border-radius:10px;cursor:pointer}
+button.quiet,#logout,.meal-entry button,#reloadMeals,#refreshTrainingSets,#refresh,#addIngredient,#addTrainingExercise,#saveOwnFood{background:var(--surface);color:var(--ink);border:1px solid var(--edge)}
+button:disabled{cursor:default}
+[hidden],.hidden{display:none!important}
+#portalNav{background:#131e30;box-shadow:0 -4px 28px #05091055;border-color:var(--edge);gap:4px;padding-block:8px calc(8px + env(safe-area-inset-bottom))}
+#portalNav button{background:transparent;color:var(--ink);font-size:clamp(.65rem,2.6vw,.88rem);font-weight:700;border-radius:9px;min-width:0;min-height:44px}
+#portalNav button[aria-pressed=true]{color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent);box-shadow:none}
+#portalNav .message-badge{background:var(--accent);color:#141b25}
+.subnav,#portal-training>nav{display:grid;grid-template-columns:repeat(var(--tabs,3),minmax(0,1fr));gap:7px;margin:0 0 12px}
+.subnav button,#portal-training>nav button,#portal-training>nav button[aria-pressed=false]{min-width:0;margin:0;min-height:46px;padding:8px 3px;border:1px solid var(--edge);background:#101a29;color:var(--ink);font-size:clamp(.72rem,2.9vw,.94rem);font-weight:760;overflow-wrap:anywhere;line-height:1.16}
+.subnav button[aria-pressed=true],#portal-training>nav button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#111827}
+#nutritionNav{--tabs:4}
+#followupNav{--tabs:2}
+.card details.disclosure,.card>details,.training-day-card{background:#101a29;border:1px solid var(--edge);border-radius:11px}
+.card details.disclosure{padding:0 12px;margin-top:10px}
+.card details.disclosure[open]{padding-bottom:12px}
+.card details.disclosure>summary{color:var(--accent);min-height:44px;padding:12px 0;line-height:1.25}
+.card details.portal-help{background:#101a29}
+.portal-help summary{font-size:.87rem;font-weight:720}
+details.portal-help p,details.portal-help li{color:var(--muted);line-height:1.48}
+details.portal-help ol{padding-left:22px}
+.card details.disclosure[open]>summary{margin-bottom:5px}
+#profileCard summary{color:var(--accent);padding-block:8px}
+.overview-header{margin-bottom:12px}
+.overview-actions,.shortcut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.overview-actions button,.shortcut-grid button{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;min-height:84px;padding:12px 7px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);line-height:1.2;font-size:.88rem}
+.shortcut-mark{display:grid;place-items:center;min-height:28px;color:var(--accent);font-size:1.6rem;font-weight:700;line-height:1}
+.shortcut-mark.search{width:24px;height:24px;border:3px solid var(--accent);border-radius:50%;position:relative;margin:0 7px 5px 0}
+.shortcut-mark.search:after{content:"";position:absolute;right:-8px;bottom:-5px;width:11px;height:3px;border-radius:2px;transform:rotate(46deg);background:var(--accent)}
+.shortcut-mark.barcode{width:36px;height:26px;background:repeating-linear-gradient(90deg,var(--accent) 0 2px,transparent 2px 4px,var(--accent) 4px 8px,transparent 8px 11px);border-radius:2px}
+.meal-heading{align-items:center;gap:10px;margin-bottom:0}
+.meal-heading>div{min-width:0}
+.meal-heading input{background:var(--surface);font-size:.95rem;min-height:42px;width:100%;max-width:176px}
+.meal-heading label{color:var(--muted)}
+.date-actions{display:flex;align-items:end;gap:6px}
+.date-actions button{width:auto;margin:0;white-space:nowrap;min-height:42px;padding:8px 10px;font-size:.82rem}
+.nutrition-card{padding:clamp(12px,3.5vw,20px)}
+.goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.goal-tile{background:var(--surface);border:1px solid var(--edge);border-radius:11px;padding:12px 10px;min-width:0}
+.goal-tile span{display:block;color:var(--muted);font-size:.78rem}
+.goal-tile strong{display:block;line-height:1.24;font-size:clamp(1.05rem,4.2vw,1.4rem);margin-top:4px;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.goal-tile:first-child strong{color:var(--accent)}
+.intake-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:center}
+.kcal-circle{--pct:0%;width:min(170px,60vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) 0 var(--pct),#475569 var(--pct) 100%);margin:auto;padding:13px}
+.kcal-circle-inner{background:var(--panel);border-radius:50%;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:8px}
+.kcal-circle-inner strong{font-size:clamp(1.45rem,6vw,1.95rem);font-variant-numeric:tabular-nums;line-height:1.12}
+.kcal-circle-inner span{font-size:.78rem;color:var(--muted)}
+.kcal-circle-inner .ring-percent{color:var(--accent);font-weight:750;font-size:.98rem}
+.kcal-remaining{text-align:center;color:var(--muted);font-size:.82rem;margin:10px 0 0}
+.macro-bars{background:#101a29;border:1px solid var(--edge);border-radius:11px;padding:5px 12px}
+.macro-row{padding:11px 0}
+.macro-row+.macro-row{border-top:1px solid var(--edge)}
+.macro-meta,.macro-foot{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:.82rem}
+.macro-meta strong{font-size:.9rem}
+.macro-meta span,.macro-foot{color:var(--muted)}
+.macro-track{margin:8px 0 5px;background:#475569;border-radius:999px;height:8px;overflow:hidden}
+.macro-track span{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit}
+.log-shortcut{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--surface);color:var(--accent);border:1px solid var(--edge);margin-top:12px;font-size:.94rem;padding:13px 10px}
+.log-shortcut span{color:var(--muted);font-size:.78rem;text-align:right;font-weight:500}
+.entry{border-color:var(--edge);overflow-wrap:anywhere}
+.meal-entry{border:1px solid var(--edge);background:#101a29;border-radius:11px;padding:12px;margin:9px 0}
+.meal-entry strong{display:block;color:var(--accent);margin-bottom:6px;overflow-wrap:anywhere}
+.meal-entry>div{margin:6px 0;font-size:.88rem;line-height:1.45}
+.meal-entry button{font-size:.78rem;min-height:40px}
+.meal-table th,.meal-table td{border-color:var(--edge);padding:.66rem .25rem;font-size:clamp(.72rem,2.85vw,.875rem)}
+.meal-table thead th{color:var(--muted);font-weight:650}
+.meal-table tbody th{color:var(--ink)}
+.meal-table td:last-child{color:var(--accent)}
+.meal-table td.over{color:#ffb1a3}
+#mealForm{margin:0}
+#mealForm>label:first-of-type{margin-top:12px}
+#mealFormStatus:empty,#mealStatus:empty,#favoriteMealStatus:empty,#mealTargetsStatus:empty{display:none}
+#photoQuotaHelp{margin:8px 0}
+.training-day-card.is-open,#activeTrainingDayBar:not([hidden]){background:var(--accent-bg);border-color:var(--accent)}
+.training-day-toggle small,#activeTrainingDayBar small,.program-exercise>small{color:var(--muted)}
+.training-day-toggle{color:var(--ink)}
+.program-exercise,.program-stopwatch{border-color:var(--edge)}
+.set-grid-save:disabled{background:#354258}
+.program-set-grid .set-grid-remove{background:var(--surface)}
+#client-chat .message-thread{background:#0d1625;border:1px solid var(--edge);border-radius:12px}
+#client-chat .message-bubble{background:var(--surface);border:1px solid var(--edge)}
+#client-chat .message-bubble[data-own=true]{background:var(--accent-bg);border-color:#665719}
+#client-chat .message-bubble small{color:var(--muted)}
+footer{color:#8e9db0}
+@media(min-width:590px){
+  .goal-grid,.overview-actions,.shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .intake-grid{grid-template-columns:minmax(155px,.9fr) minmax(0,1.6fr)}
+}
+@media(min-width:355px) and (max-width:589px){
+  .intake-grid{grid-template-columns: minmax(100px,.78fr) minmax(0,1.35fr);gap:10px}
+  .kcal-circle{width:100%;max-width:145px;padding:10px}
+  .kcal-circle-inner strong{font-size:clamp(1.05rem,4.4vw,1.65rem)}
+  .kcal-circle-inner span{font-size:.68rem}
+  .kcal-circle-inner .ring-percent{font-size:.85rem}
+  .kcal-remaining{font-size:.72rem}
+  .macro-bars{padding:3px 8px}
+  .macro-row{padding-block:8px}
+  .macro-meta,.macro-foot{font-size:.69rem}
+  .macro-meta{flex-wrap:wrap;row-gap:2px}
+  .macro-meta strong{font-size:.8rem}
+}
+@media(max-width:350px){.subnav,#portal-training>nav{gap:4px}.subnav button{font-size:.68rem}.date-actions button{padding:7px}.goal-tile{padding:10px 8px}}
+
 </style>
 </head>
 <body>
@@ -189,10 +307,10 @@ h1{font-size:23px}
 <div class="overview-header"><h2 id="welcome">Velkommen</h2></div>
 <details class="disclosure portal-help"><summary>Hjælp til overblikket</summary><p>Brug genvejene til at registrere eller se beskeder. Under Min profil finder du dit mål og Log ud.</p></details>
 <div class="portal-actions overview-actions">
-<button type="button" data-portal-go="nutrition">Registrér mad</button>
-<button type="button" data-portal-go="training">Registrér træning</button>
-<button type="button" data-portal-go="followup" class="quiet">Registrér opfølgning</button>
-<button type="button" data-portal-go="messages" class="quiet">Skriv til coach</button>
+<button type="button" data-portal-go="nutrition"><span class="shortcut-mark" aria-hidden="true">⊕</span>Registrér mad</button>
+<button type="button" data-portal-go="training"><span class="shortcut-mark" aria-hidden="true">↗</span>Registrér træning</button>
+<button type="button" data-portal-go="followup" class="quiet"><span class="shortcut-mark" aria-hidden="true">✓</span>Registrér opfølgning</button>
+<button type="button" data-portal-go="messages" class="quiet"><span class="shortcut-mark" aria-hidden="true">✉</span>Skriv til coach</button>
 </div>
 <p id="clientInboxStatus" role="status" class="muted" hidden></p>
 <button type="button" id="openClientReply" data-portal-go="messages" hidden>Læs svar fra coach</button>
@@ -210,13 +328,54 @@ h1{font-size:23px}
 </details>
 </section>
 <section id="portal-nutrition" data-portal-panel="nutrition" hidden>
-<div class="card">
-<div class="meal-heading">
-<h2>Kost</h2>
-<div><label for="mealDate">Dato for måltider</label><input id="mealDate" type="date" required></div>
+<nav id="nutritionNav" class="subnav" aria-label="Kostmenu">
+<button type="button" data-nutrition-go="dashboard" aria-controls="nutrition-dashboard" aria-pressed="true">Kost</button>
+<button type="button" data-nutrition-go="log" aria-controls="nutrition-log" aria-pressed="false">Måltidslog</button>
+<button type="button" data-nutrition-go="register" aria-controls="nutrition-register" aria-pressed="false">Registrér</button>
+<button type="button" data-nutrition-go="favorites" aria-controls="nutrition-favorites" aria-pressed="false">Favoritter</button>
+</nav>
+<div class="card" id="mealDateCard">
+  <div class="meal-heading"><h2 id="nutritionHeading">Kost</h2>
+  <div><label for="mealDate">Dato for måltider</label><div class="date-actions"><input id="mealDate" type="date" required><button type="button" class="quiet" id="mealToday">I dag</button></div></div></div>
 </div>
-<details class="disclosure portal-help"><summary>Hjælp til kost</summary><p>Åbn Registrér måltid. Søg efter mad eller scan en stregkode, vælg mængde, og tryk Tilføj ingrediens. Afslut med Gem måltid. Brug Rediger i måltidsloggen, hvis du vil rette et gemt måltid.</p></details>
-<details class="disclosure" id="mealDisclosure"><summary>Registrér måltid</summary>
+<p id="mealStatus" class="muted" role="status"></p>
+<div id="nutrition-dashboard" data-nutrition-panel="dashboard">
+  <div class="card nutrition-card">
+    <h3>Dagligt mål</h3>
+    <div class="goal-grid">
+      <div class="goal-tile"><span>Kalorier</span><strong id="goal-kcal">–</strong></div>
+      <div class="goal-tile"><span>Protein</span><strong id="goal-protein">–</strong></div>
+      <div class="goal-tile"><span>Kulhydrat</span><strong id="goal-carbs">–</strong></div>
+      <div class="goal-tile"><span>Fedt</span><strong id="goal-fat">–</strong></div>
+    </div>
+    <p id="mealTargetsStatus" class="muted" role="status"></p>
+  </div>
+  <div class="card nutrition-card">
+    <h3 id="intakeTitle">Dagens indtag</h3>
+    <div class="intake-grid">
+      <div>
+        <div class="kcal-circle" id="kcalCircle" role="img" aria-label="Kalorieindtag">
+          <div class="kcal-circle-inner"><strong id="kcalEaten">–</strong><span id="kcalGoal">/ – kcal</span><span id="kcalPercent" class="ring-percent">–</span></div>
+        </div><p id="kcalRemaining" class="kcal-remaining"></p>
+      </div>
+      <div id="macroBars" class="macro-bars"></div>
+    </div>
+  </div>
+  <div class="card nutrition-card">
+    <h3>Registrering</h3>
+    <div class="shortcut-grid">
+      <button type="button" data-nutrition-go="register" data-register-focus="name"><span class="shortcut-mark" aria-hidden="true">⊕</span>Registrér måltid</button>
+      <button type="button" data-nutrition-go="register" data-register-focus="search"><span class="shortcut-mark search" aria-hidden="true"></span>Søg fødevare</button>
+      <button type="button" data-nutrition-go="register" data-register-focus="barcode"><span class="shortcut-mark barcode" aria-hidden="true"></span>Scan stregkode</button>
+      <button type="button" data-nutrition-go="register" data-register-focus="photo"><span class="shortcut-mark" aria-hidden="true">▣</span>Scan madfoto</button>
+    </div>
+    <button class="log-shortcut" type="button" data-nutrition-go="log"><strong id="dailyMealsTitle">Dagens måltider</strong><span id="dailyMealsSummary">–</span><strong aria-hidden="true">›</strong></button>
+    <details class="disclosure portal-help"><summary>Hjælp til kost</summary><p>Vælg Registrér for at tilføje et måltid, Måltidslog for at se eller ændre det, eller Favoritter for at genbruge måltider. Brug datoen øverst til at se tidligere dage. Dine dagsmål kommer fra din coach.</p></details>
+    <details class="disclosure"><summary>Min kostplan</summary><div id="nutrition"></div></details>
+  </div>
+</div>
+<div class="card" id="nutrition-register" data-nutrition-panel="register" hidden>
+  <div id="mealDisclosure">
 <form id="mealForm" novalidate>
 <details class="disclosure portal-help"><summary>Hvordan gemmer jeg et måltid?</summary><ol><li>Skriv et navn, fx Frokost.</li><li>Find hver fødevare, vælg mængden, og tryk <strong>Tilføj ingrediens</strong> for hver fødevare.</li><li>Tryk <strong>Gem måltid</strong> nederst. Kender du allerede måltidets samlede kcal og makroer, kan du vælge det under <strong>Registrér med</strong>.</li></ol></details>
 <label for="mealName">Måltid</label>
@@ -231,7 +390,7 @@ h1{font-size:23px}
 <summary>Scan madfoto</summary>
 <p class="muted">Billedet sendes til Cloudflare til analyse. Mængder og kalorier er skøn.</p>
 <p id="mealPhotoUsage" role="status">Forbruget vises, når du åbner fotoscanneren.</p>
-<p class="muted">Kun analyser med et resultat tæller. Tælleren nulstilles ved midnat dansk tid. ELBERG deler en gratis Cloudflare-kvote på 10.000 beregningsenheder pr. dag. Hvis den fælles kvote er brugt, holder fotoscanneren pause til kl. 01.00 dansk vintertid eller kl. 02.00 dansk sommertid.</p>
+<details id="photoQuotaHelp" class="disclosure portal-help"><summary>Om forbrug og fælles kvote</summary><p class="muted">Kun analyser med et resultat tæller. Tælleren nulstilles ved midnat dansk tid. ELBERG deler en gratis Cloudflare-kvote på 10.000 beregningsenheder pr. dag. Hvis den fælles kvote er brugt, holder fotoscanneren pause til kl. 01.00 dansk vintertid eller kl. 02.00 dansk sommertid.</p></details>
 <div class="portal-actions">
 <button type="button" id="takeMealPhoto">Tag billede</button>
 <button type="button" id="pickMealPhoto">Vælg billede</button>
@@ -308,8 +467,9 @@ h1{font-size:23px}
 <button type="button" class="quiet" id="cancelMealEdit" hidden>Annullér redigering</button>
 <p id="mealFormStatus" class="muted" role="status"></p>
 </form>
-</details>
-<p id="mealStatus" class="muted" role="status"></p>
+  </div>
+</div>
+<div class="card" id="nutrition-log" data-nutrition-panel="log" hidden>
 <div class="meal-log-totals">
 <h3>Kcal og makroer</h3>
 <details class="disclosure portal-help"><summary>Sådan læser du dagens tal</summary><p><strong>Mål</strong> er dagens mål fra din coach. <strong>Spist</strong> er det, du har registreret på den valgte dato. <strong>Tilbage</strong> er forskellen.</p></details>
@@ -319,24 +479,24 @@ h1{font-size:23px}
 <tbody id="mealTotals"></tbody>
 </table>
 </div>
-<p id="mealTargetsStatus" class="muted" role="status"></p>
+
 </div>
-<details class="disclosure">
-<summary>Favoritmåltider</summary>
+<h3>Registrerede måltider</h3>
+<details class="disclosure portal-help"><summary>Hvordan retter jeg et gemt måltid?</summary><ol><li>Vælg datoen øverst, og tryk <strong>Rediger</strong> ved måltidet.</li><li>Tilføj mad, ret mængden, eller tryk <strong>Fjern</strong> ved en ingrediens. Ved ældre måltider kan <strong>Fjern oprindelig registrering</strong> fjerne den gamle del samlet.</li><li>Tryk <strong>Gem ændringer</strong>. Vil du fjerne hele måltidet, bruger du <strong>Slet måltid</strong> i listen.</li></ol></details>
+<div id="loggedMeals"></div>
+<button id="reloadMeals" type="button">Opdatér måltidslog</button>
+
+</div>
+<div class="card" id="nutrition-favorites" data-nutrition-panel="favorites" hidden>
+  <h2>Favoritmåltider</h2>
 <details class="disclosure portal-help"><summary>Hvordan bruger jeg en favorit?</summary><p>Nye måltider føjes automatisk til favoritter. Tryk <strong>Registrér i dag</strong> for at logge en ny portion i dag.</p></details>
 <p id="favoriteMealStatus" class="muted" role="status"></p>
 <div id="favoriteMeals"></div>
-</details>
-<h3>Registrerede måltider</h3>
-<details class="disclosure portal-help"><summary>Hvordan retter jeg et gemt måltid?</summary><ol><li>Vælg datoen øverst på Kost, og tryk <strong>Rediger</strong> ved måltidet.</li><li>Tilføj mad, ret mængden, eller tryk <strong>Fjern</strong> ved en ingrediens. Ved ældre måltider kan <strong>Fjern oprindelig registrering</strong> fjerne den gamle del samlet.</li><li>Tryk <strong>Gem ændringer</strong>. Vil du fjerne hele måltidet, bruger du <strong>Slet måltid</strong> i listen.</li></ol></details>
-<div id="loggedMeals"></div>
-<button id="reloadMeals" type="button">Opdatér måltidslog</button>
-</div>
-<details class="card"><summary>Min kostplan</summary><div id="nutrition"></div></details>
-</section>
 
+</div>
+</section>
 <section id="portal-training" data-portal-panel="training" hidden>
-<nav class="portal-actions" aria-label="Træningsmenu">
+<nav class="subnav" aria-label="Træningsmenu">
 <button type="button" data-training-go="program" aria-controls="training-program-panel" aria-pressed="true">Program</button>
 <button type="button" data-training-go="history" aria-controls="trainingHistoryPanel" aria-pressed="false">Historik</button>
 <button type="button" data-training-go="add" aria-controls="training-add-panel" aria-pressed="false">Tilføj øvelser</button>
@@ -441,7 +601,11 @@ h1{font-size:23px}
 </section>
 
 <section id="portal-followup" data-portal-panel="followup" hidden>
-<form id="checkin" class="card">
+<nav id="followupNav" class="subnav" aria-label="Opfølgningsmenu">
+<button type="button" data-followup-go="register" aria-controls="checkin" aria-pressed="true">Registrering</button>
+<button type="button" data-followup-go="history" aria-controls="followupHistory" aria-pressed="false">Historik</button>
+</nav>
+<form id="checkin" class="card" data-followup-panel="register">
 <h2>Min registrering</h2>
 <details class="disclosure portal-help"><summary>Hjælp til opfølgning</summary><p>Registrér fx din vægt, dit energiniveau eller din søvn. Du vælger selv hvilke felter, du udfylder. Gem for at føje registreringen til din historik.</p></details>
 <p class="muted">Udfyld kun de oplysninger, du ønsker at registrere.</p>
@@ -462,7 +626,7 @@ h1{font-size:23px}
 <p id="checkstatus" class="muted" role="status"></p>
 </form>
 
-<div class="card">
+<div class="card" id="followupHistory" data-followup-panel="history" hidden>
 <h2>Mine fremskridt</h2>
 <div id="history"></div>
 <button id="refresh" type="button">Opdatér historik</button>
@@ -506,7 +670,13 @@ function openPortalPanel(name){
   for(const button of $('portalNav').querySelectorAll('[data-portal-go]')){
     button.setAttribute('aria-pressed',String(button.dataset.portalGo===name));
   }
-  if(name!=='nutrition')closeBarcodeScanner();
+  if(name!=='nutrition'){
+    closeBarcodeScanner();
+    if($('mealPhotoScanner').open){
+      $('mealPhotoScanner').open=false;
+      resetMealPhoto();
+    }
+  }
   if(name!=='training')closeTrainingVideos();
   clientChat?.setActive(name==='messages');
   window.scrollTo(0,0);
@@ -516,14 +686,64 @@ $('portal').addEventListener('click',event=>{
   const button=event.target.closest('[data-portal-go]');
   if(!button)return;
   openPortalPanel(button.dataset.portalGo);
-  if(button.dataset.portalGo==='nutrition'&&button.closest('.overview-actions')){
-    $('mealDisclosure').open=true;
-    $('mealDisclosure').querySelector('summary').focus();
-  } else if(!button.closest('#portalNav')){
+  if(button.dataset.portalGo==='nutrition'){
+    if(button.closest('.overview-actions')){
+      openNutritionPanel('register');
+      $('mealName').focus();
+    }else{
+      openNutritionPanel('dashboard');
+    }
+  }else if(button.dataset.portalGo==='followup'&&button.closest('.overview-actions')){
+    openFollowupPanel('register');
+    $('weight').focus();
+  }else if(!button.closest('#portalNav')){
     $('portalNav').querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
 });
 
+
+const nutritionTitles={dashboard:'Kost',log:'Måltidslog',register:'Registrér måltid',favorites:'Favoritter'};
+function openNutritionPanel(name,focus){
+  if(!Object.hasOwn(nutritionTitles,name))return;
+  if(name!=='register'){
+    closeBarcodeScanner();
+    if($('mealPhotoScanner').open){
+      $('mealPhotoScanner').open=false;
+      resetMealPhoto();
+    }
+  }
+  for(const panel of document.querySelectorAll('[data-nutrition-panel]'))panel.hidden=panel.dataset.nutritionPanel!==name;
+  for(const button of $('nutritionNav').querySelectorAll('[data-nutrition-go]')){
+    button.setAttribute('aria-pressed',String(button.dataset.nutritionGo===name));
+  }
+  $('nutritionHeading').textContent=nutritionTitles[name];
+  $('mealDateCard').hidden=name==='favorites';
+  window.scrollTo(0,0);
+  if(name==='register'&&focus){
+    if(focus!=='name'&&$('mealMode').value!=='ingredients'){
+      $('mealMode').value='ingredients';
+      setMealMode();
+    }
+    if(focus==='barcode'||focus==='photo'){
+      const scanner=$(focus==='barcode'?'barcodeScanner':'mealPhotoScanner');
+      scanner.open=true;
+      scanner.querySelector('summary').focus();
+    }else $(focus==='search'?'foodSearch':'mealName').focus();
+  }
+}
+$('portal-nutrition').addEventListener('click',event=>{
+  const button=event.target.closest('[data-nutrition-go]');
+  if(button)openNutritionPanel(button.dataset.nutritionGo,button.dataset.registerFocus);
+});
+function openFollowupPanel(name){
+  for(const panel of document.querySelectorAll('[data-followup-panel]'))panel.hidden=panel.dataset.followupPanel!==name;
+  for(const button of document.querySelectorAll('[data-followup-go]'))button.setAttribute('aria-pressed',String(button.dataset.followupGo===name));
+  window.scrollTo(0,0);
+}
+$('followupNav').addEventListener('click',event=>{
+  const button=event.target.closest('[data-followup-go]');
+  if(button)openFollowupPanel(button.dataset.followupGo);
+});
 
 const api=window.supabase?.createClient(
 'https://exkjvpwrusvacicnrsqj.supabase.co',
@@ -1171,9 +1391,6 @@ function setUpBarcodeScanner(){
   $('barcodeScanner').addEventListener('toggle',()=>{
     if(!$('barcodeScanner').open)closeBarcodeScanner();
   });
-  $('mealDisclosure').addEventListener('toggle',()=>{
-    if(!$('mealDisclosure').open)closeBarcodeScanner();
-  });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&barcodeSession?.camera){
       stopBarcodeCamera();
@@ -1301,7 +1518,7 @@ async function scanMealPhoto(file){
   const originalMeal=editingLoggedMeal;
   const isCurrent=()=>mealPhotoRequest===requestId&&userId===client&&
     $('mealDate').value===date&&editingLoggedMeal===originalMeal&&
-    $('mealDisclosure').open&&$('mealPhotoScanner').open;
+    !$('portal-nutrition').hidden&&!$('nutrition-register').hidden&&$('mealPhotoScanner').open;
   mealPhotoStatus.textContent='Analyserer billedet …';
   try{
     const image=await prepareMealPhoto(file);
@@ -1366,18 +1583,60 @@ $('mealPhotoScanner').addEventListener('toggle',()=>{
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)void loadMealPhotoUsage();
 });
-$('mealDisclosure').addEventListener('toggle',()=>{
-  if(!$('mealDisclosure').open){
-    resetMealPhoto();
-    $('mealPhotoScanner').open=false;
-  }
-});
 $('mealDate').addEventListener('change',resetMealPhoto);
 showFoodResults();
 setMealMode();
 
 
+function renderNutritionDashboard(meals){
+  const currentDate=$('mealDate').value;
+  const today=new Date().toLocaleDateString('sv-SE');
+  const current=currentDate===today;
+  $('intakeTitle').textContent=current?'Dagens indtag':'Indtag på valgte dato';
+  $('dailyMealsTitle').textContent=current?'Dagens måltider':'Måltider på valgte dato';
+  const value=(amount,unit='')=>Number.isFinite(amount)?formatAmount.format(amount)+(unit?' '+unit:''):'–';
+  const percent=(eaten,goal)=>Number.isFinite(eaten)&&Number.isFinite(goal)&&goal>0?Math.round(eaten/goal*100):null;
+  const remaining=(eaten,goal,unit)=>{
+    if(!Number.isFinite(eaten)||!Number.isFinite(goal))return '– tilbage';
+    const rest=Math.round((goal-eaten)*10)/10;
+    return rest<0?value(-rest,unit)+' over mål':value(rest,unit)+' tilbage';
+  };
+  const bars=$('macroBars');
+  bars.replaceChildren();
+  for(const key of ['kcal','protein','carbs','fat']){
+    const [,label,unit]=nutrients.find(([id])=>id===key);
+    const raw=mealTargets[key];
+    const goal=raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
+    const eaten=Array.isArray(meals)?meals.reduce((total,meal)=>total+Math.round(Number(meal[key])*10),0)/10:null;
+    const pct=percent(eaten,goal);
+    $('goal-'+key).textContent=value(goal,unit);
+    if(key==='kcal'){
+      $('kcalEaten').textContent=value(eaten);
+      $('kcalGoal').textContent='/ '+value(goal,'kcal');
+      $('kcalPercent').textContent=pct===null?'–':pct+' %';
+      $('kcalCircle').style.setProperty('--pct',Math.max(0,Math.min(100,pct??0))+'%');
+      $('kcalCircle').setAttribute('aria-label','Kalorier: '+value(eaten,'kcal')+' af '+value(goal,'kcal'));
+      $('kcalRemaining').textContent=remaining(eaten,goal,unit);
+      $('dailyMealsSummary').textContent=Array.isArray(meals)?meals.length+(meals.length===1?' måltid':' måltider')+' · '+value(eaten,'kcal'):'–';
+    }else{
+      const row=document.createElement('div');
+      row.className='macro-row';
+      const meta=document.createElement('div');meta.className='macro-meta';
+      const title=document.createElement('strong');title.textContent=label;
+      const amounts=document.createElement('span');amounts.textContent=value(eaten)+' / '+value(goal,unit);
+      meta.append(title,amounts);
+      const track=document.createElement('div');track.className='macro-track';track.setAttribute('aria-hidden','true');
+      const fill=document.createElement('span');fill.style.width=Math.max(0,Math.min(100,pct??0))+'%';track.append(fill);
+      const foot=document.createElement('div');foot.className='macro-foot';
+      const rest=document.createElement('span');rest.textContent=remaining(eaten,goal,unit);
+      const ratio=document.createElement('span');ratio.textContent=pct===null?'–':pct+' %';
+      foot.append(rest,ratio);row.append(meta,track,foot);bars.append(row);
+    }
+  }
+}
+
 function renderMealTotals(meals) {
+  renderNutritionDashboard(meals);
   const totals=$('mealTotals');
   totals.replaceChildren();
   for(const [key,label,unit] of nutrients){
@@ -1554,6 +1813,7 @@ function setMealBusy(busy) {
   changingMeal=busy;
   for(const id of ['saveMeal','reloadMeals','cancelMealEdit'])$(id).disabled=busy;
   $('mealDate').disabled=busy||Boolean(editingLoggedMeal);
+  $('mealToday').disabled=$('mealDate').disabled;
 }
 
 function resetLoggedMealForm(){
@@ -1570,6 +1830,7 @@ function resetLoggedMealForm(){
   $('cancelMealEdit').hidden=true;
   $('saveMeal').textContent='Gem måltid';
   $('mealDate').disabled=changingMeal;
+  $('mealToday').disabled=changingMeal;
   setMealMode();
 }
 
@@ -1611,14 +1872,15 @@ function editLoggedMeal(meal){
   $('saveMeal').textContent='Gem ændringer';
   $('cancelMealEdit').hidden=false;
   $('mealDate').disabled=true;
-  $('mealDisclosure').open=true;
+  $('mealToday').disabled=true;
+  openNutritionPanel('register');
   $('mealName').focus();
 }
 
 $('cancelMealEdit').onclick=()=>{
   if(changingMeal)return;
   resetLoggedMealForm();
-  $('mealDisclosure').open=false;
+  openNutritionPanel('log');
 };
 
 async function deleteLoggedMeal(meal) {
@@ -1672,7 +1934,7 @@ $('mealForm').onsubmit=async event=>{
     if(error)throw error;
     resetLoggedMealForm();
     if(original){
-      $('mealDisclosure').open=false;
+      if(!$('portal-nutrition').hidden)openNutritionPanel('log');
       await loadMealLog('Måltidet er opdateret.');
       return;
     }
@@ -1683,6 +1945,7 @@ $('mealForm').onsubmit=async event=>{
     }catch{
       message='Måltid gemt. Favoritlisten kunne ikke opdateres.';
     }
+    if(!$('portal-nutrition').hidden)openNutritionPanel('log');
     await loadMealLog(message);
   } catch {
     $('mealFormStatus').textContent='Måltidet kunne ikke gemmes. Opdatér loggen, før du prøver igen.';
@@ -1692,6 +1955,12 @@ $('mealForm').onsubmit=async event=>{
 };
 
 $('mealDate').onchange=()=>loadMealLog();
+$('mealToday').onclick=()=>{
+  if($('mealDate').disabled)return;
+  $('mealDate').value=new Date().toLocaleDateString('sv-SE');
+  resetMealPhoto();
+  void loadMealLog();
+};
 $('reloadMeals').onclick=()=>loadMealLog();
 
 function show(id,lines){
