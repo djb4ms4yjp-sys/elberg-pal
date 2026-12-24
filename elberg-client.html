@@ -230,8 +230,8 @@ h1{font-size:23px}
 <details id="mealPhotoScanner" class="disclosure">
 <summary>Scan madfoto</summary>
 <p class="muted">Billedet sendes til Cloudflare til analyse. Mængder og kalorier er skøn.</p>
-<p id="mealPhotoUsage" role="status">Op til 10 scanningsforsøg pr. dag.</p>
-<p class="muted">Tælleren nulstilles ved midnat dansk tid. ELBERG deler en gratis Cloudflare-kvote på 10.000 beregningsenheder pr. dag. Hvis den fælles kvote er brugt, holder fotoscanneren pause til kl. 01.00 dansk vintertid eller kl. 02.00 dansk sommertid.</p>
+<p id="mealPhotoUsage" role="status">Op til 10 gennemførte scanninger pr. dag.</p>
+<p class="muted">Kun analyser med et resultat tæller. Tælleren nulstilles ved midnat dansk tid. ELBERG deler en gratis Cloudflare-kvote på 10.000 beregningsenheder pr. dag. Hvis den fælles kvote er brugt, holder fotoscanneren pause til kl. 01.00 dansk vintertid eller kl. 02.00 dansk sommertid.</p>
 <div class="portal-actions">
 <button type="button" id="takeMealPhoto">Tag billede</button>
 <button type="button" id="pickMealPhoto">Vælg billede</button>
@@ -1186,6 +1186,7 @@ function setUpBarcodeScanner(){
 setUpBarcodeScanner();
 
 let mealPhotoRequest=0;
+let mealPhotoScanning=false;
 let mealPhotoUsageRequest=0;
 let mealPhotoDraft=[];
 const mealPhotoStatus=$('mealPhotoStatus');
@@ -1207,13 +1208,13 @@ async function prepareMealPhoto(file){
     const image=new Image();
     image.src=url;
     await image.decode().catch(()=>{throw Error('Billedet kunne ikke åbnes. Prøv at tage et nyt billede.');});
-    const scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight));
+    const scale=Math.min(1,768/Math.max(image.naturalWidth,image.naturalHeight));
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
     canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
     const context=canvas.getContext('2d',{alpha:false});
     context.drawImage(image,0,0,canvas.width,canvas.height);
-    return canvas.toDataURL('image/jpeg',0.8);
+    return canvas.toDataURL('image/jpeg',0.75);
   }finally{
     URL.revokeObjectURL(url);
   }
@@ -1281,17 +1282,18 @@ async function loadMealPhotoUsage(){
     const {data,error}=await api.rpc('get_my_meal_photo_usage');
     if(userId!==client||requestId!==mealPhotoUsageRequest)return;
     usage.textContent=!error&&Number.isInteger(data)&&data>=0
-      ?data+' af 10 scanningsforsøg brugt i dag.'
-      :'Forbruget kunne ikke hentes. Grænsen er 10 forsøg pr. dag.';
+      ?data+' af 10 scanninger brugt i dag.'
+      :'Forbruget kunne ikke hentes. Grænsen er 10 gennemførte scanninger pr. dag.';
   }catch{
     if(userId===client&&requestId===mealPhotoUsageRequest){
-      usage.textContent='Forbruget kunne ikke hentes. Grænsen er 10 forsøg pr. dag.';
+      usage.textContent='Forbruget kunne ikke hentes. Grænsen er 10 gennemførte scanninger pr. dag.';
     }
   }
 }
 
 async function scanMealPhoto(file){
-  if(!file||!userId||changingMeal)return;
+  if(!file||!userId||changingMeal||mealPhotoScanning)return;
+  mealPhotoScanning=true;
   resetMealPhoto();
   const requestId=mealPhotoRequest;
   const client=userId;
@@ -1319,12 +1321,19 @@ async function scanMealPhoto(file){
   }catch(error){
     if(isCurrent())mealPhotoStatus.textContent=error.message;
   }finally{
+    mealPhotoScanning=false;
     if(userId===client)void loadMealPhotoUsage();
   }
 }
 
 for(const [button,input] of [['takeMealPhoto','mealPhotoCamera'],['pickMealPhoto','mealPhotoFile']]){
-  $(button).onclick=()=>$(input).click();
+  $(button).onclick=()=>{
+    if(mealPhotoScanning){
+      mealPhotoStatus.textContent='Et madfoto analyseres allerede. Vent på svaret.';
+      return;
+    }
+    $(input).click();
+  };
   $(input).onchange=()=>{
     const file=$(input).files[0];
     $(input).value='';
@@ -2954,7 +2963,7 @@ $('refresh').onclick=history;
 $('logout').onclick=async()=>{
 resetMealPhoto();
 mealPhotoUsageRequest++;
-$('mealPhotoUsage').textContent='Op til 10 scanningsforsøg pr. dag.';
+$('mealPhotoUsage').textContent='Op til 10 gennemførte scanninger pr. dag.';
 closeBarcodeScanner();
 clientInbox?.stop();
 clientChat?.setActive(false);
