@@ -277,10 +277,7 @@ footer{color:#8e9db0}
 
 /* Træningskort: adskil program, registreringsform og log. */
 .program-exercise{padding:0;border:1px solid var(--edge);border-radius:12px;background:#101a29;min-width:0;margin:10px 0}
-.program-exercise>summary{padding:12px;min-height:44px;color:var(--accent)}
-.program-exercise>summary small{display:block;color:var(--muted);font-size:.77rem;font-weight:400;margin:4px 0 0 14px}
-.program-exercise-title{font-size:1.04rem;overflow-wrap:anywhere}
-.program-exercise[open]>summary{border-bottom:1px solid var(--edge);margin:0}
+.program-exercise>h3.program-exercise-title{padding:12px;margin:0;color:var(--accent);font-size:1.04rem;overflow-wrap:anywhere;border-bottom:1px solid var(--edge)}
 .program-exercise-body{padding:10px;min-width:0}
 .program-plan,.program-unit-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
 .program-plan>div{background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:8px;text-align:center;min-width:0;overflow-wrap:anywhere}
@@ -546,7 +543,7 @@ footer{color:#8e9db0}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på en øvelses overskrift for at folde dens registrering ud eller ind.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -2614,7 +2611,7 @@ async function saveProgramSet(card,weight,amount){
   }
 }
 
-function createProgramCard(item,source,initialOpen=true){
+function createProgramCard(item,source){
   const key=source+':'+item.id;
   const date=$('trainingDate').value;
   const draftKey=JSON.stringify([date,key]);
@@ -2624,17 +2621,12 @@ function createProgramCard(item,source,initialOpen=true){
     timed:/\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?)\.?$/i.test(String(item.reps??'').trim()),rows:[]
   };
   trainingDrafts.set(draftKey,draft);
-  const row=trainingElement('details');
+  const row=trainingElement('article');
   row.className='program-exercise';
-  row.open=draft.expanded??initialOpen;
-  row.addEventListener('toggle',()=>{draft.expanded=row.open;if(!row.open)row.querySelectorAll('.training-video[open]').forEach(v=>v.open=false);});
-  const summary=trainingElement('summary');
-  const label=trainingElement('span',item.name);
+  const label=trainingElement('h3',item.name);
   label.className='program-exercise-title';
-  const target=source==='coach'&&item.reps!=null?(item.sets?item.sets+' sæt · ':'')+item.reps:'';
-  summary.append(label);
-  if(target)summary.appendChild(trainingElement('small',target));
-  row.appendChild(summary);
+  const target=source==='coach'&&item.reps!=null;
+  row.appendChild(label);
   const body=trainingElement('div');
   body.className='program-exercise-body';
   row.appendChild(body);
@@ -2765,8 +2757,8 @@ function renderTrainingExercises(){
   ]){
     container.replaceChildren();
     if(!items.length)show(container.id,[emptyMessage]);
-    for(const [index,item] of items.entries()){
-      const card=createProgramCard(item,source,index===0);
+    for(const item of items){
+      const card=createProgramCard(item,source);
       trainingCards.set(card.key,card);
       container.appendChild(card.row);
       trainingVisibility.observe(card.row);
