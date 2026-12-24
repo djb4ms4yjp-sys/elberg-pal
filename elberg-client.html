@@ -296,6 +296,9 @@ footer{color:#8e9db0}
 .program-set-actions button{margin:6px 0 0;min-height:44px;font-size:.82rem;padding:8px 4px}
 #refreshMacroTargets{margin:0;min-height:40px;font-size:.8rem}
 @media(max-width:350px){.program-exercise-body{padding:7px}.program-set-grid{gap:4px;grid-template-columns:20px minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 35px}.program-set-grid input{padding:2px}.program-stopwatch:not([hidden]){grid-template-columns:1fr 1fr}.program-stopwatch button{width:100%}}
+.coach-follow-note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--edge);border-radius:10px;padding:12px}
+#coachFollowupStatus:empty{display:none}#refreshCoachFollowup{margin:0;font-size:.8rem;min-height:40px}
+.coach-weight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -335,6 +338,19 @@ footer{color:#8e9db0}
 </div>
 <p id="clientInboxStatus" role="status" class="muted" hidden></p>
 <button type="button" id="openClientReply" data-portal-go="messages" hidden>Læs svar fra coach</button>
+</div>
+<div class="card" id="coachFollowupCard">
+<div class="meal-heading"><h3>Opfølgning fra din coach</h3><button type="button" class="quiet" id="refreshCoachFollowup">Opdatér</button></div>
+<p id="coachFollowupStatus" class="muted" role="status">Henter opfølgninger…</p>
+<div id="coachFollowupLatest" hidden>
+<p id="coachFollowupDate" class="muted"></p>
+<div class="goal-grid coach-weight-grid">
+<div class="goal-tile"><span>Coachens registrerede vægt</span><strong id="coachFollowupWeight">–</strong></div>
+<div class="goal-tile"><span>Ændring fra forrige vejning</span><strong id="coachFollowupChange">–</strong></div>
+</div>
+<p id="coachFollowupNote" class="coach-follow-note" hidden></p>
+<button type="button" class="quiet" id="openCoachFollowupHistory">Se opfølgningshistorik</button>
+</div>
 </div>
 <div class="card" id="trainingMedalCard">
 <h3>🏅 Største fremskridt</h3>
@@ -699,6 +715,7 @@ function openPortalPanel(name){
     }
   }
   if(name!=='training')closeTrainingVideos();
+  if(name==='overview'&&!$('portal').classList.contains('hidden'))void history();
   clientChat?.setActive(name==='messages');
   window.scrollTo(0,0);
 }
@@ -760,6 +777,7 @@ $('portal-nutrition').addEventListener('click',event=>{
 function openFollowupPanel(name){
   for(const panel of document.querySelectorAll('[data-followup-panel]'))panel.hidden=panel.dataset.followupPanel!==name;
   for(const button of document.querySelectorAll('[data-followup-go]'))button.setAttribute('aria-pressed',String(button.dataset.followupGo===name));
+  if(name==='history')void history();
   window.scrollTo(0,0);
 }
 $('followupNav').addEventListener('click',event=>{
@@ -2034,28 +2052,102 @@ const value=$(id).value.trim();
 return value===''?null:Number(value);
 }
 
+let followupRequest=0;
+let ownFollowups=[],coachFollowups=[];
+let ownFollowupsLoaded=false;
+const followupDateFormat=new Intl.DateTimeFormat('da-DK',{dateStyle:'medium',timeZone:'Europe/Copenhagen'});
+const followupKgFormat=new Intl.NumberFormat('da-DK',{minimumFractionDigits:1,maximumFractionDigits:1});
+const followupIsoDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen',year:'numeric',month:'2-digit',day:'2-digit'});
+function followupTimestamp(row){
+  if(row.source==='coach'){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(row.date)))return NaN;
+    const created=Date.parse(row.createdAt);
+    return Number.isFinite(created)&&followupIsoDate.format(created)===row.date?created:Date.parse(row.date+'T12:00:00Z');
+  }
+  return Date.parse(row.created_at);
+}
+function weightValue(row){
+  if(row.weight==null||row.weight==='')return null;
+  const weight=Number(row.weight);
+  return Number.isFinite(weight)&&weight>0?weight:null;
+}
+function followupDate(row){
+  const time=followupTimestamp(row);
+  return Number.isFinite(time)?followupDateFormat.format(time):'Dato ikke angivet';
+}
+function renderFollowups(){
+  const all=[
+    ...ownFollowups.map(row=>({...row,source:'client'})),
+    ...coachFollowups.map(row=>({...row,source:'coach'}))
+  ].sort((a,b)=>(followupTimestamp(b)||0)-(followupTimestamp(a)||0));
+  show('history',all.length?all.map(row=>{
+    const lines=[(row.source==='coach'?'Coachens opfølgning':'Din registrering')+' · '+followupDate(row)];
+    if(weightValue(row)!==null)lines.push('Vægt: '+followupKgFormat.format(weightValue(row))+' kg');
+    if(row.source==='client'&&row.energy!=null)lines.push('Energi: '+row.energy+'/10');
+    if(row.source==='client'&&row.sleep_hours!=null)lines.push('Søvn: '+row.sleep_hours+' timer');
+    if(row.note)lines.push((row.source==='coach'?'Fra din coach: ':'Kommentar: ')+row.note);
+    return lines.join('\n');
+  }):['Ingen registreringer endnu.']);
+  // A backdated coach entry remains the most recent *created* update,
+  // while the change compares measurements in chronological order.
+  const latest=all.filter(row=>row.source==='coach').sort((a,b)=>
+    (Date.parse(b.createdAt)||followupTimestamp(b)||0)-(Date.parse(a.createdAt)||followupTimestamp(a)||0))[0];
+  $('coachFollowupLatest').hidden=!latest;
+  if(!latest)return;
+  $('coachFollowupDate').textContent='Din coach har registreret en opfølgning · '+followupDate(latest);
+  const weight=weightValue(latest);
+  $('coachFollowupWeight').textContent=weight===null?'–':followupKgFormat.format(weight)+' kg';
+  const position=all.indexOf(latest);
+  const previous=all.slice(position+1).find(row=>weightValue(row)!==null);
+  const delta=weight!==null&&previous&&ownFollowupsLoaded?Math.round((weight-weightValue(previous))*10)/10:null;
+  $('coachFollowupChange').textContent=delta===null?'–':(delta>0?'+':'')+followupKgFormat.format(delta)+' kg';
+  $('coachFollowupNote').hidden=!(typeof latest.note==='string'&&latest.note.trim());
+  $('coachFollowupNote').textContent=latest.note??'';
+}
+async function loadOwnFollowups(client){
+  const result=[];
+  for(let offset=0;;offset+=500){
+    const {data,error}=await api.from('client_checkins').select('weight,energy,sleep_hours,note,created_at')
+      .eq('client_id',client).order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+    if(error)throw error;
+    result.push(...(data??[]));
+    if((data??[]).length<500)return result;
+  }
+}
 async function history(){
-try{
-const {data,error}=await api
-.from('client_checkins')
-.select('weight,energy,sleep_hours,note')
-.eq('client_id',userId);
-
-if(error)throw error;
-
-show('history',data.length?data.map(x=>{
-const lines=[];
-if(x.weight!=null)lines.push('Vægt: '+x.weight+' kg');
-if(x.energy!=null)lines.push('Energi: '+x.energy+'/10');
-if(x.sleep_hours!=null)lines.push('Søvn: '+x.sleep_hours+' timer');
-if(x.note)lines.push('Kommentar: '+x.note);
-return lines.join('\n')||'Ingen oplysninger';
-}):['Ingen registreringer endnu.']);
-
-}catch(err){
-show('history',['Historikken kunne ikke hentes.']);
+  const client=userId;
+  if(!client)return;
+  const request=++followupRequest;
+  $('refreshCoachFollowup').disabled=true;
+  const results=await Promise.allSettled([
+    loadOwnFollowups(client),
+    api.rpc('get_my_coach_followups').then(({data,error})=>{
+      if(error)throw error;
+      return Array.isArray(data)?data:[];
+    })
+  ]);
+  if(request!==followupRequest||client!==userId)return;
+  const [own,coach]=results;
+  ownFollowupsLoaded=own.status==='fulfilled';
+  if(ownFollowupsLoaded)ownFollowups=own.value;
+  if(coach.status==='fulfilled')coachFollowups=coach.value;
+  renderFollowups();
+  $('coachFollowupStatus').textContent=coach.status==='rejected'
+    ?'Coachens opfølgninger kunne ikke opdateres. Prøv igen.'
+    :!coachFollowups.length?'Ingen opfølgninger fra coach endnu.'
+    :!ownFollowupsLoaded?'Dine egne vægtregistreringer kunne ikke opdateres.':'';
+  if(own.status==='rejected'||coach.status==='rejected'){
+    const warning=document.createElement('p');warning.className='muted';
+    warning.textContent='Nogle registreringer kunne ikke opdateres. Prøv at opdatere historikken.';
+    $('history').prepend(warning);
+  }
+  $('refreshCoachFollowup').disabled=false;
 }
-}
+$('refreshCoachFollowup').onclick=history;
+$('openCoachFollowupHistory').onclick=()=>{openPortalPanel('followup');openFollowupPanel('history');};
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!$('portal').classList.contains('hidden'))void history();
+});
 
 function openTrainingPanel(name){
   if(name!=='program')closeTrainingVideos();
@@ -3319,6 +3411,7 @@ $('refresh').onclick=history;
 
 $('logout').onclick=async()=>{
 resetMealPhoto();
+followupRequest++;ownFollowups=[];coachFollowups=[];ownFollowupsLoaded=false;
 mealPhotoUsageRequest++;
 $('mealPhotoUsage').textContent='Forbruget vises, når du åbner fotoscanneren.';
 closeBarcodeScanner();
