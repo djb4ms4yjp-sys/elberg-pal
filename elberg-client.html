@@ -229,7 +229,7 @@ h1{font-size:23px}
 <div id="ingredientEditor">
 <details id="mealPhotoScanner" class="disclosure">
 <summary>Scan madfoto</summary>
-<p class="muted">Billedet sendes til OpenAI til analyse. Mængder og kalorier er skøn.</p>
+<p class="muted">Billedet sendes til Cloudflare til analyse. Mængder og kalorier er skøn.</p>
 <div class="portal-actions">
 <button type="button" id="takeMealPhoto">Tag billede</button>
 <button type="button" id="pickMealPhoto">Vælg billede</button>
@@ -1219,12 +1219,25 @@ async function prepareMealPhoto(file){
 function updateMealPhotoTotal(){
   const valid=mealPhotoDraft.length>0&&mealPhotoDraft.every(({amount})=>amount.checkValidity());
   $('addMealPhoto').disabled=!valid;
-  const kcal=mealPhotoDraft.reduce((total,{item,amount})=>total+item.kcal*amount.valueAsNumber/100,0);
-  $('mealPhotoTotal').textContent=valid?'Skøn i alt · '+Math.round(kcal)+' kcal':'Angiv en gyldig mængde i gram.';
+  const totals=Object.fromEntries(nutrients.map(([key])=>[
+    key,mealPhotoDraft.reduce((total,{item,amount})=>total+item[key]*amount.valueAsNumber/100,0)
+  ]));
+  $('mealPhotoTotal').textContent=valid?'Skøn i alt · '+nutritionText(key=>totals[key]):'Angiv en gyldig mængde i gram.';
+}
+
+function mealPhotoFoodKey(name){
+  return searchKey(name).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
 }
 
 function showMealPhotoItems(items){
-  for(const item of items){
+  const foodsByName=new Map();
+  for(const food of [...stapleSearch,...foodCatalog,...ownFoods]){
+    const key=mealPhotoFoodKey(food.name);
+    if(!foodsByName.has(key))foodsByName.set(key,food);
+  }
+  for(const estimate of items){
+    const food=foodsByName.get(mealPhotoFoodKey(estimate.name));
+    const item=food?{...estimate,...Object.fromEntries(nutrients.map(([key])=>[key,food[key]]))}:estimate;
     const row=document.createElement('div');
     row.className='entry';
     const label=document.createElement('label');
