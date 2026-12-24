@@ -230,7 +230,7 @@ h1{font-size:23px}
 <details id="mealPhotoScanner" class="disclosure">
 <summary>Scan madfoto</summary>
 <p class="muted">Billedet sendes til Cloudflare til analyse. Mængder og kalorier er skøn.</p>
-<p id="mealPhotoUsage" role="status">Op til 10 gennemførte scanninger pr. dag.</p>
+<p id="mealPhotoUsage" role="status">Forbruget vises, når du åbner fotoscanneren.</p>
 <p class="muted">Kun analyser med et resultat tæller. Tælleren nulstilles ved midnat dansk tid. ELBERG deler en gratis Cloudflare-kvote på 10.000 beregningsenheder pr. dag. Hvis den fælles kvote er brugt, holder fotoscanneren pause til kl. 01.00 dansk vintertid eller kl. 02.00 dansk sommertid.</p>
 <div class="portal-actions">
 <button type="button" id="takeMealPhoto">Tag billede</button>
@@ -1279,14 +1279,14 @@ async function loadMealPhotoUsage(){
   const requestId=++mealPhotoUsageRequest;
   const usage=$('mealPhotoUsage');
   try{
-    const {data,error}=await api.rpc('get_my_meal_photo_usage');
+    const {data,error}=await api.rpc('get_my_meal_photo_allowance');
     if(userId!==client||requestId!==mealPhotoUsageRequest)return;
-    usage.textContent=!error&&Number.isInteger(data)&&data>=0
-      ?data+' af 10 scanninger brugt i dag.'
-      :'Forbruget kunne ikke hentes. Grænsen er 10 gennemførte scanninger pr. dag.';
+    usage.textContent=!error&&Number.isInteger(data?.used)&&data.used>=0&&Number.isInteger(data?.limit)&&data.limit>0
+      ?data.used+' af '+data.limit+' scanninger brugt i dag.'
+      :'Forbruget kunne ikke hentes.';
   }catch{
     if(userId===client&&requestId===mealPhotoUsageRequest){
-      usage.textContent='Forbruget kunne ikke hentes. Grænsen er 10 gennemførte scanninger pr. dag.';
+      usage.textContent='Forbruget kunne ikke hentes.';
     }
   }
 }
@@ -2963,7 +2963,7 @@ $('refresh').onclick=history;
 $('logout').onclick=async()=>{
 resetMealPhoto();
 mealPhotoUsageRequest++;
-$('mealPhotoUsage').textContent='Op til 10 gennemførte scanninger pr. dag.';
+$('mealPhotoUsage').textContent='Forbruget vises, når du åbner fotoscanneren.';
 closeBarcodeScanner();
 clientInbox?.stop();
 clientChat?.setActive(false);
