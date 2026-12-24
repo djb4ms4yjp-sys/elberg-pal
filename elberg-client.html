@@ -275,6 +275,27 @@ footer{color:#8e9db0}
 }
 @media(max-width:350px){.subnav,#portal-training>nav{gap:4px}.subnav button{font-size:.68rem}.date-actions button{padding:7px}.goal-tile{padding:10px 8px}}
 
+/* Træningskort: adskil program, registreringsform og log. */
+.program-exercise{padding:0;border:1px solid var(--edge);border-radius:12px;background:#101a29;min-width:0;margin:10px 0}
+.program-exercise>summary{padding:12px;min-height:44px;color:var(--accent)}
+.program-exercise>summary small{display:block;color:var(--muted);font-size:.77rem;font-weight:400;margin:4px 0 0 14px}
+.program-exercise-title{font-size:1.04rem;overflow-wrap:anywhere}
+.program-exercise[open]>summary{border-bottom:1px solid var(--edge);margin:0}
+.program-exercise-body{padding:10px;min-width:0}
+.program-plan,.program-unit-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.program-plan>div{background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:8px;text-align:center;min-width:0;overflow-wrap:anywhere}
+.program-plan strong{display:block;color:var(--ink);font-size:1.25rem}
+.program-plan small{color:var(--muted);font-size:.75rem}
+.program-unit-switch button{margin:0;min-height:44px;background:var(--surface);color:var(--ink);padding:8px 4px;font-size:.8rem;border:1px solid var(--edge)}
+.program-unit-switch button[aria-pressed=true]{background:var(--accent);color:#111;border-color:var(--accent)}
+.program-unit-switch button:disabled[aria-pressed=true]{opacity:.85}
+.program-set-grid{grid-template-columns:24px minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;padding:8px 0;border-top:1px solid var(--edge)}
+.program-set-grid input,.program-set-grid button{min-height:44px}
+.program-set-grid .set-grid-prior{overflow-wrap:anywhere;font-size:.72rem}
+.program-set-grid .set-grid-label{font-weight:650;font-size:.72rem;padding-bottom:3px}
+.program-set-actions button{margin:6px 0 0;min-height:44px;font-size:.82rem;padding:8px 4px}
+#refreshMacroTargets{margin:0;min-height:40px;font-size:.8rem}
+@media(max-width:350px){.program-exercise-body{padding:7px}.program-set-grid{gap:4px;grid-template-columns:20px minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 35px}.program-set-grid input{padding:2px}.program-stopwatch:not([hidden]){grid-template-columns:1fr 1fr}.program-stopwatch button{width:100%}}
 </style>
 </head>
 <body>
@@ -341,7 +362,7 @@ footer{color:#8e9db0}
 <p id="mealStatus" class="muted" role="status"></p>
 <div id="nutrition-dashboard" data-nutrition-panel="dashboard">
   <div class="card nutrition-card">
-    <h3>Dagligt mål</h3>
+    <div class="meal-heading"><h3>Dagligt mål</h3><button type="button" class="quiet" id="refreshMacroTargets">Opdatér mål</button></div>
     <div class="goal-grid">
       <div class="goal-tile"><span>Kalorier</span><strong id="goal-kcal">–</strong></div>
       <div class="goal-tile"><span>Protein</span><strong id="goal-protein">–</strong></div>
@@ -509,7 +530,7 @@ footer{color:#8e9db0}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på samme dag for at lukke den.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at åbne dens øvelser. Tryk på en øvelses overskrift for at folde dens registrering ud eller ind.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -718,6 +739,7 @@ function openNutritionPanel(name,focus){
   }
   $('nutritionHeading').textContent=nutritionTitles[name];
   $('mealDateCard').hidden=name==='favorites';
+  if(name==='dashboard')void refreshMacroTargets();
   window.scrollTo(0,0);
   if(name==='register'&&focus){
     if(focus!=='name'&&$('mealMode').value!=='ingredients'){
@@ -773,6 +795,32 @@ const clientInbox=api&&window.elbergChat?.createInbox({
 if(!clientChat)$('client-chat').querySelector('[data-chat-status]').textContent='Beskeder kunne ikke indlæses.';
 
 let mealTargets={};
+let macroTargetRequest=0;
+let macroTargetLoading=false;
+let lastDashboardMeals;
+async function refreshMacroTargets(){
+  if(!userId||macroTargetLoading)return;
+  const account=userId,request=++macroTargetRequest;
+  macroTargetLoading=true;
+  $('refreshMacroTargets').disabled=true;
+  try{
+    const {data,error}=await api.rpc('get_client_tracking_plan');
+    if(error||!data)throw error||Error('Ingen plan');
+    if(request!==macroTargetRequest||userId!==account)return;
+    mealTargets=data.targets??{};
+    $('mealTargetsStatus').textContent=nutrients.some(([key])=>mealTargets[key]==null)
+      ?'Din coach kan gemme dine kcal- og makromål. Måltider kan registreres allerede nu.':'';
+    renderMealTotals(lastDashboardMeals);
+  }catch{
+    if(userId===account&&request===macroTargetRequest)$('mealTargetsStatus').textContent='Kunne ikke opdatere mål. Sidst hentede mål vises.';
+  }finally{
+    if(request===macroTargetRequest){macroTargetLoading=false;$('refreshMacroTargets').disabled=false;}
+  }
+}
+$('refreshMacroTargets').onclick=refreshMacroTargets;
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!$('portal').classList.contains('hidden'))void refreshMacroTargets();
+});
 let mealRequest=0;
 let changingMeal=false;
 const nutrients=[
@@ -1636,6 +1684,7 @@ function renderNutritionDashboard(meals){
 }
 
 function renderMealTotals(meals) {
+  lastDashboardMeals=meals;
   renderNutritionDashboard(meals);
   const totals=$('mealTotals');
   totals.replaceChildren();
@@ -2323,6 +2372,12 @@ function renderProgramStopwatch(card){
   if(values.startedAt!=null)card.stopwatchInterval=setInterval(tick,200);
 }
 
+function syncProgramUnit(card){
+  for(const button of card.unitButtons){
+    button.disabled=card.unit.disabled;
+    button.setAttribute('aria-pressed',String(button.dataset.unit===card.unit.value));
+  }
+}
 function renderSetRows(card){
   const {item,key,draft,grid,status,previous}=card;
   const saved=setsForTrainingDate.get(key)??[];
@@ -2396,7 +2451,8 @@ function renderSetRows(card){
     };
     grid.append(numberCell,prior,weight,amount,remove??save);
   }
-  card.unit.disabled=saved.length>0;
+  card.unit.disabled=changingTraining||saved.length>0;
+  syncProgramUnit(card);
   card.add.disabled=changingTraining||rowCount>=100;
   card.removeMode.disabled=changingTraining||rowCount===0;
   renderProgramStopwatch(card);
@@ -2466,7 +2522,7 @@ async function saveProgramSet(card,weight,amount){
   }
 }
 
-function createProgramCard(item,source){
+function createProgramCard(item,source,initialOpen=true){
   const key=source+':'+item.id;
   const date=$('trainingDate').value;
   const draftKey=JSON.stringify([date,key]);
@@ -2476,31 +2532,62 @@ function createProgramCard(item,source){
     timed:/\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?)\.?$/i.test(String(item.reps??'').trim()),rows:[]
   };
   trainingDrafts.set(draftKey,draft);
-  const row=trainingElement('article');
+  const row=trainingElement('details');
   row.className='program-exercise';
-  const label=trainingElement('h3',item.name);
-  row.appendChild(label);
+  row.open=draft.expanded??initialOpen;
+  row.addEventListener('toggle',()=>{draft.expanded=row.open;if(!row.open)row.querySelectorAll('.training-video[open]').forEach(v=>v.open=false);});
+  const summary=trainingElement('summary');
+  const label=trainingElement('span',item.name);
+  label.className='program-exercise-title';
   const target=source==='coach'&&item.reps!=null?(item.sets?item.sets+' sæt · ':'')+item.reps:'';
-  if(target)row.appendChild(trainingElement('small','Planlagt · '+target));
+  summary.append(label);
+  if(target)summary.appendChild(trainingElement('small',target));
+  row.appendChild(summary);
+  const body=trainingElement('div');
+  body.className='program-exercise-body';
+  row.appendChild(body);
+  if(target){
+    const plan=trainingElement('div');
+    plan.className='program-plan';
+    for(const [name,value] of [['Sæt',item.sets??'–'],[/\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?)\.?$/i.test(String(item.reps).trim())?'Planlagt tid':'Gentagelser',item.reps]]){
+      const tile=trainingElement('div');
+      tile.append(trainingElement('strong',String(value)),trainingElement('small',name));
+      plan.appendChild(tile);
+    }
+    body.appendChild(plan);
+  }
   if(item.note){
     const note=trainingElement('p',item.note);
     note.className='muted';
-    row.appendChild(note);
+    body.appendChild(note);
   }
   const catalog=exerciseCatalogEntry(item);
   const video=exerciseVideoUrl(item.video_url)||exerciseVideoUrl(catalog?.video_url);
-  if(video)row.appendChild(createTrainingVideo(video,item.name));
+  if(video)body.appendChild(createTrainingVideo(video,item.name));
   const description=item.description||catalog?.description;
   if(description&&description!==item.note){
     const details=trainingElement('details');
     details.className='exercise-options';
     details.append(trainingElement('summary','Sådan udføres øvelsen'),trainingElement('p',description));
-    row.appendChild(details);
+    body.appendChild(details);
   }
   const unit=trainingElement('select');
   unit.setAttribute('aria-label','Registrér gentagelser eller tid for '+item.name);
   unit.append(new Option('Gentagelser','reps'),new Option('Tid i sekunder','duration'));
   unit.value=draft.timed?'duration':'reps';
+  unit.hidden=true;
+  const unitSwitch=trainingElement('div');
+  unitSwitch.className='program-unit-switch';
+  unitSwitch.setAttribute('role','group');
+  unitSwitch.setAttribute('aria-label','Registreringsform for '+item.name);
+  const unitButtons=[['reps','Gentagelser'],['duration','Tid / stopur']].map(([value,label])=>{
+    const button=trainingElement('button',label);
+    button.type='button';
+    button.dataset.unit=value;
+    button.onclick=()=>{if(unit.disabled||unit.value===value)return;unit.value=value;unit.onchange();};
+    unitSwitch.appendChild(button);
+    return button;
+  });
   const grid=trainingElement('div');
   grid.className='program-set-grid';
   const stopwatch=trainingElement('div');
@@ -2522,7 +2609,7 @@ function createProgramCard(item,source){
   actions.className='program-set-actions';
   actions.append(add,removeMode);
   const itemWithSource={...item,source};
-  const card={row,item:itemWithSource,key,draft,grid,unit,add,removeMode,removeHint,status,stopwatch,previous:[]};
+  const card={row,item:itemWithSource,key,draft,grid,unit,unitButtons,add,removeMode,removeHint,status,stopwatch,previous:[]};
   removeMode.onclick=()=>{
     setProgramRemoveMode(card,!card.removingSets);
     if(card.removingSets)grid.querySelector('.set-grid-remove:not(:disabled)')?.focus();
@@ -2559,7 +2646,7 @@ function createProgramCard(item,source){
     setProgramRemoveMode(card,false);
     status.textContent='En sætrække er tilføjet.';
   };
-  row.append(unit,stopwatch,removeHint,grid,actions,status,history);
+  body.append(unit,unitSwitch,stopwatch,removeHint,grid,actions,status,history);
   if(source==='client'){
     const options=trainingElement('details');
     options.className='exercise-options';
@@ -2569,7 +2656,7 @@ function createProgramCard(item,source){
     remove.disabled=removingExercises.has(item.id);
     remove.onclick=()=>removeOwnExercise(item,remove);
     options.append(trainingElement('summary','Valg for '+item.name),remove);
-    row.appendChild(options);
+    body.appendChild(options);
   }
   renderSetRows(card);
   return card;
@@ -2586,8 +2673,8 @@ function renderTrainingExercises(){
   ]){
     container.replaceChildren();
     if(!items.length)show(container.id,[emptyMessage]);
-    for(const item of items){
-      const card=createProgramCard(item,source);
+    for(const [index,item] of items.entries()){
+      const card=createProgramCard(item,source,index===0);
       trainingCards.set(card.key,card);
       container.appendChild(card.row);
       trainingVisibility.observe(card.row);
@@ -3019,6 +3106,7 @@ function setTrainingBusy(busy){
     const saved=(setsForTrainingDate.get(card.key)??[]).length;
     card.grid.querySelectorAll('.set-grid-save').forEach((button,index)=>{button.disabled=busy||index!==0||loadedTrainingDate!==$('trainingDate').value;});
     card.unit.disabled=busy||saved>0;
+    syncProgramUnit(card);
     card.add.disabled=busy||Math.max(saved,card.draft.count)>=100;
     card.removeMode.disabled=busy||Math.max(saved,card.draft.count)===0;
     card.grid.querySelectorAll('.set-grid-remove').forEach(button=>{
