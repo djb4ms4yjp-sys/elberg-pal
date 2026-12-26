@@ -555,7 +555,7 @@ footer{color:#8e9db0}
 </div>
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
-<h2>Mit træningsprogram</h2>
+<div class="meal-heading"><h2>Mit træningsprogram</h2><button type="button" class="quiet" id="refreshCoachProgram">Opdatér program</button></div><p id="refreshCoachProgramStatus" class="muted" role="status" aria-live="polite"></p>
 <details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
@@ -2904,12 +2904,9 @@ function renderHomeExercises(){
 }
 const customExercise=row=>({...row,customId:row.id,id:'custom-'+row.id,category:'Mine egne øvelser'});
 
-async function setupTraining(plan,dayAssignments){
-  clientExercises=[];
-  customExercisesAvailable=false;
-  catalogSelection();
+function normalizeCoachPlan(plan,dayAssignments={}){
   const duplicateNames=new Map();
-  coachExercises=plan.filter(item=>item&&typeof item.name==='string'&&item.name.trim()).map(item=>{
+  return plan.filter(item=>item&&typeof item.name==='string'&&item.name.trim()).map(item=>{
     const normalized=exerciseKey(item.name);
     const count=(duplicateNames.get(normalized)||0)+1;
     duplicateNames.set(normalized,count);
@@ -2917,6 +2914,12 @@ async function setupTraining(plan,dayAssignments){
     const day=Object.hasOwn(dayAssignments,id)?dayAssignments[id]:item.trainingDay;
     return {...item,id,trainingDay:typeof day==='string'?day.trim():''};
   });
+}
+async function setupTraining(plan,dayAssignments){
+  clientExercises=[];
+  customExercisesAvailable=false;
+  catalogSelection();
+  coachExercises=normalizeCoachPlan(plan,dayAssignments);
   const client=userId;
   clientTrainingDayNames=new Map();
   if(coachExercises.some(item=>item.trainingDay))await loadClientTrainingDayNames(client);
@@ -3287,7 +3290,7 @@ function setTrainingBusy(busy){
   changingTraining=busy;
   for(const {button} of trainingDayCards.values())button.disabled=busy;
   $('changeTrainingDay').disabled=busy;
-  for(const id of ['trainingDate','refreshTrainingSets'])$(id).disabled=busy;
+  for(const id of ['trainingDate','refreshTrainingSets','refreshCoachProgram'])$(id).disabled=busy;
   for(const card of trainingCards.values()){
     const saved=(setsForTrainingDate.get(card.key)??[]).length;
     card.grid.querySelectorAll('.set-grid-save').forEach((button,index)=>{button.disabled=busy||index!==0||loadedTrainingDate!==$('trainingDate').value;});
@@ -3381,7 +3384,48 @@ $('trainingDate').onchange=()=>{
   renderTrainingExercises();
   void loadTrainingSets();
 };
+
 $('refreshTrainingSets').onclick=refreshTraining;
+let refreshingCoachProgram=false;
+function hasPendingTrainingDraft(){
+  const date=$('trainingDate').value;
+  return [...trainingDrafts].some(([key,draft])=>{
+    try{if(JSON.parse(key)[0]!==date)return false;}catch{return false;}
+    return draft.rows.some(row=>row&&(row.weight!==''&&row.weight!=null||row.amount!==''&&row.amount!=null||row.startedAt!=null));
+  });
+}
+async function refreshCoachProgram(){
+  if(!userId||!trainingEnabled||changingTraining||addingExercise||removingExercises.size||savingClientDayName||refreshingCoachProgram)return;
+  const account=userId,status=$('refreshCoachProgramStatus');
+  // Do not interrupt a set entry or running stopwatch. Saved sets stay in their own table.
+  if(hasPendingTrainingDraft()){
+    status.textContent='Gem eller ryd igangværende sæt, før du opdaterer programmet.';return;
+  }
+  refreshingCoachProgram=true;setTrainingBusy(true);status.textContent='Henter din coachs program…';
+  try{
+    const [plan,days]=await Promise.all([api.rpc('get_client_tracking_plan'),api.rpc('get_client_training_days')]);
+    if(userId!==account)return;
+    if(plan.error||!Array.isArray(plan.data?.exercises))throw plan.error||Error('Ingen plan');
+    if(days.error)throw days.error;
+    if(plan.data.training_enabled===false){status.textContent='Din træningsadgang er ændret. Log ind igen.';return;}
+    const next=normalizeCoachPlan(plan.data.exercises,days.data??{});
+    const oldDay=selectedTrainingDay;
+    await loadClientTrainingDayNames(account);
+    if(userId!==account)return;
+    if(hasPendingTrainingDraft()){status.textContent='Gem eller ryd igangværende sæt, før du opdaterer programmet.';return;}
+    // Reset only unused coach drafts for this date. Saved sets and own exercises
+    // are untouched, and pending entries on other dates are retained.
+    for(const [key] of trainingDrafts){try{const [date,ref]=JSON.parse(key);if(date===$('trainingDate').value&&ref.startsWith('coach:'))trainingDrafts.delete(key);}catch{}}
+    coachExercises=next;
+    closeTrainingVideos();setTrainingDayOptions();
+    if(trainingDayCards.has(oldDay)){selectedTrainingDay=oldDay;showSelectedTrainingDay();}
+    renderTrainingExercises();await refreshTraining();
+    status.textContent='Programmet er opdateret · '+next.length+' øvelser.';
+  }catch{if(userId===account)status.textContent='Kunne ikke hente programmet. Prøv igen.';}
+  finally{refreshingCoachProgram=false;setTrainingBusy(false);}
+}
+$('refreshCoachProgram').onclick=refreshCoachProgram;
+
 $('loginBox').onsubmit=async e=>{
 e.preventDefault();
 $('login').disabled=true;
