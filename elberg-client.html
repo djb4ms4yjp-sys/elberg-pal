@@ -296,6 +296,19 @@ footer{color:#8e9db0}
 .coach-follow-note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--edge);border-radius:10px;padding:12px}
 #coachFollowupStatus:empty{display:none}#refreshCoachFollowup{margin:0;font-size:.8rem;min-height:40px}
 .coach-weight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.program-exercise-title .exercise-demo-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:0;min-height:44px;background:transparent;border:0;color:var(--accent);font:inherit;text-align:left;overflow-wrap:anywhere;box-shadow:none}
+.exercise-demo-trigger span:first-child{min-width:0}.exercise-demo-trigger .exercise-demo-icon{flex:none;color:var(--muted);font-size:.77rem;white-space:nowrap;font-weight:600}
+#exerciseDemoDialog{box-sizing:border-box;width:min(94vw,560px);max-width:560px;max-height:88vh;max-height:88dvh;overflow:auto;padding:16px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:18px;box-shadow:0 12px 50px #0009}
+#exerciseDemoDialog::backdrop{background:#050a14c9}
+.exercise-demo-heading{display:flex;align-items:start;gap:10px;justify-content:space-between;margin-bottom:12px}
+.exercise-demo-heading h2{margin:0;color:var(--accent);overflow-wrap:anywhere;font-size:1.15rem;min-width:0}
+.exercise-demo-heading button{width:auto;min-width:65px;margin:0;padding:8px;flex-shrink:0;min-height:44px;font-size:.85rem}
+#exerciseDemoMedia:not(:empty){border-radius:12px;background:#f4f4f4;overflow:hidden}
+#exerciseDemoMedia img,#exerciseDemoMedia video{display:block;width:100%;max-height:min(56vh,480px);object-fit:contain;background:#f4f4f4}
+#exerciseDemoMedia iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#111}#exerciseDemoMedia iframe.elberg-animation-frame{height:min(56vh,480px);min-height:320px;aspect-ratio:auto;background:#0b1220}#exerciseDemoMedia video.elberg-approved-video{aspect-ratio:4/3;background:#a3a8b1}.animation-credit{font-size:.72rem;color:var(--muted);line-height:1.45}.animation-credit a{color:var(--accent)}
+#exerciseDemoDescription{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+#exerciseDemoExternal{display:inline-block;color:var(--accent);padding:10px 0}
+#exerciseDemoStatus:empty{display:none}
 </style>
 </head>
 <body>
@@ -543,7 +556,7 @@ footer{color:#8e9db0}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <h2>Mit træningsprogram</h2>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Hvis øvelsen har en video, kan du åbne den med Se video.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -596,12 +609,12 @@ footer{color:#8e9db0}
 <input id="exerciseSearch" type="search" placeholder="F.eks. roning eller ryg">
 <div class="catalog-video-filter">
 <input id="exerciseVideoOnly" type="checkbox">
-<label for="exerciseVideoOnly">Vis kun øvelser med video</label>
+<label for="exerciseVideoOnly">Vis kun øvelser med video eller animation</label>
 </div>
 <label for="catalogExercise">Vælg øvelse</label>
 <select id="catalogExercise"></select>
 <p id="catalogDescription" class="muted"></p>
-<a id="catalogExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
+<a id="catalogExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a><p><a href="elberg-animation/index.html" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Se hele animationsbiblioteket (179 øvelser)</a></p>
 <button id="addTrainingExercise" type="button" disabled>Tilføj som egen øvelse</button>
 <p id="catalogStatus" class="muted" role="status"></p>
 </details>
@@ -687,8 +700,20 @@ footer{color:#8e9db0}
 
 <footer>NEVER TOO OLD</footer>
 </main>
+<dialog id="exerciseDemoDialog" aria-labelledby="exerciseDemoTitle">
+  <div class="exercise-demo-heading">
+    <h2 id="exerciseDemoTitle"></h2>
+    <button type="button" class="quiet" id="exerciseDemoClose" aria-label="Luk øvelsesvisning">Luk ×</button>
+  </div>
+  <div id="exerciseDemoMedia"></div>
+  <p id="exerciseDemoStatus" class="muted" role="status"></p>
+  <div id="exerciseDemoInstructions" hidden><h3>Sådan udføres øvelsen</h3><p id="exerciseDemoDescription"></p></div>
+  <a id="exerciseDemoExternal" target="_blank" rel="noopener noreferrer" hidden>Åbn medie i ny fane</a>
+  <a id="exerciseDemoLibrary" target="_blank" rel="noopener noreferrer" hidden>Åbn animation i ny fane</a><p class="animation-credit" id="exerciseDemoCredit" hidden>3D-model og bevægelse: <a href="https://muscle.fyi" target="_blank" rel="noopener">muscle.fyi</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (Gauthier Kervyn og Marcin Zielinski) · <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener">BodyParts3D, © Database Center for Life Science</a> · <a href="elberg-animation/model/LICENSE-model.md" target="_blank" rel="noopener">Kilde og licens</a>. Skematisk muskelmarkering.</p>
+</dialog>
 
 <script src="elberg-foods.js"></script>
+<script src="elberg-animations.js?v=1"></script>
 <script src="elberg-chat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2321,59 +2346,118 @@ function showExerciseVideo(id,value){
   return Boolean(url);
 }
 
-function closeTrainingVideos(except){
-  for(const video of document.querySelectorAll('.training-video[open]')){
-    if(video!==except)video.open=false;
+function closeTrainingVideos(){
+  const dialog=$('exerciseDemoDialog');
+  if(dialog.open)dialog.close();
+  $('exerciseDemoMedia').replaceChildren();
+}
+function exerciseMediaKind(address){
+  if(/\.(gif|webp|apng|png|jpe?g)$/i.test(address.pathname))return 'image';
+  if(/\.(mp4|webm|ogg|ogv|m4v)$/i.test(address.pathname))return 'video';
+  return 'link';
+}
+function youtubeExerciseId(address){
+  const host=address.hostname;
+  const id=host==='youtu.be'?address.pathname.split('/')[1]:
+    ['youtube.com','www.youtube.com','m.youtube.com'].includes(host)
+      ?address.searchParams.get('v')??address.pathname.match(/^\/(?:shorts|embed)\/([^/]+)/)?.[1]:'';
+  return /^[A-Za-z0-9_-]{11}$/.test(id??'')?id:'';
+}
+function libraryAnimation(item){
+  return item?(window.ElbergAnimations?.find(item)||window.ElbergAnimations?.find(exerciseCatalogEntry(item))||null):null;
+}
+function hasExerciseMedia(item){
+  return Boolean(libraryAnimation(item)||exerciseVideoUrl(item?.video_url));
+}
+function catalogAnimationLink(id,item){
+  const link=$(id);link.onclick=null;
+  const animation=item?libraryAnimation(item):null;
+  if(animation){
+    link.hidden=false;link.href=window.ElbergAnimations.viewer(animation);link.textContent='Se animation';
+    link.onclick=e=>{e.preventDefault();openExerciseDemo(item)};
+  }else{
+    link.textContent='Se video';showExerciseVideo(id,item?.video_url);
   }
 }
-
-function createTrainingVideo(url,name){
-  const address=new URL(url);
-  const host=address.hostname;
-  let youtubeId='';
-  if(host==='youtu.be')youtubeId=address.pathname.split('/')[1]??'';
-  if(['youtube.com','www.youtube.com','m.youtube.com'].includes(host)){
-    youtubeId=address.searchParams.get('v')??address.pathname.match(/^\/(?:shorts|embed)\/([^/]+)/)?.[1]??'';
+function openExerciseDemo(item){
+  const dialog=$('exerciseDemoDialog');
+  const mediaContainer=$('exerciseDemoMedia');
+  const status=$('exerciseDemoStatus');
+  const external=$('exerciseDemoExternal');
+  mediaContainer.replaceChildren();
+  status.textContent='';
+  $('exerciseDemoTitle').textContent=item.name;
+  const catalog=exerciseCatalogEntry(item);
+  const description=item.description||catalog?.description||'';
+  $('exerciseDemoDescription').textContent=description;
+  $('exerciseDemoInstructions').hidden=!description;
+  const url=exerciseVideoUrl(item.video_url)||exerciseVideoUrl(catalog?.video_url);
+  const animation=libraryAnimation(item);
+  const libraryLink=$('exerciseDemoLibrary');const credit=$('exerciseDemoCredit');
+  libraryLink.hidden=!animation;credit.hidden=!animation;
+  if(animation){
+    libraryLink.href=window.ElbergAnimations.viewer(animation);
+    external.hidden=!url;external.textContent='Åbn coachens/videoens eksisterende link';
+    if(url)external.href=url;else external.removeAttribute('href');
+    const video=window.ElbergAnimations.video(animation);
+    let media;
+    if(video){media=document.createElement('video');media.src=video;media.controls=true;media.autoplay=true;media.loop=true;media.muted=true;media.playsInline=true;media.preload='metadata';media.className='elberg-approved-video';}
+    else{media=document.createElement('iframe');media.src=window.ElbergAnimations.viewer(animation)+'&embed=1';media.title='Anatomisk animation: '+item.name;media.className='elberg-animation-frame';media.loading='lazy';}
+    media.addEventListener('error',()=>{if(media.isConnected)status.textContent='Animationen kunne ikke indlæses. Åbn den i en ny fane.'});
+    mediaContainer.appendChild(media);
+    if(!dialog.open)dialog.showModal();
+    return;
   }
-  const youtube=/^[A-Za-z0-9_-]{11}$/.test(youtubeId);
-  const direct=/\.(mp4|webm|ogg)$/i.test(address.pathname);
-  const link=document.createElement('a');
-  link.href=url;
-  link.target='_blank';
-  link.rel='noopener noreferrer';
-  link.setAttribute('aria-label','Se video: '+name);
-  if(!youtube&&!direct){
-    link.className='training-video';
-    link.textContent='Se video';
-    return link;
-  }
-  const details=document.createElement('details');
-  details.className='training-video';
-  const summary=document.createElement('summary');
-  summary.textContent='Se video';
-  summary.setAttribute('aria-label','Se video: '+name);
-  const player=document.createElement('div');
-  link.textContent='Åbn video i ny fane';
-  details.append(summary,player,link);
-  details.addEventListener('toggle',()=>{
-    player.replaceChildren();
-    if(!details.open)return;
-    closeTrainingVideos(details);
-    const media=document.createElement(youtube?'iframe':'video');
+  external.textContent='Åbn medie i ny fane';
+  external.hidden=!url;
+  if(url){
+    external.href=url;
+    const address=new URL(url);
+    const youtube=youtubeExerciseId(address);
+    const kind=exerciseMediaKind(address);
+    let media;
     if(youtube){
-      media.src='https://www.youtube-nocookie.com/embed/'+youtubeId;
-      media.title='Video: '+name;
+      media=document.createElement('iframe');
+      media.src='https://www.youtube-nocookie.com/embed/'+youtube;
+      media.title='Demonstration: '+item.name;
       media.allowFullscreen=true;
-    }else{
+    }else if(kind==='image'){
+      media=document.createElement('img');
+      media.alt='Demonstration af '+item.name;
+      media.src=url;
+    }else if(kind==='video'){
+      media=document.createElement('video');
       media.src=url;
       media.controls=true;
+      media.autoplay=true;
+      media.loop=true;
+      media.muted=true;
       media.playsInline=true;
       media.preload='metadata';
+    }else{
+      status.textContent='Dette medie åbnes via linket nedenunder.';
     }
-    player.appendChild(media);
-  });
-  return details;
+    if(media){
+      media.addEventListener('error',()=>{
+        if(media.isConnected)status.textContent='Mediet kunne ikke indlæses. Prøv at åbne det i en ny fane.';
+      });
+      mediaContainer.appendChild(media);
+    }
+  }else{
+    external.removeAttribute('href');
+    status.textContent='Der er endnu ikke tilknyttet en demonstration til denne øvelse.';
+  }
+  if(!dialog.open)dialog.showModal();
 }
+$('exerciseDemoClose').onclick=closeTrainingVideos;
+$('exerciseDemoDialog').addEventListener('close',()=>{
+  if(!$('exerciseDemoDialog').open)$('exerciseDemoMedia').replaceChildren();
+});
+$('exerciseDemoDialog').addEventListener('click',event=>{
+  if(event.target!==$('exerciseDemoDialog'))return;
+  const bounds=event.target.getBoundingClientRect();
+  if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)closeTrainingVideos();
+});
 
 const trainingDrafts=new Map();
 const trainingCards=new Map();
@@ -2623,8 +2707,20 @@ function createProgramCard(item,source){
   trainingDrafts.set(draftKey,draft);
   const row=trainingElement('article');
   row.className='program-exercise';
-  const label=trainingElement('h3',item.name);
+  const label=trainingElement('h3');
   label.className='program-exercise-title';
+  const trigger=trainingElement('button');
+  trigger.type='button';
+  trigger.className='exercise-demo-trigger';
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.setAttribute('aria-label','Se demonstration: '+item.name);
+  const triggerName=trainingElement('span',item.name);
+  const triggerIcon=trainingElement('span',libraryAnimation(item)?'▶ Animation':'Se øvelse ›');
+  triggerIcon.className='exercise-demo-icon';
+  triggerIcon.setAttribute('aria-hidden','true');
+  trigger.append(triggerName,triggerIcon);
+  trigger.onclick=()=>openExerciseDemo(item);
+  label.appendChild(trigger);
   const target=source==='coach'&&item.reps!=null;
   row.appendChild(label);
   const body=trainingElement('div');
@@ -2645,16 +2741,7 @@ function createProgramCard(item,source){
     note.className='muted';
     body.appendChild(note);
   }
-  const catalog=exerciseCatalogEntry(item);
-  const video=exerciseVideoUrl(item.video_url)||exerciseVideoUrl(catalog?.video_url);
-  if(video)body.appendChild(createTrainingVideo(video,item.name));
-  const description=item.description||catalog?.description;
-  if(description&&description!==item.note){
-    const details=trainingElement('details');
-    details.className='exercise-options';
-    details.append(trainingElement('summary','Sådan udføres øvelsen'),trainingElement('p',description));
-    body.appendChild(details);
-  }
+
   const unit=trainingElement('select');
   unit.setAttribute('aria-label','Registrér gentagelser eller tid for '+item.name);
   unit.append(new Option('Gentagelser','reps'),new Option('Tid i sekunder','duration'));
@@ -2769,14 +2856,14 @@ function renderTrainingExercises(){
 function catalogSelection(){
   const exercise=trainingCatalog.get($('catalogExercise').value);
   $('catalogDescription').textContent=exercise?.description??'';
-  showExerciseVideo('catalogExerciseVideo',exercise?.video_url);
-  const added=clientExercises.some(item=>item.id===exercise?.id);
+  catalogAnimationLink('catalogExerciseVideo',exercise);
+  const added=clientExercises.some(item=>item.id===exercise?.id||(exercise?.localAnimation&&libraryAnimation(item)?.id===exercise.animationId));
   $('addTrainingExercise').textContent=added?'Øvelsen er tilføjet':'Tilføj som egen øvelse';
-  $('addTrainingExercise').disabled=addingExercise||!exercise||added;
+  $('addTrainingExercise').disabled=addingExercise||!exercise||added||(exercise.localAnimation&&!customExercisesAvailable);
   const home=trainingCatalog.get($('homeExercise').value);
   const homeAdded=clientExercises.some(item=>item.id===home?.id);
   $('homeDescription').textContent=home?.description??'';
-  showExerciseVideo('homeExerciseVideo',home?.video_url);
+  catalogAnimationLink('homeExerciseVideo',home);
   $('addHomeExercise').textContent=homeAdded?'Øvelsen er tilføjet':'Tilføj hjemmeøvelse';
   $('addHomeExercise').disabled=addingExercise||!home||homeAdded;
   $('saveCustomExercise').disabled=addingExercise||!customExercisesAvailable;
@@ -2790,8 +2877,8 @@ function renderExerciseCatalog(){
   select.replaceChildren(new Option('Vælg øvelse',''));
   const groups=new Map();
   for(const item of trainingCatalog.values()){
-    const searchable=exerciseKey(item.name+' '+item.category);
-    if(!query.every(word=>searchable.includes(word))||(videoOnly&&!exerciseVideoUrl(item.video_url)))continue;
+    const searchable=exerciseKey(item.name+' '+item.category+' '+(libraryAnimation(item)?.aliases||[]).join(' '));
+    if(!query.every(word=>searchable.includes(word))||(videoOnly&&!hasExerciseMedia(item)))continue;
     if(!groups.has(item.category)){
       const group=document.createElement('optgroup');
       group.label=item.category;
@@ -2846,6 +2933,7 @@ async function setupTraining(plan,dayAssignments){
     ]);
     if(userId!==client)return;
     if(catalog.error||extras.error)throw catalog.error||extras.error;
+    trainingCatalog.clear();
     for(const item of catalog.data)trainingCatalog.set(item.id,item);
     clientExercises=extras.data.map(row=>trainingCatalog.get(row.exercise_id)).filter(Boolean);
     customExercisesAvailable=!custom.error;
@@ -2857,6 +2945,13 @@ async function setupTraining(plan,dayAssignments){
       }
     }
     $('customExerciseStatus').textContent=custom.error?'Egne øvelser kunne ikke hentes.':'';
+    if(window.ElbergAnimations){
+      for(const [id,item] of trainingCatalog)if(item.localAnimation)trainingCatalog.delete(id);
+      const linked=new Set([...trainingCatalog.values()].map(item=>libraryAnimation(item)?.id).filter(Boolean));
+      for(const a of window.ElbergAnimations.list)if(!linked.has(a.id)){
+        const id='ehp-animation:'+a.id;trainingCatalog.set(id,{id,name:a.name,category:'Animation · '+a.category,description:'Animeret øvelsesdemonstration.',animationId:a.id,localAnimation:true});
+      }
+    }
     renderExerciseCatalog();
     renderHomeExercises();
     renderTrainingExercises();
@@ -2879,17 +2974,24 @@ $('addHomeExercise').onclick=()=>addCatalogExercise('homeExercise','homeExercise
 
 async function addCatalogExercise(selectId,statusId){
   const exercise=trainingCatalog.get($(selectId).value);
-  if(!userId||!exercise||changingTraining||addingExercise||clientExercises.some(item=>item.id===exercise.id))return;
+  if(!userId||!exercise||changingTraining||addingExercise||clientExercises.some(item=>item.id===exercise.id||(exercise.localAnimation&&libraryAnimation(item)?.id===exercise.animationId)))return;
+  if(exercise.localAnimation&&!customExercisesAvailable)return;
   addingExercise=true;
   catalogSelection();
   try{
-    if(exercise.customId){
+    let added=exercise;
+    if(exercise.localAnimation){
+      const client=userId;
+      const {data,error}=await api.from('client_custom_exercises').insert({client_id:client,name:exercise.name,description:exercise.description,video_url:window.ElbergAnimations.viewer(libraryAnimation(exercise))}).select('id,name,description,video_url').single();
+      if(error)throw error;if(client!==userId)return;
+      added=customExercise(data);trainingCatalog.set(added.id,added);trainingCatalog.delete(exercise.id);renderExerciseCatalog();
+    }else if(exercise.customId){
       await setCustomExerciseActive(exercise,true);
     }else{
       const {error}=await api.from('client_extra_exercises').insert({exercise_id:exercise.id});
       if(error&&error.code!=='23505')throw error;
     }
-    clientExercises.push(exercise);
+    clientExercises.push(added);
     renderTrainingExercises();
     $('ownTrainingExercises').open=true;
     $(statusId).textContent=exercise.name+' er tilføjet.';
