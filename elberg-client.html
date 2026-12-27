@@ -310,6 +310,24 @@ footer{color:#8e9db0}
 #exerciseDemoExternal{display:inline-block;color:var(--accent);padding:10px 0}
 #exerciseDemoStatus:empty{display:none}
  .recipe-client-group{margin:8px 0}.recipe-client-dish{white-space:normal;overflow-wrap:anywhere;padding:12px 4px}.recipe-client-dish p{margin:5px 0}.recipe-client-dish ul{margin:8px 0;padding-left:22px}.recipe-client-dish strong{color:var(--accent,#e0ad54)}#refreshClientRecipePlan{margin:8px 0}
+
+.program-plan.has-pause{grid-template-columns:repeat(3,minmax(0,1fr))}
+.program-pause-tile strong{color:var(--accent)}
+.program-pause-tile small{display:block;line-height:1.15}
+#restTimerPanel:not([hidden]){position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:min(680px,calc(100% - 24px));padding:12px 14px;background:#17263a;border:1px solid var(--accent);border-radius:13px;box-shadow:0 6px 24px #0008;color:var(--ink)}
+#portal.rest-timer-active{padding-bottom:calc(235px + env(safe-area-inset-bottom))}
+#portal.rest-timer-active :is(button,input,select,textarea,summary){scroll-margin-bottom:220px}
+.rest-timer-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rest-timer-text{min-width:0;flex:1}
+.rest-timer-text strong{display:block;font-size:.95rem;color:var(--accent)}
+.rest-timer-text small{display:block;margin-top:3px;color:var(--muted);overflow-wrap:anywhere;font-size:.8rem}
+#restTimeDisplay{font-size:clamp(1.7rem,6vw,2.2rem);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
+#restTimerProgress{width:100%;height:7px;display:block;margin:9px 0;accent-color:var(--accent)}
+.rest-timer-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.rest-timer-actions button{margin:0;min-height:38px;padding:7px;font-size:.8rem}
+#restTimerPanel.rest-complete{border-color:#6ad7a8;background:#16332f}.rest-complete #restTimeDisplay,.rest-complete #restTimerHeading{color:#86e2bd}
+.rest-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:350px){.program-plan.has-pause{grid-template-columns:repeat(2,minmax(0,1fr))}.program-plan .program-pause-tile{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -557,7 +575,7 @@ footer{color:#8e9db0}
 </div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <div class="meal-heading"><h2>Mit træningsprogram</h2><button type="button" class="quiet" id="refreshCoachProgram">Opdatér program</button></div><p id="refreshCoachProgramStatus" class="muted" role="status" aria-live="polite"></p>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Når coachen har angivet en pause, tæller en separat pausetimer automatisk ned efter et gemt sæt, hvis der er flere sæt tilbage. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -697,6 +715,12 @@ footer{color:#8e9db0}
 <button type="button" class="quiet secondary" data-chat-refresh hidden>Opdatér beskeder</button>
 </div>
 </section>
+<div id="restTimerPanel" class="rest-timer" hidden aria-label="Pausetimer">
+ <div class="rest-timer-main"><div class="rest-timer-text"><strong id="restTimerHeading">Pause mellem sæt</strong><small id="restExerciseName"></small></div><strong id="restTimeDisplay" role="timer" aria-label="Tid tilbage">00:00</strong></div>
+ <progress id="restTimerProgress" max="1" value="0" aria-label="Pausens forløb"></progress>
+ <div class="rest-timer-actions"><button type="button" class="quiet" id="restSoundToggle" aria-pressed="true">Lyd til</button><button type="button" class="quiet" id="restTimerAction">Spring pause over</button></div>
+ <span id="restTimerAnnouncement" class="rest-visually-hidden" role="status" aria-live="polite"></span>
+</div>
 </div>
 
 <footer>NEVER TOO OLD</footer>
@@ -2505,6 +2529,138 @@ function trainingElement(tag,text=''){
   return element;
 }
 
+// The tracking-plan RPC already exposes note. Keep the pause in both the
+// coach's structured program record and a readable note line, so old schemas
+// and copied training templates carry it without a database migration.
+function restSecondsOf(item){
+ const explicit=item?.restSeconds;
+ if(explicit!==undefined&&explicit!==null&&explicit!==''&&Number.isInteger(Number(explicit))&&Number(explicit)>=0&&Number(explicit)<=1800)return Number(explicit);
+ const note=String(item?.note??'');
+ // Canonical coach field has precedence, including an explicit zero.
+ const canonical=note.match(/(?:^|\n)Pause mellem sæt:\s*(\d+)\s*sek\.?\s*(?=\n|$)/i);
+ if(canonical&&Number(canonical[1])<=1800)return Number(canonical[1]);
+ // Read existing notes such as "Pause: 60 sek.", "2 min pause" or "1:30 hvile".
+ // A range is not a single prescribed timer; leave it unset until coach chooses.
+ if(/\b(?:pause(?:\s+mellem\s+sæt)?|hvile|rest)\s*[:=]?\s*\d+\s*[-–]\s*\d+/i.test(note))return null;
+ const combined=note.match(/\b(?:pause(?:\s+mellem\s+sæt)?|hvile|rest)\s*[:=]?\s*(\d+)\s*(?:min(?:ut(?:ter)?)?|m)\.?\s*(\d+)\s*(?:sek(?:und(?:er)?)?|sec|s)\b/i);
+ if(combined){const x=Number(combined[1])*60+Number(combined[2]);return x<=1800?x:null;}
+ const forward=note.match(/\b(?:pause(?:\s+mellem\s+sæt)?|hvile|rest)\s*[:=–-]?\s*(\d{1,4}(?::\d{2})?(?:[,.]\d+)?)(?:\s*)(min(?:ut(?:ter)?)?|m|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|s)?\b/i);
+ const reverse=note.match(/\b(\d{1,4}(?::\d{2})?(?:[,.]\d+)?)\s*(min(?:ut(?:ter)?)?|m|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|s)\.?\s*(?:pause|hvile|rest)\b/i);
+ const match=forward||reverse;
+ if(!match)return null;
+ let seconds;
+ if(match[1].includes(':')){const [m,s]=match[1].split(':').map(Number);if(s>=60)return null;seconds=m*60+s;}
+ else seconds=Math.round(Number(match[1].replace(',','.'))*(match[2]?.toLowerCase().startsWith('m')?60:1));
+ return Number.isInteger(seconds)&&seconds>=0&&seconds<=1800?seconds:null;
+}
+function restNoteWithoutCanonical(note){
+ return String(note??'').replace(/(?:^|\n)Pause mellem sæt:\s*\d+\s*sek\.?[ \t]*(?=\n|$)/gi,'').trim();
+}
+function restNote(note,seconds){
+ const body=restNoteWithoutCanonical(note);
+ return seconds===null?body:'Pause mellem sæt: '+seconds+' sek.'+(body?'\n'+body:'');
+}
+
+// Real clock deadline rather than a decrementing counter: switching tabs or
+// re-rendering the set cards cannot make the pause run slowly.
+let restCountdown=null,restInterval=null,restAudio=null;
+let restSoundEnabled=true;
+try{restSoundEnabled=localStorage.getItem('elberg-rest-sound')!=='off'}catch{}
+function renderRestSoundButton(){
+ const b=$('restSoundToggle');
+ b.textContent=restSoundEnabled?'Lyd til':'Lyd fra';
+ b.setAttribute('aria-pressed',String(restSoundEnabled));
+}
+function unlockRestAudio(){
+ if(!restSoundEnabled)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
+  if(!restAudio||restAudio.state==='closed')restAudio=new Audio();
+  if(restAudio.state==='suspended'||restAudio.state==='interrupted')void restAudio.resume().catch(()=>{});
+ }catch{}
+}
+function playRestChime(){
+ if(!restSoundEnabled||!restAudio||restAudio.state!=='running')return;
+ try{
+  // A discreet original notification tone, not an external audio dependency.
+  const now=restAudio.currentTime;
+  [784,1046.5].forEach((frequency,i)=>{
+   const tone=restAudio.createOscillator(),gain=restAudio.createGain(),start=now+i*.14;
+   tone.type='sine';tone.frequency.value=frequency;
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(.12,start+.015);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+.25);
+   tone.connect(gain);gain.connect(restAudio.destination);tone.start(start);tone.stop(start+.27);
+  });
+ }catch{}
+}
+function restTime(seconds){
+ return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
+function stopRestCountdown(){
+ if(restInterval!==null)clearInterval(restInterval);
+ restInterval=null;restCountdown=null;
+ $('restTimerPanel').hidden=true;$('portal').classList.remove('rest-timer-active');
+}
+function updateRestCountdown(){
+ const t=restCountdown;
+ if(!t)return;
+ if(t.client!==userId){stopRestCountdown();return;}
+ const remaining=Math.max(0,Math.ceil((t.deadline-Date.now())/1000));
+ $('restTimeDisplay').textContent=restTime(remaining);
+ $('restTimerProgress').max=t.duration;$('restTimerProgress').value=t.duration-remaining;
+ if(remaining>0){
+   $('restTimerHeading').textContent='Pause mellem sæt';
+   $('restTimerAction').textContent='Spring pause over';
+ }else if(!t.confirmed){
+   $('restTimerHeading').textContent='Pause slut · gemmer sæt…';
+ }else if(!t.finished){
+   t.finished=true;
+   if(restInterval!==null)clearInterval(restInterval);restInterval=null;
+   $('restTimerHeading').textContent='Pausen er slut – klar til næste sæt';
+   $('restTimerPanel').classList.add('rest-complete');
+   $('restTimerAction').textContent='Luk';
+   $('restTimerAnnouncement').textContent='Pausen er slut. Du kan tage næste sæt.';
+   playRestChime();
+ }
+}
+function beginRestForSet(card,completedIndex,date){
+ // No rest alert when retrospectively logging yesterday's sets, or completing
+ // the last set in an exercise. A newly completed set supersedes any old timer.
+ if(date!==new Date().toLocaleDateString('sv-SE'))return null;
+ stopRestCountdown();
+ const pause=restSecondsOf(card.item);
+ if(!pause||completedIndex+1>=card.draft.count)return null;
+ unlockRestAudio(); // synchronous user gesture, before awaiting the database
+ const t={key:card.key,client:userId,date,completedIndex,duration:pause,deadline:Date.now()+pause*1000,confirmed:false,finished:false,setId:null};
+ restCountdown=t;
+ $('restTimerPanel').classList.remove('rest-complete');
+ $('restExerciseName').textContent=card.item.name+' · næste sæt '+(completedIndex+2);
+ $('restTimerAnnouncement').textContent='';
+ renderRestSoundButton();
+ $('restTimerPanel').hidden=false;$('portal').classList.add('rest-timer-active');
+ updateRestCountdown();restInterval=setInterval(updateRestCountdown,200);
+ return t;
+}
+function confirmRestSet(t,id){
+ if(!t||restCountdown!==t)return;
+ t.confirmed=true;t.setId=id;
+ updateRestCountdown();
+}
+function cancelRestSet(t){
+ if(t&&restCountdown===t)stopRestCountdown();
+}
+$('restTimerAction').onclick=stopRestCountdown;
+$('restSoundToggle').onclick=()=>{
+ restSoundEnabled=!restSoundEnabled;
+ try{localStorage.setItem('elberg-rest-sound',restSoundEnabled?'on':'off')}catch{}
+ if(restSoundEnabled)unlockRestAudio();
+ renderRestSoundButton();
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateRestCountdown()});
+window.addEventListener('pageshow',updateRestCountdown);
+
 function renderProgramStopwatch(card){
   const {draft,key,stopwatch}=card;
   clearInterval(card.stopwatchInterval);
@@ -2707,6 +2863,7 @@ async function saveProgramSet(card,weight,amount){
     training_date:date,exercise_ref:item.id,exercise_name:item.name.slice(0,160),source:item.source,
     weight_kg:weight,reps:draft.timed?null:amount,duration_seconds:draft.timed?amount:null
   };
+  const rest=beginRestForSet(card,(setsForTrainingDate.get(key)??[]).length,date);
   setTrainingBusy(true);
   card.status.textContent='Gemmer sæt…';
   try{
@@ -2717,8 +2874,10 @@ async function saveProgramSet(card,weight,amount){
     setsForTrainingDate.set(key,[...sets,{...row,id:data.id}]);
     renderSetRows(card);
     card.status.textContent='Sæt gemt.';
+    confirmRestSet(rest,data.id);
     await refreshTraining();
   }catch{
+    cancelRestSet(rest);
     card.status.textContent='Sættet kunne ikke gemmes. Opdatér loggen, før du prøver igen.';
   }finally{
     setTrainingBusy(false);
@@ -2764,10 +2923,17 @@ function createProgramCard(item,source){
       tile.append(trainingElement('strong',String(value)),trainingElement('small',name));
       plan.appendChild(tile);
     }
+    const seconds=restSecondsOf(item);
+    if(seconds>0){
+      const tile=trainingElement('div');tile.className='program-pause-tile';
+      tile.append(trainingElement('strong',restTime(seconds)),trainingElement('small','Pause mellem sæt'));
+      plan.appendChild(tile);plan.classList.add('has-pause');
+    }
     body.appendChild(plan);
   }
-  if(item.note){
-    const note=trainingElement('p',item.note);
+  const coachNote=restNoteWithoutCanonical(item.note);
+  if(coachNote){
+    const note=trainingElement('p',coachNote);
     note.className='muted';
     body.appendChild(note);
   }
@@ -3341,6 +3507,7 @@ async function deleteTrainingSet(id,card){
   try{
     const {error}=await api.from('client_training_sets').delete().eq('client_id',userId).eq('id',id).select('id').single();
     if(error)throw error;
+    if(restCountdown?.setId===id)stopRestCountdown();
     for(const [key,sets] of setsForTrainingDate){
       const index=sets.findIndex(row=>row.id===id);
       if(index<0)continue;
@@ -3408,6 +3575,7 @@ $('renameClientTrainingDayForm').onsubmit=async event=>{
   }
 };
 $('trainingDate').onchange=()=>{
+  stopRestCountdown();
   updateActiveTrainingDay();
   setsForTrainingDate=new Map();
   loadedTrainingDate=null;
@@ -3571,6 +3739,7 @@ $('save').disabled=false;
 $('refresh').onclick=history;
 
 $('logout').onclick=async()=>{
+stopRestCountdown();
 resetMealPhoto();
 followupRequest++;ownFollowups=[];coachFollowups=[];ownFollowupsLoaded=false;
 mealPhotoUsageRequest++;

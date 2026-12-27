@@ -306,7 +306,7 @@ a{color:var(--accent)}
 </details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
 <input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
 <datalist id="coachTrainingDays"></datalist>
-<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div>
+<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label for="exerciseRest">Pause mellem sæt (sekunder)</label><input id="exerciseRest" type="number" inputmode="numeric" min="0" max="1800" step="1" placeholder="F.eks. 90"><p class="muted">0 eller tomt felt = ingen fast pause. Klientens pausetimer starter automatisk efter hvert gemt sæt, når der er flere sæt tilbage.</p><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div>
 <div id="training-menu-library" data-sub-panel="training-menu:library" hidden>
 <div class="card"><h3>Mine træningsprogrammer</h3><label for="libraryProgramSearch">Søg program</label><input id="libraryProgramSearch" type="search" placeholder="F.eks. Full body">
 <label for="libraryProgramPick">Vælg gemt program</label><select id="libraryProgramPick"></select>
@@ -434,7 +434,7 @@ a{color:var(--accent)}
   }
   if(scroll)window.scrollTo(0,0);
 }
-const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}<p class="muted">${esc(x.note)}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p><small class="muted">${x.shareNote===true?'Noten er synlig for klienten':'Noten er kun synlig for coach'}</small>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
+const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}${restSecondsOf(x)>0?' · Pause '+esc(restSecondsOf(x))+' sek.':''}<p class="muted">${esc(restNoteWithoutCanonical(x.note))}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p><small class="muted">${x.shareNote===true?'Noten er synlig for klienten':'Noten er kun synlig for coach'}</small>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
 let exerciseCatalogRequest;
 let editingExercise='';
 let editingMeal='';
@@ -598,6 +598,38 @@ function renderCoachExercises(selected=''){
   renderCoachCatalogVideo();
 }
 
+// The tracking-plan RPC already exposes note. Keep the pause in both the
+// coach's structured program record and a readable note line, so old schemas
+// and copied training templates carry it without a database migration.
+function restSecondsOf(item){
+ const explicit=item?.restSeconds;
+ if(explicit!==undefined&&explicit!==null&&explicit!==''&&Number.isInteger(Number(explicit))&&Number(explicit)>=0&&Number(explicit)<=1800)return Number(explicit);
+ const note=String(item?.note??'');
+ // Canonical coach field has precedence, including an explicit zero.
+ const canonical=note.match(/(?:^|\n)Pause mellem sæt:\s*(\d+)\s*sek\.?\s*(?=\n|$)/i);
+ if(canonical&&Number(canonical[1])<=1800)return Number(canonical[1]);
+ // Read existing notes such as "Pause: 60 sek.", "2 min pause" or "1:30 hvile".
+ // A range is not a single prescribed timer; leave it unset until coach chooses.
+ if(/\b(?:pause(?:\s+mellem\s+sæt)?|hvile|rest)\s*[:=]?\s*\d+\s*[-–]\s*\d+/i.test(note))return null;
+ const combined=note.match(/\b(?:pause(?:\s+mellem\s+sæt)?|hvile|rest)\s*[:=]?\s*(\d+)\s*(?:min(?:ut(?:ter)?)?|m)\.?\s*(\d+)\s*(?:sek(?:und(?:er)?)?|sec|s)\b/i);
+ if(combined){const x=Number(combined[1])*60+Number(combined[2]);return x<=1800?x:null;}
+ const forward=note.match(/\b(?:pause(?:\s+mellem\s+sæt)?|hvile|rest)\s*[:=–-]?\s*(\d{1,4}(?::\d{2})?(?:[,.]\d+)?)(?:\s*)(min(?:ut(?:ter)?)?|m|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|s)?\b/i);
+ const reverse=note.match(/\b(\d{1,4}(?::\d{2})?(?:[,.]\d+)?)\s*(min(?:ut(?:ter)?)?|m|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|s)\.?\s*(?:pause|hvile|rest)\b/i);
+ const match=forward||reverse;
+ if(!match)return null;
+ let seconds;
+ if(match[1].includes(':')){const [m,s]=match[1].split(':').map(Number);if(s>=60)return null;seconds=m*60+s;}
+ else seconds=Math.round(Number(match[1].replace(',','.'))*(match[2]?.toLowerCase().startsWith('m')?60:1));
+ return Number.isInteger(seconds)&&seconds>=0&&seconds<=1800?seconds:null;
+}
+function restNoteWithoutCanonical(note){
+ return String(note??'').replace(/(?:^|\n)Pause mellem sæt:\s*\d+\s*sek\.?[ \t]*(?=\n|$)/gi,'').trim();
+}
+function restNote(note,seconds){
+ const body=restNoteWithoutCanonical(note);
+ return seconds===null?body:'Pause mellem sæt: '+seconds+' sek.'+(body?'\n'+body:'');
+}
+
 function resetCoachExercise(){
   editingExercise='';
   pickedExercise=null;
@@ -605,6 +637,7 @@ function resetCoachExercise(){
   for(const id of ['exercise','exerciseNote','coachExerciseSearch'])$(id).value='';
   $('sets').value='3';
   $('reps').value='8-12';
+  $('exerciseRest').value='';
   renderCoachExercises();
   text('coachExerciseDescription','');
   text('saveExercise','Tilføj øvelse');
@@ -621,7 +654,8 @@ function editCoachExercise(id){
   $('coachTrainingDay').value=item.trainingDay??'';
   $('sets').value=item.sets;
   $('reps').value=item.reps;
-  $('exerciseNote').value=item.note??'';
+  $('exerciseNote').value=restNoteWithoutCanonical(item.note);
+  $('exerciseRest').value=restSecondsOf(item)??'';
   $('coachExerciseSearch').value='';
   renderCoachExercises(item.catalogId);
   text('coachExerciseDescription',item.description??'');
@@ -650,12 +684,15 @@ $('exercise').oninput=()=>{
 $('cancelExerciseEdit').onclick=()=>{resetCoachExercise();setCoachSubpanel('training-menu','program')};
 $('saveExercise').onclick=()=>{
   const name=v('exercise').trim(),sets=n('sets'),reps=v('reps').trim();
+  const restText=v('exerciseRest').trim();
+  const rest=restText===''?restSecondsOf({note:v('exerciseNote')}):Number(restText);
+  if(rest!==null&&(!Number.isInteger(rest)||rest<0||rest>1800))return alert('Indtast pause i hele sekunder (0–1800).');
   if(!name||!Number.isInteger(sets)||sets<1||!reps)return alert('Indtast øvelsens navn, antal sæt og gentagelser.');
   const day=v('coachTrainingDay').trim();
   if(!account||(!activeTrainingTemplate()&&!db.clients.some(c=>c.id===draftTrainingClient)&&draftTrainingClient!=='general'))return;
   const priorDay=activeTrainingExercises().find(exercise=>
     exercise.trainingDay?.toLocaleLowerCase('da-DK')===day.toLocaleLowerCase('da-DK'));
-  const item={id:editingExercise||uid(),client:draftTrainingClient,name,sets,reps,note:v('exerciseNote').trim(),
+  const item={id:editingExercise||uid(),client:draftTrainingClient,name,sets,reps,restSeconds:rest,note:restNote(v('exerciseNote'),rest),
     trainingDay:priorDay?.trainingDay??day,
     catalogId:pickedExercise?.id??null,animationId:coachLibraryAnimation(pickedExercise||{name})?.id??null,description:pickedExercise?.description??''};
   const wasEditing=Boolean(editingExercise);
@@ -863,7 +900,7 @@ function activeTrainingTemplate(){return programLibrary().find(p=>p.id===trainin
 function activeTrainingExercises(){return activeTrainingTemplate()?.exercises??rows('exercises',v('trainingClient')||'general')}
 function programExerciseCopy(item,id=uid()){
   // Preserve all actual prescription fields, not source client identity or training history.
-  const copy={id,name:String(item.name??''),sets:item.sets,reps:item.reps,trainingDay:item.trainingDay??'',note:item.note??'',description:item.description??'',catalogId:item.catalogId??null,animationId:item.animationId??coachLibraryAnimation(item)?.id??null};
+  const copy={id,name:String(item.name??''),sets:item.sets,reps:item.reps,trainingDay:item.trainingDay??'',note:restNote(item.note,restSecondsOf(item)),restSeconds:restSecondsOf(item),description:item.description??'',catalogId:item.catalogId??null,animationId:item.animationId??coachLibraryAnimation(item)?.id??null};
   if(item.video_url)copy.video_url=item.video_url;
   return copy;
 }
@@ -903,7 +940,7 @@ function renderProgramLibrary(){
   else{
     const days=new Map();
     for(const item of p.exercises){const day=item.trainingDay||'Uden fast dag';if(!days.has(day))days.set(day,[]);days.get(day).push(item)}
-    $('libraryProgramPreview').innerHTML='<p class="muted">'+p.exercises.length+' øvelser · '+days.size+' træningsdage</p>'+[...days].map(([day,items])=>'<h4 class="template-preview-day">'+esc(day)+'</h4>'+items.map(x=>'<div class="template-preview-item"><strong>'+esc(x.name)+'</strong><span>'+esc(x.sets)+' × '+esc(x.reps)+'</span></div>').join('')).join('');
+    $('libraryProgramPreview').innerHTML='<p class="muted">'+p.exercises.length+' øvelser · '+days.size+' træningsdage</p>'+[...days].map(([day,items])=>'<h4 class="template-preview-day">'+esc(day)+'</h4>'+items.map(x=>'<div class="template-preview-item"><strong>'+esc(x.name)+'</strong><span>'+esc(x.sets)+' × '+esc(x.reps)+(restSecondsOf(x)>0?' · Pause '+esc(restSecondsOf(x))+' sek.':'')+'</span></div>').join('')).join('');
   }
   updateLibraryTransfer();
 }
