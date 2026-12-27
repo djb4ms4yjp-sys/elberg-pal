@@ -315,17 +315,14 @@ footer{color:#8e9db0}
 .program-pause-tile strong{color:var(--accent)}
 .program-pause-tile small{display:block;line-height:1.15}
 #restTimerPanel:not([hidden]){position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));width:min(680px,calc(100% - 24px));padding:12px 14px;background:#17263a;border:1px solid var(--accent);border-radius:13px;box-shadow:0 6px 24px #0008;color:var(--ink)}
-#portal.rest-timer-active{padding-bottom:calc(235px + env(safe-area-inset-bottom))}
-#portal.rest-timer-active :is(button,input,select,textarea,summary){scroll-margin-bottom:220px}
+#portal.rest-timer-active{padding-bottom:calc(184px + env(safe-area-inset-bottom))}
+#portal.rest-timer-active :is(button,input,select,textarea,summary){scroll-margin-bottom:172px}
 .rest-timer-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .rest-timer-text{min-width:0;flex:1}
 .rest-timer-text strong{display:block;font-size:.95rem;color:var(--accent)}
 .rest-timer-text small{display:block;margin-top:3px;color:var(--muted);overflow-wrap:anywhere;font-size:.8rem}
 #restTimeDisplay{font-size:clamp(1.7rem,6vw,2.2rem);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
 #restTimerProgress{width:100%;height:7px;display:block;margin:9px 0;accent-color:var(--accent)}
-.rest-timer-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
-.rest-timer-actions button{margin:0;min-height:38px;padding:7px;font-size:.8rem}
-#restTimerPanel.rest-complete{border-color:#6ad7a8;background:#16332f}.rest-complete #restTimeDisplay,.rest-complete #restTimerHeading{color:#86e2bd}
 .rest-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:350px){.program-plan.has-pause{grid-template-columns:repeat(2,minmax(0,1fr))}.program-plan .program-pause-tile{grid-column:1/-1}}
 </style>
@@ -718,9 +715,8 @@ footer{color:#8e9db0}
 <div id="restTimerPanel" class="rest-timer" hidden aria-label="Pausetimer">
  <div class="rest-timer-main"><div class="rest-timer-text"><strong id="restTimerHeading">Pause mellem sæt</strong><small id="restExerciseName"></small></div><strong id="restTimeDisplay" role="timer" aria-label="Tid tilbage">00:00</strong></div>
  <progress id="restTimerProgress" max="1" value="0" aria-label="Pausens forløb"></progress>
- <div class="rest-timer-actions"><button type="button" class="quiet" id="restSoundToggle" aria-pressed="true">Lyd til</button><button type="button" class="quiet" id="restTimerAction">Spring pause over</button></div>
- <span id="restTimerAnnouncement" class="rest-visually-hidden" role="status" aria-live="polite"></span>
 </div>
+ <span id="restTimerAnnouncement" class="rest-visually-hidden" role="status" aria-live="polite"></span>
 </div>
 
 <footer>NEVER TOO OLD</footer>
@@ -2564,15 +2560,7 @@ function restNote(note,seconds){
 // Real clock deadline rather than a decrementing counter: switching tabs or
 // re-rendering the set cards cannot make the pause run slowly.
 let restCountdown=null,restInterval=null,restAudio=null;
-let restSoundEnabled=true;
-try{restSoundEnabled=localStorage.getItem('elberg-rest-sound')!=='off'}catch{}
-function renderRestSoundButton(){
- const b=$('restSoundToggle');
- b.textContent=restSoundEnabled?'Lyd til':'Lyd fra';
- b.setAttribute('aria-pressed',String(restSoundEnabled));
-}
 function unlockRestAudio(){
- if(!restSoundEnabled)return;
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return;
@@ -2581,7 +2569,7 @@ function unlockRestAudio(){
  }catch{}
 }
 function playRestChime(){
- if(!restSoundEnabled||!restAudio||restAudio.state!=='running')return;
+ if(!restAudio||restAudio.state!=='running')return;
  try{
   // A discreet original notification tone, not an external audio dependency.
   const now=restAudio.currentTime;
@@ -2598,10 +2586,13 @@ function playRestChime(){
 function restTime(seconds){
  return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 }
-function stopRestCountdown(){
+function hideRestCountdown(){
  if(restInterval!==null)clearInterval(restInterval);
- restInterval=null;restCountdown=null;
+ restInterval=null;
  $('restTimerPanel').hidden=true;$('portal').classList.remove('rest-timer-active');
+}
+function stopRestCountdown(){
+ hideRestCountdown();restCountdown=null;
 }
 function updateRestCountdown(){
  const t=restCountdown;
@@ -2610,20 +2601,14 @@ function updateRestCountdown(){
  const remaining=Math.max(0,Math.ceil((t.deadline-Date.now())/1000));
  $('restTimeDisplay').textContent=restTime(remaining);
  $('restTimerProgress').max=t.duration;$('restTimerProgress').value=t.duration-remaining;
- if(remaining>0){
-   $('restTimerHeading').textContent='Pause mellem sæt';
-   $('restTimerAction').textContent='Spring pause over';
- }else if(!t.confirmed){
-   $('restTimerHeading').textContent='Pause slut · gemmer sæt…';
- }else if(!t.finished){
-   t.finished=true;
-   if(restInterval!==null)clearInterval(restInterval);restInterval=null;
-   $('restTimerHeading').textContent='Pausen er slut – klar til næste sæt';
-   $('restTimerPanel').classList.add('rest-complete');
-   $('restTimerAction').textContent='Luk';
-   $('restTimerAnnouncement').textContent='Pausen er slut. Du kan tage næste sæt.';
-   playRestChime();
- }
+ if(remaining>0)return;
+ // At zero, the display disappears automatically. If the set is still being
+ // saved, wait silently for confirmation before playing the one end signal.
+ hideRestCountdown();
+ if(!t.confirmed)return;
+ $('restTimerAnnouncement').textContent='Pausen er slut. Du kan tage næste sæt.';
+ playRestChime();
+ restCountdown=null;
 }
 function beginRestForSet(card,completedIndex,date){
  // No rest alert when retrospectively logging yesterday's sets, or completing
@@ -2635,10 +2620,8 @@ function beginRestForSet(card,completedIndex,date){
  unlockRestAudio(); // synchronous user gesture, before awaiting the database
  const t={key:card.key,client:userId,date,completedIndex,duration:pause,deadline:Date.now()+pause*1000,confirmed:false,finished:false,setId:null};
  restCountdown=t;
- $('restTimerPanel').classList.remove('rest-complete');
  $('restExerciseName').textContent=card.item.name+' · næste sæt '+(completedIndex+2);
  $('restTimerAnnouncement').textContent='';
- renderRestSoundButton();
  $('restTimerPanel').hidden=false;$('portal').classList.add('rest-timer-active');
  updateRestCountdown();restInterval=setInterval(updateRestCountdown,200);
  return t;
@@ -2651,13 +2634,6 @@ function confirmRestSet(t,id){
 function cancelRestSet(t){
  if(t&&restCountdown===t)stopRestCountdown();
 }
-$('restTimerAction').onclick=stopRestCountdown;
-$('restSoundToggle').onclick=()=>{
- restSoundEnabled=!restSoundEnabled;
- try{localStorage.setItem('elberg-rest-sound',restSoundEnabled?'on':'off')}catch{}
- if(restSoundEnabled)unlockRestAudio();
- renderRestSoundButton();
-};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateRestCountdown()});
 window.addEventListener('pageshow',updateRestCountdown);
 
