@@ -309,6 +309,7 @@ footer{color:#8e9db0}
 #exerciseDemoDescription{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 #exerciseDemoExternal{display:inline-block;color:var(--accent);padding:10px 0}
 #exerciseDemoStatus:empty{display:none}
+ .recipe-client-group{margin:8px 0}.recipe-client-dish{white-space:normal;overflow-wrap:anywhere;padding:12px 4px}.recipe-client-dish p{margin:5px 0}.recipe-client-dish ul{margin:8px 0;padding-left:22px}.recipe-client-dish strong{color:var(--accent,#e0ad54)}#refreshClientRecipePlan{margin:8px 0}
 </style>
 </head>
 <body>
@@ -418,7 +419,7 @@ footer{color:#8e9db0}
     </div>
     <button class="log-shortcut" type="button" data-nutrition-go="log"><strong id="dailyMealsTitle">Dagens måltider</strong><span id="dailyMealsSummary">–</span><strong aria-hidden="true">›</strong></button>
     <details class="disclosure portal-help"><summary>Hjælp til kost</summary><p>Vælg Registrér for at tilføje et måltid, Måltidslog for at se eller ændre det, eller Favoritter for at genbruge måltider. Brug datoen øverst til at se tidligere dage. Dine dagsmål kommer fra din coach.</p></details>
-    <details class="disclosure"><summary>Min kostplan</summary><div id="nutrition"></div></details>
+    <details class="disclosure"><summary>Min kostplan</summary><button type="button" class="quiet" id="refreshClientRecipePlan">Opdatér kostplan</button><p class="muted" id="clientRecipeStatus" role="status"></p><div id="nutrition"></div></details>
   </div>
 </div>
 <div class="card" id="nutrition-register" data-nutrition-panel="register" hidden>
@@ -843,21 +844,24 @@ async function refreshMacroTargets(){
   const account=userId,request=++macroTargetRequest;
   macroTargetLoading=true;
   $('refreshMacroTargets').disabled=true;
+  $('refreshClientRecipePlan').disabled=true;
   try{
     const {data,error}=await api.rpc('get_client_tracking_plan');
     if(error||!data)throw error||Error('Ingen plan');
     if(request!==macroTargetRequest||userId!==account)return;
     mealTargets=data.targets??{};
+    if(Array.isArray(data.meals)){renderClientRecipePlan(data.meals);$('clientRecipeStatus').textContent='Kostplan opdateret.';}
     $('mealTargetsStatus').textContent=nutrients.some(([key])=>mealTargets[key]==null)
       ?'Din coach kan gemme dine kcal- og makromål. Måltider kan registreres allerede nu.':'';
     renderMealTotals(lastDashboardMeals);
   }catch{
-    if(userId===account&&request===macroTargetRequest)$('mealTargetsStatus').textContent='Kunne ikke opdatere mål. Sidst hentede mål vises.';
+    if(userId===account&&request===macroTargetRequest){$('mealTargetsStatus').textContent='Kunne ikke opdatere mål. Sidst hentede mål vises.';$('clientRecipeStatus').textContent='Kunne ikke opdatere kostplan. Sidst hentede plan vises.';}
   }finally{
-    if(request===macroTargetRequest){macroTargetLoading=false;$('refreshMacroTargets').disabled=false;}
+    if(request===macroTargetRequest){macroTargetLoading=false;$('refreshMacroTargets').disabled=false;$('refreshClientRecipePlan').disabled=false;}
   }
 }
 $('refreshMacroTargets').onclick=refreshMacroTargets;
+$('refreshClientRecipePlan').onclick=refreshMacroTargets;
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!$('portal').classList.contains('hidden'))void refreshMacroTargets();
 });
@@ -2063,6 +2067,32 @@ el.appendChild(p);
 }
 }
 
+function renderClientRecipePlan(meals){
+ const root=$('nutrition'),groups=['Morgenmad','Frokost','Snack','Aftensmad','Aftensnack'];
+ const groupOf=m=>groups.find(g=>String(m.name??'').startsWith(g+' · '));
+ const open=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.recipeGroup));
+ root.replaceChildren();
+ function addMeal(parent,meal){
+  const card=document.createElement('div');card.className='entry recipe-client-dish';
+  const name=document.createElement('strong');name.textContent=groupOf(meal)?String(meal.name).slice(groupOf(meal).length+3):meal.name;
+  const amounts=document.createElement('p');amounts.className='muted';amounts.textContent=nutrients.filter(([key])=>meal[key]!=null).map(([key,label,unit])=>(key==='kcal'?'':label+' ')+formatAmount.format(Number(meal[key]))+' '+unit).join(' · ');
+  card.append(name,amounts);
+  const ingredients=Array.isArray(meal.ingredients)?meal.ingredients.filter(i=>i&&typeof i.name==='string'):[];
+  if(ingredients.length){const ul=document.createElement('ul');for(const i of ingredients){const li=document.createElement('li');li.textContent=ingredientLabel(i);ul.append(li)}card.append(ul)}
+  const method=meal.recipeMethod??(Array.isArray(meal.ingredients)?meal.ingredients.find(i=>i&&typeof i.recipeMethod==='string')?.recipeMethod:undefined);
+  if(method){const p=document.createElement('p');p.textContent=method;card.append(p)}
+  parent.append(card);
+ }
+ if(!meals.length){root.textContent='Din kostplan er endnu ikke klar.';return;}
+ if(!meals.some(groupOf)){meals.forEach(m=>addMeal(root,m));return;}
+ const note=document.createElement('p');note.className='muted';note.textContent='Vælg én ret fra hver af de fem måltidsgrupper. Mængderne gælder én portion.';root.append(note);
+ for(const g of groups){
+  const rr=meals.filter(m=>groupOf(m)===g);if(!rr.length)continue;
+  const details=document.createElement('details');details.className='disclosure recipe-client-group';details.dataset.recipeGroup=g;details.open=open.has(g);
+  const summary=document.createElement('summary');summary.textContent=g+' · '+rr.length+' muligheder';details.append(summary);rr.forEach(m=>addMeal(details,m));root.append(details);
+ }
+ const extras=meals.filter(m=>!groupOf(m));if(extras.length){const h=document.createElement('h3');h.textContent='Andre måltider';root.append(h);extras.forEach(m=>addMeal(root,m));}
+}
 function getList(value,key){
 if(Array.isArray(value))return value;
 if(Array.isArray(value?.[key]))return value[key];
@@ -3476,14 +3506,7 @@ show('profile',[
 'Mål: '+(p.goal||'Ikke angivet')
 ]);
 
-show('nutrition',n.length?n.map(meal=>{
-  const amounts=nutrients.filter(([key])=>meal[key]!=null).map(([key,label,unit])=>
-    (key==='kcal'?'':label+' ')+formatAmount.format(Number(meal[key]))+' '+unit
-  ).join(' · ');
-  const ingredients=Array.isArray(meal.ingredients)
-    ?meal.ingredients.filter(item=>item&&typeof item.name==='string').map(ingredientLabel):[];
-  return [meal.name,amounts,...ingredients].filter(Boolean).join('\n');
-}):['Din kostplan er endnu ikke klar.']);
+renderClientRecipePlan(n);
 
 $('password').value='';
 $('loginBox').classList.add('hidden');
