@@ -170,6 +170,7 @@ a{color:var(--accent)}
 .home-client-sort-row{display:flex;align-items:center;gap:6px}.home-client-sort-row .home-client-row{flex:1;min-width:0}.home-client-sort-row .home-sort-controls{display:flex;gap:4px;flex-shrink:0}.home-sort-controls button{width:42px;height:42px;min-height:42px;padding:0;margin:0;font-size:1.15rem}.home-sort-controls button:disabled{opacity:.35} .template-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.template-actions button{margin:0;white-space:normal;overflow-wrap:anywhere}.template-preview-day{color:var(--gold,#ffcc00);margin:10px 0 4px}.template-preview-item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #304056}.template-preview-item strong{overflow-wrap:anywhere}.template-preview-item span{flex-shrink:0}@media(max-width:480px){.template-actions{grid-template-columns:1fr 1fr}.template-actions button:first-child{grid-column:1/-1}#training .subnav button{font-size:.77rem;padding:8px 4px}}
 
 .recipe-group{margin:8px 0!important}.recipe-group>summary{cursor:pointer}.recipe-dish{background:#101a29;border:1px solid var(--edge);border-radius:11px;padding:12px;margin:8px 0}.recipe-actions{display:flex;flex-wrap:wrap;gap:4px}.recipe-actions button{margin:0;padding:7px 9px;min-height:40px;font-size:.78rem}.recipe-group .entry p{margin:5px 0}.recipe-group ul{padding-left:20px}.recipe-group .entry:last-child{border-bottom:0}#recipeTransferBox label{align-items:flex-start}#recipeTransferBox input[type=checkbox]{width:auto;margin:2px 6px 0 0}#recipeCalculatedPreview .entry b{color:var(--accent)}
+.recipe-packages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}.recipe-package-btn{margin:0!important;min-width:0;display:flex;flex-direction:column;text-align:left;gap:7px;align-items:flex-start;justify-content:center;min-height:112px;padding:13px 10px!important;border:1px solid var(--edge)!important;background:#101a29!important;color:var(--ink)!important;white-space:normal}.recipe-package-btn.selected{border:2px solid var(--accent)!important;background:#1a2535!important}.recipe-package-btn b{font-size:1rem}.recipe-package-btn span{font-size:.77rem;font-weight:450;color:var(--muted,#bbc8da)}.recipe-package-btn strong{font-size:.8rem;color:var(--accent)}@media(max-width:350px){.recipe-packages{grid-template-columns:1fr}}
 </style></head><body><header><strong>ELBERG</strong><small>HUMAN PERFORMANCE</small></header><main><div id="auth" class="card"><h3>Coachlogin</h3><label>E-mail</label><input id="email" type="email" autocomplete="username"><label>Adgangskode</label><input id="password" type="password" autocomplete="current-password"><button id="login">Log ind</button><p id="authStatus" role="status"></p></div><div id="workspace" class="hidden"><div class="card syncbar"><span id="syncStatus" role="status"></span><button class="secondary" id="retry" hidden>Prøv at gemme igen</button><button class="secondary" id="logout">Log ud</button></div><section id="home" class="active">
 <div class="card"><div class="page-heading"><h2>Overblik</h2><button id="newClient">+ Opret klient</button></div>
 <div class="home-metrics">
@@ -332,8 +333,9 @@ a{color:var(--accent)}
 <p id="macroKcalHint" class="muted"></p>
 <div class="grid"><div><label>Protein (g/kg)</label><input id="pf" type="number" step="0.1" value="2.0"></div><div><label>Fedt (g/kg)</label><input id="ff" type="number" step="0.1" value="0.9"></div></div><button id="calculateMacros">Beregn makroer</button><p id="macroResult"></p><button id="saveMacros" disabled>Gem på klientprofil</button></div><p id="macroSaved" role="status"></p><details class="stat"><summary>Tidligere kostmål</summary><div id="macroHistory"></div></details></div></div><div id="nutrition-menu-plan" data-sub-panel="nutrition-menu:plan" hidden><div class="card"><div class="page-heading"><h3>Kostplan</h3><button type="button" data-sub-go="nutrition-menu:editor">+ Tilføj måltid</button></div><div id="mealList"></div><p id="mealTotal" class="result"></p></div></div><div id="nutrition-menu-library" data-sub-panel="nutrition-menu:library" hidden>
  <div class="card">
-  <h3>Kostplansbibliotek</h3>
-  <label for="recipeProgramPick">Vælg kostplan</label><select id="recipeProgramPick"></select>
+  <h3>Vælg kostpakke</h3>
+  <div id="recipePackageChoices" class="recipe-packages" role="group" aria-label="Vælg fast kostpakke"></div>
+  <label for="recipeProgramPick">Alle gemte kostplaner</label><select id="recipeProgramPick"></select>
   <div id="recipeProgramInfo" class="muted"></div>
   <div class="template-actions">
    <button id="recipeNewPlan" type="button" class="secondary">+ Ny plan</button>
@@ -346,14 +348,10 @@ a{color:var(--accent)}
   <p id="recipeLibraryStatus" class="muted" role="status"></p>
  </div>
  <div class="card">
-  <div class="page-heading"><h3>Retter i planen</h3><button type="button" id="recipeAddDish">+ Tilføj ret</button></div>
-  <p class="muted">Én ret fra hver gruppe udgør en dag. Flyt, rediger eller fjern retter uden at ændre tidligere overførte klientplaner.</p>
-  <label for="recipeImportDish">Kopiér ret fra en anden plan</label><select id="recipeImportDish"></select><button id="recipeImportDishButton" type="button" class="secondary">Tilføj valgt ret</button><div id="recipeTemplateDishes"></div>
- </div>
- <div class="card">
-  <h3>Tilpas til klienten ovenfor</h3>
+  <h3>Beregn hele pakken til klienten</h3>
   <p id="recipeClientHint" class="muted"></p>
   <button type="button" id="recipeUseClientGoal" class="secondary">Hent klientens gemte mål</button>
+  <button type="button" id="recipeUsePlanGoal" class="secondary" hidden>Brug pakkens gemte mål</button>
   <label for="recipeKcal">Kalorier pr. dag (kcal, 1.500–5.000)</label><input id="recipeKcal" type="number" min="1500" max="5000" step="1" inputmode="numeric" value="1912">
   <label for="recipeMode">Beregn efter</label>
   <select id="recipeMode"><option value="kcal">Kcal – behold planens omtrentlige makrofordeling</option><option value="macros">Kcal og individuelle makromål</option></select>
@@ -363,16 +361,23 @@ a{color:var(--accent)}
    <div><label for="recipeCarbs">Kulhydrat (g)</label><input id="recipeCarbs" type="number" min="0" step="0.1" value="146.5"></div>
   </div></div>
   <p class="muted">Beregneren ændrer portioner ud fra de estimerede næringsværdier i ingredienserne. Kontrollér altid varedeklarationer, mængder og klientens individuelle behov. Den vælger ikke et passende kaloriemål for klienten.</p>
-  <button type="button" id="recipeCalculate">Beregn kostplan</button>
+  <button type="button" id="recipeCalculate">Beregn alle retter i pakken</button>
   <p class="muted" id="recipeCalcStatus" role="status"></p>
-  <div id="recipeCalculatedPreview"></div>
   <div id="recipeTransferBox" hidden>
+   <div class="stat"><strong class="gold" id="recipeWholeCount"></strong><p>Alle retterne gemmes med de beregnede portionsstørrelser. Klienten vælger selv én mulighed fra hver af de fem måltidsgrupper.</p></div>
    <label class="follow-share"><input type="checkbox" id="recipeSaveGoals"> Gem også de beregnede dagsmål på klienten</label>
    <label class="follow-share" id="recipeAcceptWrap" hidden><input type="checkbox" id="recipeAcceptDeviation"> Jeg har gennemgået afvigelserne og portionsstørrelserne</label>
-   <button id="recipeTransfer" type="button" disabled>Overfør kostplan til klient</button>
+   <button id="recipeTransfer" type="button" disabled>Gem hele pakken hos klienten</button>
+   <button id="recipeSaveCalculated" type="button" class="secondary" disabled>Gem beregnet pakke i biblioteket</button>
    <p class="muted">Overførsel erstatter kun den valgte klients nuværende kostplan efter bekræftelse. Måltidslog og træningsplan ændres ikke.</p>
   </div>
   <p id="recipeTransferStatus" class="muted" role="status" aria-live="polite"></p>
+  <div id="recipeCalculatedPreview"></div>
+ </div>
+ <div class="card">
+  <div class="page-heading"><h3>Retter i planen</h3><button type="button" id="recipeAddDish">+ Tilføj ret</button></div>
+  <p class="muted">Én ret fra hver gruppe udgør en dag. Flyt, rediger eller fjern retter uden at ændre tidligere overførte klientplaner.</p>
+  <label for="recipeImportDish">Kopiér ret fra en anden plan</label><select id="recipeImportDish"></select><button id="recipeImportDishButton" type="button" class="secondary">Tilføj valgt ret</button><div id="recipeTemplateDishes"></div>
  </div>
 </div>
 <div id="nutrition-menu-editor" data-sub-panel="nutrition-menu:editor" hidden><div class="card"><h3 id="recipeEditorHeading">Måltid i kostplanen</h3><div id="recipeEditFields" hidden><label for="recipeEditGroup">Måltidsgruppe</label><select id="recipeEditGroup"><option value="0">Morgenmad</option><option value="1">Frokost</option><option value="2">Snack</option><option value="3">Aftensmad</option><option value="4">Aftensnack</option><option value="-1">Andet måltid</option></select><label for="recipeEditMethod">Tilberedning (valgfri)</label><textarea id="recipeEditMethod" maxlength="2000" rows="3"></textarea></div>
@@ -1985,7 +1990,7 @@ const recipeNameOf=r=>String(r.name??'').replace(/^(Morgenmad|Frokost|Snack|Afte
 function recipeInvalidate(){
  calculatedRecipePlan=null;
  $('recipeCalculatedPreview').replaceChildren();
- $('recipeTransferBox').hidden=true;$('recipeTransfer').disabled=true;
+ $('recipeTransferBox').hidden=true;$('recipeTransfer').disabled=true;$('recipeSaveCalculated').disabled=true;
  $('recipeAcceptDeviation').checked=false;
  text('recipeCalcStatus','');
 }
@@ -2012,6 +2017,14 @@ function renderRecipeLibrary(){
  const library=recipeLibrary();
  if(!library.some(p=>p.id===selectedRecipePlan))selectedRecipePlan=library[0]?.id??'';
  const plan=activeRecipeProgram();
+ $('recipePackageChoices').innerHTML=[1,2].map(n=>{
+   const pkg=library.find(p=>p.id==='builtin-plan-'+n);
+   if(!pkg)return '<button type="button" class="recipe-package-btn secondary" data-restore-package="'+n+'"><b>Kostpakke '+n+'</b><span>Gendan originalpakken</span></button>';
+   const active=pkg.id===selectedRecipePlan;
+   return '<button type="button" class="recipe-package-btn'+(active?' selected':'')+'" data-select-package="'+esc(pkg.id)+'" aria-pressed="'+active+'"><b>Kostpakke '+n+'</b><span>'+pkg.recipes.length+' retter · '+recipeGroups.filter(g=>pkg.recipes.some(r=>Number(r.group)===g.id)).length+' måltidsgrupper</span><strong>'+(active?'Valgt':'Vælg pakke')+'</strong></button>';
+ }).join('');
+ const savedGoal=plan?.goal;
+ $('recipeUsePlanGoal').hidden=!(savedGoal&&Number.isFinite(Number(savedGoal.kcal)));
  $('recipeProgramPick').innerHTML=library.length?library.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join(''):'<option value="">Ingen planer</option>';
  $('recipeProgramPick').value=selectedRecipePlan;
  for(const id of ['recipeCopyPlan','recipeRenamePlan','recipeDeletePlan','recipeAddDish','recipeCalculate'])$(id).disabled=!plan;
@@ -2021,7 +2034,7 @@ function renderRecipeLibrary(){
  $('recipeImportDish').value=previousImport;
  if(!$('recipeImportDish').value)$('recipeImportDish').value='';
  $('recipeImportDishButton').disabled=!plan||!v('recipeImportDish');
- text('recipeProgramInfo',plan?plan.recipes.length+' retter · '+recipeGroups.filter(g=>plan.recipes.some(r=>Number(r.group)===g.id)).length+' af 5 måltidsgrupper':'Opret en ny plan for at komme i gang.');
+ text('recipeProgramInfo',plan?plan.recipes.length+' retter · '+recipeGroups.filter(g=>plan.recipes.some(r=>Number(r.group)===g.id)).length+' af 5 måltidsgrupper'+(plan.goal?' · Gemt mål: '+recipeMacroText(plan.goal):''):'Opret en ny plan for at komme i gang.');
  $('recipeTemplateDishes').innerHTML=plan?recipeGroups.map(g=>{
    const rr=plan.recipes.filter(r=>Number(r.group)===g.id);
    return '<details class="stat recipe-group"><summary>'+esc(g.name)+' · '+rr.length+' retter</summary>'+rr.map((r,i)=>'<div class="entry recipe-dish"><b>'+esc(r.name)+'</b><p class="muted">'+esc(recipeMacroText(r))+'</p><div class="recipe-actions"><button type="button" class="secondary" data-recipe-edit="'+esc(r.id)+'">Rediger / flyt</button><button type="button" class="secondary" data-recipe-copy="'+esc(r.id)+'">Duplikér</button><button type="button" class="secondary" data-recipe-move="'+esc(r.id)+'" data-dir="-1" '+(i===0?'disabled':'')+' aria-label="Flyt ret op">↑</button><button type="button" class="secondary" data-recipe-move="'+esc(r.id)+'" data-dir="1" '+(i===rr.length-1?'disabled':'')+' aria-label="Flyt ret ned">↓</button><button type="button" class="secondary" data-recipe-delete="'+esc(r.id)+'">Slet</button></div></div>').join('')+(rr.length?'':'<p class="muted">Ingen retter endnu.</p>')+'<button type="button" class="secondary" data-recipe-add="'+g.id+'">+ Tilføj ret her</button></details>';
@@ -2041,6 +2054,19 @@ function recipeAskName(initial=''){
  return val===null?'':val.trim().slice(0,100);
 }
 $('recipeProgramPick').onchange=()=>{selectedRecipePlan=v('recipeProgramPick');recipeProgramChanged()};
+$('recipePackageChoices').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.selectPackage&&recipeLibrary().some(p=>p.id===b.dataset.selectPackage)){
+   selectedRecipePlan=b.dataset.selectPackage;recipeProgramChanged();return;
+ }
+ if(b.dataset.restorePackage&&account){
+   const id='builtin-plan-'+b.dataset.restorePackage;
+   if(recipeLibrary().some(p=>p.id===id))return;
+   const source=defaultRecipePrograms().find(p=>p.id===id);
+   if(!source||!confirm('Gendan den oprindelige kostpakke? Dine andre planer bevares.'))return;
+   recipeLibrary().push(source);selectedRecipePlan=id;recipeSaveLibrary('Originalpakken er gendannet.');
+ }
+});
 $('recipeNewPlan').onclick=()=>{const name=recipeAskName();if(!name)return;const p={id:uid(),name,recipes:[]};recipeLibrary().push(p);selectedRecipePlan=p.id;recipeSaveLibrary('Plan oprettet.')};
 $('recipeCopyPlan').onclick=()=>{const source=activeRecipeProgram();if(!source)return;const name=recipeAskName(source.name+' – kopi');if(!name)return;const p={id:uid(),name,recipes:source.recipes.map(r=>({...recipeCloned(r),id:uid()}))};recipeLibrary().push(p);selectedRecipePlan=p.id;recipeSaveLibrary('Plan duplikeret.')};
 $('recipeRenamePlan').onclick=()=>{const p=activeRecipeProgram();if(!p)return;const name=recipeAskName(p.name);if(!name)return;p.name=name;recipeSaveLibrary('Plan omdøbt.')};
@@ -2101,13 +2127,21 @@ function recipeReadGoal(){
  return {kcal,protein:$('recipeProtein').valueAsNumber,fat:$('recipeFat').valueAsNumber,carbs:$('recipeCarbs').valueAsNumber};
 }
 $('recipeUseClientGoal').onclick=()=>{recipeClientGoals();if(!v('recipeKcal'))text('recipeCalcStatus','Klienten har intet gemt kaloriemål. Indtast det selv.');};
+$('recipeUsePlanGoal').onclick=()=>{
+ const g=activeRecipeProgram()?.goal;if(!g)return;
+ $('recipeKcal').value=g.kcal;$('recipeMode').value='macros';
+ for(const [key,field] of [['protein','recipeProtein'],['fat','recipeFat'],['carbs','recipeCarbs']])$(field).value=g[key];
+ $('recipeMacroFields').hidden=false;recipeInvalidate();
+};
 for(const id of ['recipeKcal','recipeProtein','recipeFat','recipeCarbs'])$(id).addEventListener('input',recipeInvalidate);
 $('recipeMode').onchange=()=>{const manual=v('recipeMode')==='macros';$('recipeMacroFields').hidden=!manual;if(manual&&v('recipeKcal')){const g=recipeGoalFromKcal(n('recipeKcal'));for(const [k,f] of [['protein','recipeProtein'],['fat','recipeFat'],['carbs','recipeCarbs']])$(f).value=g[k]}recipeInvalidate()};
 function recipeRange(t){return Math.abs(t.max-t.min)<.15?recipeFmt(t.min):recipeFmt(t.min)+'–'+recipeFmt(t.max)}
 function recipeUpdateTransfer(){
  const c=calculatedRecipePlan;
  const selected=db.clients.some(x=>x.id===v('foodClient'));
- $('recipeTransfer').disabled=!c||!selected||c.client!==v('foodClient')||(c.result.warning>0&&!$('recipeAcceptDeviation').checked);
+ const reviewed=!!c&&(c.result.warning===0||$('recipeAcceptDeviation').checked);
+ $('recipeTransfer').disabled=!reviewed||!selected||c.client!==v('foodClient');
+ $('recipeSaveCalculated').disabled=!reviewed||Boolean(c?.savedPackageId);
 }
 $('recipeAcceptDeviation').onchange=recipeUpdateTransfer;
 $('recipeCalculate').onclick=()=>{
@@ -2119,16 +2153,35 @@ $('recipeCalculate').onclick=()=>{
   const totals=result.totals;
   $('recipeCalculatedPreview').innerHTML='<div class="stat"><b class="gold">Dagsinterval – én ret fra hver gruppe</b><p>'+esc(recipeRange(totals.kcal))+' kcal · '+esc(recipeRange(totals.protein))+' g protein · '+esc(recipeRange(totals.fat))+' g fedt · '+esc(recipeRange(totals.carbs))+' g kulhydrat</p><p class="muted">Mål: '+esc(recipeMacroText(goal))+'</p></div>'+result.byGroup.map(({g,recipes})=>'<details class="stat recipe-group"><summary>'+esc(g.name)+' · '+recipes.length+' muligheder</summary>'+recipes.map(r=>'<div class="entry"><b>'+esc(r.name)+'</b><p>'+esc(recipeMacroText(r))+'</p>'+(r.manual?'<p class="gold">Kun totaler – ingen ingrediensmængder</p>':v('recipeMode')==='macros'&&!r.fit?'<p class="gold">Makroafvigelse – kontrollér retten</p>':'')+(r.ingredients?.length?'<ul>'+r.ingredients.map(i=>'<li>'+esc(planIngredientLabel(i))+'</li>').join('')+'</ul>':'')+(r.method?'<p class="muted">'+esc(r.method)+'</p>':'')+'</div>').join('')+'</details>').join('');
   text('recipeCalcStatus',result.warning?result.warning+' retter kræver gennemgang. Åbn måltidsgrupperne og kontrollér afvigelser.':'Alle retter er beregnet; kontrollér portioner og dagsinterval inden overførsel.');
+  const count=result.recipes.length;
+  text('recipeWholeCount','Klar: alle '+count+' retter i '+result.byGroup.length+' grupper');
+  text('recipeTransfer','Gem alle '+count+' retter hos klienten');
+  text('recipeSaveCalculated','Gem alle '+count+' retter i biblioteket');
   $('recipeTransferBox').hidden=false;$('recipeAcceptWrap').hidden=result.warning===0;
   // Do not store targets that differ materially from computed portions without review.
   $('recipeSaveGoals').checked=false;recipeUpdateTransfer();
  }catch(e){text('recipeCalcStatus',e.message)}
 };
+$('recipeSaveCalculated').onclick=async()=>{
+ const plan=calculatedRecipePlan;
+ if(!plan||$('recipeSaveCalculated').disabled||!account)return;
+ if(busy||dirty)return text('recipeTransferStatus','Vent til de eksisterende ændringer er gemt online.');
+ const name=recipeAskName(plan.planName+' – '+recipeFmt(plan.goal.kcal)+' kcal');if(!name)return;
+ // Save every calculated alternative (not only the displayed/expanded groups).
+ const pack={id:uid(),name,goal:recipeCloned(plan.goal),recipes:plan.result.byGroup.flatMap(({recipes})=>recipes.map(r=>{
+   const copy=recipeCloned(r);delete copy.fit;delete copy.manual;return {...copy,id:uid()};
+ }))};
+ recipeLibrary().push(pack);plan.savedPackageId=pack.id;dirty=true;render();
+ text('recipeTransferStatus','Gemmer hele pakken med '+pack.recipes.length+' retter…');
+ await flush();
+ text('recipeTransferStatus',dirty?'Pakken er ikke bekræftet gemt online. Brug Prøv igen øverst; gem ikke igen.':'Gemt i biblioteket: '+name+' · alle '+pack.recipes.length+' retter. Du kan også overføre den til klienten.');
+ recipeUpdateTransfer();
+};
 $('recipeTransfer').onclick=async()=>{
  const plan=calculatedRecipePlan,client=db.clients.find(c=>c.id===v('foodClient'));
  if(!plan||!client||plan.client!==client.id||$('recipeTransfer').disabled||!account)return;
  if(busy||dirty)return text('recipeTransferStatus','Vent til de eksisterende ændringer er gemt online.');
- if(!confirm('Overfør '+plan.planName+' til '+client.name+'? Klientens nuværende kostplan erstattes, men måltidslog og træning bevares.'))return;
+ if(!confirm('Gem hele '+plan.planName+' med alle '+plan.result.recipes.length+' retter hos '+client.name+'? Klientens nuværende kostplan erstattes, men måltidslog og træning bevares.'))return;
  const id=client.id, token=++recipeTransferSerial,now=new Date().toISOString();
  const meals=plan.result.byGroup.flatMap(({g,recipes})=>recipes.map(r=>{
    const ingredients=recipeCloned(r.ingredients??[]);
@@ -2150,7 +2203,7 @@ function renderGroupedCoachMeals(items,editable=false){
  const grouped=items.some(mealRecipeGroup);
  if(!grouped)return items.map(entry).join('');
  const program=items.find(m=>m.recipeProgram)?.recipeProgram;
- return (program?'<p class="gold">'+esc(program)+'</p>':'')+'<p class="muted">Vælg én ret fra hver måltidsgruppe.</p>'+recipeGroups.map(g=>{
+ return (program?'<p class="gold">'+esc(program)+'</p>':'')+'<p class="muted">'+items.filter(mealRecipeGroup).length+' retter gemt som valgmuligheder. Vælg én ret fra hver måltidsgruppe.</p>'+recipeGroups.map(g=>{
    const rr=items.filter(m=>mealRecipeGroup(m)?.id===g.id);
    return '<details class="stat recipe-group"><summary>'+esc(g.name)+' · '+rr.length+' muligheder</summary>'+rr.map(entry).join('')+'</details>';
  }).join('')+(items.some(m=>!mealRecipeGroup(m))?'<h3>Andre måltider (ikke med i dagsinterval)</h3>'+items.filter(m=>!mealRecipeGroup(m)).map(entry).join(''):'');
