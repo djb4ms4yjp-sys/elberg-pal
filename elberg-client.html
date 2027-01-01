@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="da">
 <head>
-<!-- ELBERG release 2027-01-01: workout sessions, prescribed time, liquid portions -->
+<!-- ELBERG release 2027-01-01b: legacy timed exercise lock -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>ELBERG | Klientportal</title>
@@ -3028,7 +3028,7 @@ async function saveProgramSet(card,weight,amount){
   const {item,draft,key}=card;
   const row={
     training_date:date,exercise_ref:item.id,exercise_name:item.name.slice(0,160),source:item.source,
-    weight_kg:weight,reps:draft.timed?null:amount,duration_seconds:draft.timed?amount:null
+    weight_kg:weight,reps:(card.forcedTimed||draft.timed)?null:amount,duration_seconds:(card.forcedTimed||draft.timed)?amount:null
   };
   const rest=beginRestForSet(card,(setsForTrainingDate.get(key)??[]).length,date);
   setTrainingBusy(true);
@@ -3052,10 +3052,40 @@ async function saveProgramSet(card,weight,amount){
 }
 
 
+// Recognize legacy static exercises even when the coach's older plan says
+// "max" or contains a bare number. Leave ordinary max-rep exercises alone.
+function isStaticTimeExercise(item){
+ const name=String(item?.name??'').toLocaleLowerCase('da-DK').replace(/[-_–—]+/g,' ').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+ // Dynamic plank variants may be prescribed as repetitions; explicit timing
+ // metadata still takes precedence for those variants.
+ if(/\b(?:shoulder taps?|skulder\s*taps?|skulderklap|mountain climbers?|up down|push ups?|armbøjninger|plank jacks?|walkouts?|walk outs?|hip dips?|hofte\s*dips?|rotation(?:er)?|benløft|leg raises?|knee drives?|knæløft|row(?:s)?|roning)\b/i.test(name))return false;
+ if(/(?:^|\s)(?:plank(?:e|en|s)?|side ?plank(?:e|en|s)?|wall sit(?:s)?|wall squat hold|hollow hold|hollow body hold|dead hang|static hold|statisk hold|væg ?siddende|væg ?sidning|væg ?sit)(?:\s|$)/i.test(name))return true;
+ const id=String(item?.animationId??item?.catalogId??item?.id??'').replace(/^ehp-animation:/,'');
+ return /^(?:plank|side-plank|front-plank|high-plank|low-plank|forearm-plank|wall-sit|hollow-hold|dead-hang)$/.test(id);
+}
+function isMaxTimeTarget(value){
+ return /^(?:max|maks)(?:\.?\s*(?:tid|time|sek(?:under)?\.?|s|sec\.?|min(?:utter)?\.?))?\.?$/i.test(String(value??'').trim())||/^(?:så længe som muligt|til udmattelse)$/i.test(String(value??'').trim());
+}
+function isExplicitTimeTarget(value){
+ const target=String(value??'').trim();
+ return /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(target)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(target)||
+  /^(?:max|maks)\.?\s*(?:tid|time|sek(?:under)?\.?|s|sec\.?|min(?:utter)?\.?)$/i.test(target);
+}
 function isPrescribedTime(item){
+ return item?.unit==='duration'||item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+}
+function canonicalTimedTarget(value){
+ const target=String(value??'').trim();
+ if(isMaxTimeTarget(target))return 'max tid';
+ if(isExplicitTimeTarget(target))return target;
+ if(/^\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?$/.test(target))return target+' sek.';
+ return null;
+}
+function timeTargetText(item){
+ if(!isPrescribedTime(item))return item?.reps??'–';
  const value=String(item?.reps??'').trim();
- return item?.unit==='duration'||item?.timed===true||
-  /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(value)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(value);
+ if(!value||isMaxTimeTarget(value))return 'Maks. tid';
+ return canonicalTimedTarget(value)??value;
 }
 
 function createProgramCard(item,source){
@@ -3094,7 +3124,7 @@ function createProgramCard(item,source){
   if(target){
     const plan=trainingElement('div');
     plan.className='program-plan';
-    for(const [name,value] of [['Sæt',item.sets??'–'],[forcedTimed?'Planlagt tid':'Gentagelser',item.reps]]){
+    for(const [name,value] of [['Sæt',item.sets??'–'],[forcedTimed?'Planlagt tid':'Gentagelser',timeTargetText(item)]]){
       const tile=trainingElement('div');
       tile.append(trainingElement('strong',String(value)),trainingElement('small',name));
       plan.appendChild(tile);
@@ -3115,7 +3145,7 @@ function createProgramCard(item,source){
   }
 
   const unit=trainingElement('select');
-  unit.setAttribute('aria-label','Registrér gentagelser eller tid for '+item.name);
+  unit.setAttribute('aria-label',(forcedTimed?'Registrér tid for ':'Registrér gentagelser eller tid for ')+item.name);
   if(!forcedTimed)unit.append(new Option('Gentagelser','reps'));
   unit.append(new Option('Tid i sekunder','duration'));
   unit.value=draft.timed?'duration':'reps';

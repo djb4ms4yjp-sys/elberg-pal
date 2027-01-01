@@ -1,5 +1,5 @@
 <!doctype html><html lang="da"><head>
-<!-- ELBERG release 2027-01-01: workout sessions, prescribed time, liquid portions --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
+<!-- ELBERG release 2027-01-01b: legacy timed exercise lock --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
 :root{--accent:#e6b65e;--edge:#343434}
 header{padding:18px 12px}
 main{max-width:900px;padding-inline:clamp(12px,4vw,24px)}
@@ -436,7 +436,7 @@ a{color:var(--accent)}
   }
   if(scroll)window.scrollTo(0,0);
 }
-const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(x.reps)}${restSecondsOf(x)>0?' · Pause '+esc(restSecondsOf(x))+' sek.':''}<p class="muted">${esc(restNoteWithoutCanonical(x.note))}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p><small class="muted">${x.shareNote===true?'Noten er synlig for klienten':'Noten er kun synlig for coach'}</small>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
+const rows=(k,id)=>db[k].filter(x=>x.client===id),latest=(k,id)=>rows(k,id).sort((a,b)=>b.date.localeCompare(a.date))[0],macro=m=>`${m.kcal} kcal · P ${m.protein} g · F ${m.fat} g · K ${m.carbs} g`,exercise=x=>`${esc(x.name)} · ${esc(x.sets)} × ${esc(timeTargetText(x))}${restSecondsOf(x)>0?' · Pause '+esc(restSecondsOf(x))+' sek.':''}<p class="muted">${esc(restNoteWithoutCanonical(x.note))}</p>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}`,meal=x=>renderPlanMeal(x),follow=x=>`${esc(x.date)} · ${esc(x.weight)} kg<p>${esc(x.note)}</p><small class="muted">${x.shareNote===true?'Noten er synlig for klienten':'Noten er kun synlig for coach'}</small>`;function list(k,id,fn,remove=false){return rows(k,id).map(x=>`<div class="entry">${fn(x)}${remove?`<button class="secondary" data-remove="${k}:${esc(x.id)}">Slet</button>`:''}</div>`).join('')||'Ingen registreringer endnu.'}const coachExercisesCatalog=new Map();
 let exerciseCatalogRequest;
 let editingExercise='';
 let editingMeal='';
@@ -679,20 +679,57 @@ function restNote(note,seconds){
 }
 
 
+// Recognize legacy static exercises even when the coach's older plan says
+// "max" or contains a bare number. Leave ordinary max-rep exercises alone.
+function isStaticTimeExercise(item){
+ const name=String(item?.name??'').toLocaleLowerCase('da-DK').replace(/[-_–—]+/g,' ').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+ // Dynamic plank variants may be prescribed as repetitions; explicit timing
+ // metadata still takes precedence for those variants.
+ if(/\b(?:shoulder taps?|skulder\s*taps?|skulderklap|mountain climbers?|up down|push ups?|armbøjninger|plank jacks?|walkouts?|walk outs?|hip dips?|hofte\s*dips?|rotation(?:er)?|benløft|leg raises?|knee drives?|knæløft|row(?:s)?|roning)\b/i.test(name))return false;
+ if(/(?:^|\s)(?:plank(?:e|en|s)?|side ?plank(?:e|en|s)?|wall sit(?:s)?|wall squat hold|hollow hold|hollow body hold|dead hang|static hold|statisk hold|væg ?siddende|væg ?sidning|væg ?sit)(?:\s|$)/i.test(name))return true;
+ const id=String(item?.animationId??item?.catalogId??item?.id??'').replace(/^ehp-animation:/,'');
+ return /^(?:plank|side-plank|front-plank|high-plank|low-plank|forearm-plank|wall-sit|hollow-hold|dead-hang)$/.test(id);
+}
+function isMaxTimeTarget(value){
+ return /^(?:max|maks)(?:\.?\s*(?:tid|time|sek(?:under)?\.?|s|sec\.?|min(?:utter)?\.?))?\.?$/i.test(String(value??'').trim())||/^(?:så længe som muligt|til udmattelse)$/i.test(String(value??'').trim());
+}
+function isExplicitTimeTarget(value){
+ const target=String(value??'').trim();
+ return /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(target)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(target)||
+  /^(?:max|maks)\.?\s*(?:tid|time|sek(?:under)?\.?|s|sec\.?|min(?:utter)?\.?)$/i.test(target);
+}
 function isPrescribedTime(item){
+ return item?.unit==='duration'||item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+}
+function canonicalTimedTarget(value){
+ const target=String(value??'').trim();
+ if(isMaxTimeTarget(target))return 'max tid';
+ if(isExplicitTimeTarget(target))return target;
+ if(/^\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?$/.test(target))return target+' sek.';
+ return null;
+}
+function timeTargetText(item){
+ if(!isPrescribedTime(item))return item?.reps??'–';
  const value=String(item?.reps??'').trim();
- return item?.unit==='duration'||item?.timed===true||
-  /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(value)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(value);
+ if(!value||isMaxTimeTarget(value))return 'Maks. tid';
+ return canonicalTimedTarget(value)??value;
 }
 
 function showCoachExerciseUnit(){
- const timed=v('coachExerciseUnit')==='duration';
+ const forced=isStaticTimeExercise({name:v('exercise'),animationId:pickedExercise?.animationId,catalogId:pickedExercise?.id});
+ const select=$('coachExerciseUnit');
+ if(forced&&select.value!=='duration'){
+  select.value='duration';
+  if(!v('reps').trim()||v('reps')==='8-12')$('reps').value='max';
+ }
+ select.disabled=forced;
+ const timed=select.value==='duration';
  text('coachRepsLabel',timed?'Tid pr. sæt (sekunder)':'Gentagelser');
- $('reps').placeholder=timed?'F.eks. 30 eller 30-45':'F.eks. 8-12';
+ $('reps').placeholder=timed?'F.eks. 30, 30-45 eller max':'F.eks. 8-12';
 }
 $('coachExerciseUnit').onchange=()=>{
  const timed=v('coachExerciseUnit')==='duration';
- if(!timed&&isPrescribedTime({reps:v('reps')}))$('reps').value='8-12';
+ if(!timed&&isExplicitTimeTarget(v('reps')))$('reps').value='8-12';
  if(timed&&v('reps')==='8-12')$('reps').value='30';
  showCoachExerciseUnit();
 };
@@ -739,6 +776,7 @@ $('coachExercisePick').onchange=()=>{
   if(!item)return;
   pickedExercise=item;
   $('exercise').value=item.name;
+  showCoachExerciseUnit();
   text('coachExerciseDescription',item.description);
 };
 $('exercise').oninput=()=>{
@@ -746,18 +784,20 @@ $('exercise').oninput=()=>{
   $('coachExercisePick').value='';
   renderCoachCatalogVideo();
   text('coachExerciseDescription','');
+  showCoachExerciseUnit();
 };
 $('cancelExerciseEdit').onclick=()=>{resetCoachExercise();setCoachSubpanel('training-menu','program')};
 $('saveExercise').onclick=()=>{
   const name=v('exercise').trim(),sets=n('sets');let reps=v('reps').trim();
-  if(v('coachExerciseUnit')==='duration'&&reps&&!isPrescribedTime({reps})){
-   if(!/^\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?$/.test(reps))return alert('Indtast tid i sekunder, fx 30 eller 30-45.');
-   reps+=' sek.';
+  const timed=v('coachExerciseUnit')==='duration'||isStaticTimeExercise({name,animationId:pickedExercise?.animationId,catalogId:pickedExercise?.id})||isExplicitTimeTarget(reps);
+  if(timed){
+   reps=canonicalTimedTarget(reps);
+   if(!reps)return alert('Indtast tid i sekunder, fx 30, 30-45 eller max.');
   }
   const restText=v('exerciseRest').trim();
   const rest=restText===''?restSecondsOf({note:v('exerciseNote')}):Number(restText);
   if(rest!==null&&(!Number.isInteger(rest)||rest<0||rest>1800))return alert('Indtast pause i hele sekunder (0–1800).');
-  if(!name||!Number.isInteger(sets)||sets<1||!reps)return alert('Indtast øvelsens navn, antal sæt og gentagelser.');
+  if(!name||!Number.isInteger(sets)||sets<1||!reps)return alert('Indtast øvelsens navn, antal sæt og tid eller gentagelser.');
   const day=v('coachTrainingDay').trim();
   if(!account||(!activeTrainingTemplate()&&!db.clients.some(c=>c.id===draftTrainingClient)&&draftTrainingClient!=='general'))return;
   const priorDay=activeTrainingExercises().find(exercise=>
@@ -990,7 +1030,7 @@ function activeTrainingTemplate(){return programLibrary().find(p=>p.id===trainin
 function activeTrainingExercises(){return activeTrainingTemplate()?.exercises??rows('exercises',v('trainingClient')||'general')}
 function programExerciseCopy(item,id=uid()){
   // Preserve all actual prescription fields, not source client identity or training history.
-  const copy={id,name:String(item.name??''),sets:item.sets,reps:item.reps,trainingDay:item.trainingDay??'',note:restNote(item.note,restSecondsOf(item)),restSeconds:restSecondsOf(item),description:item.description??'',catalogId:item.catalogId??null,animationId:item.animationId??coachLibraryAnimation(item)?.id??null};
+  const copy={id,name:String(item.name??''),sets:item.sets,reps:isPrescribedTime(item)?canonicalTimedTarget(item.reps)??item.reps:item.reps,trainingDay:item.trainingDay??'',note:restNote(item.note,restSecondsOf(item)),restSeconds:restSecondsOf(item),description:item.description??'',catalogId:item.catalogId??null,animationId:item.animationId??coachLibraryAnimation(item)?.id??null};
   if(item.video_url)copy.video_url=item.video_url;
   return copy;
 }
@@ -1030,7 +1070,7 @@ function renderProgramLibrary(){
   else{
     const days=new Map();
     for(const item of p.exercises){const day=item.trainingDay||'Uden fast dag';if(!days.has(day))days.set(day,[]);days.get(day).push(item)}
-    $('libraryProgramPreview').innerHTML='<p class="muted">'+p.exercises.length+' øvelser · '+days.size+' træningsdage</p>'+[...days].map(([day,items])=>'<h4 class="template-preview-day">'+esc(day)+'</h4>'+items.map(x=>'<div class="template-preview-item"><strong>'+esc(x.name)+'</strong><span>'+esc(x.sets)+' × '+esc(x.reps)+(restSecondsOf(x)>0?' · Pause '+esc(restSecondsOf(x))+' sek.':'')+'</span></div>').join('')).join('');
+    $('libraryProgramPreview').innerHTML='<p class="muted">'+p.exercises.length+' øvelser · '+days.size+' træningsdage</p>'+[...days].map(([day,items])=>'<h4 class="template-preview-day">'+esc(day)+'</h4>'+items.map(x=>'<div class="template-preview-item"><strong>'+esc(x.name)+'</strong><span>'+esc(x.sets)+' × '+esc(timeTargetText(x))+(restSecondsOf(x)>0?' · Pause '+esc(restSecondsOf(x))+' sek.':'')+'</span></div>').join('')).join('');
   }
   updateLibraryTransfer();
 }
