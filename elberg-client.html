@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="da">
 <head>
+<!-- ELBERG release 2027-01-01: workout sessions, prescribed time, liquid portions -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>ELBERG | Klientportal</title>
@@ -325,6 +326,25 @@ footer{color:#8e9db0}
 #restTimerProgress{width:100%;height:7px;display:block;margin:9px 0;accent-color:var(--accent)}
 .rest-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:350px){.program-plan.has-pause{grid-template-columns:repeat(2,minmax(0,1fr))}.program-plan .program-pause-tile{grid-column:1/-1}}
+/* Samlet træningspas, separat fra sætstopur og pausetimer. */
+.workout-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.workout-head h3{margin:0;color:var(--accent)}
+#workoutClock{font-size:clamp(1.6rem,6.5vw,2.1rem);font-variant-numeric:tabular-nums;color:var(--accent)}
+#workoutDetails{margin:8px 0;font-size:.86rem}
+#workoutStatus:empty{display:none}
+#workoutCard .workout-actions{display:flex;gap:8px}
+#workoutCard .workout-actions button{margin:0}
+#refreshWorkout{width:auto;margin:8px 0 0;font-size:.78rem}
+#workoutCard.workout-running{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:4;padding:9px 12px;display:grid;grid-template-columns:1fr minmax(110px,.9fr);column-gap:12px;align-items:center;border-color:var(--accent);box-shadow:0 6px 15px #05091044}
+#workoutCard.workout-running .workout-head{display:block;min-width:0}
+#workoutCard.workout-running .workout-head h3{font-size:.77rem;line-height:1.15}
+#workoutCard.workout-running #workoutClock{font-size:clamp(1.35rem,6.2vw,1.8rem)}
+#workoutCard.workout-running #workoutDetails{grid-column:1/-1;grid-row:2;margin:4px 0 0;line-height:1.2;font-size:.76rem}
+#workoutCard.workout-running .workout-actions{grid-column:2;grid-row:1}
+#workoutCard.workout-running #stopWorkout{font-size:.82rem;padding:8px 4px}
+#workoutCard.workout-running #refreshWorkout,#workoutCard.workout-running #workoutStatus{grid-column:1/-1}
+#portal.workout-running #activeTrainingDayBar:not([hidden]){top:calc(env(safe-area-inset-top,0px) + var(--workout-sticky-height,100px))}
+#portal.workout-running #training-program-panel .program-exercise :is(input,select,button){scroll-margin-top:calc(110px + var(--workout-sticky-height,100px))}
 </style>
 </head>
 <body>
@@ -499,22 +519,22 @@ footer{color:#8e9db0}
 <details class="disclosure portal-help"><summary>Hvad hvis varen mangler?</summary><p>Indtast navn og næringsværdier pr. 100 g fra pakken. Tryk <strong>Tilføj ingrediens</strong> for at bruge varen i måltidet. Tryk <strong>Gem i Mine fødevarer</strong>, hvis du vil kunne finde varen igen.</p></details>
 <label for="ingredientName">Navn på fødevare</label>
 <input id="ingredientName" maxlength="120">
-<p class="muted">Indtast værdierne pr. 100 g fra pakken.</p>
+<label for="ingredientNutritionBasis">Varedeklaration pr.</label><select id="ingredientNutritionBasis"><option value="g">100 g</option><option value="ml">100 ml</option></select>
 <div id="customNutrients" class="meal-fields"></div>
 <button type="button" id="saveOwnFood">Gem i Mine fødevarer</button>
 <p id="ownFoodStatus" class="muted" role="status"></p>
 </div>
 <div class="meal-fields">
-<div><label for="ingredientAmount">Mængde</label><input id="ingredientAmount" type="number" inputmode="decimal" min="0.1" max="10000" step="0.1"></div>
+<div><label for="ingredientAmount">Mængde</label><input id="ingredientAmount" type="number" inputmode="decimal" min="0.001" max="10000" step="any"></div>
 <div><label for="ingredientUnit">Enhed</label><select id="ingredientUnit"><option value="g">Gram (g)</option><option value="stk" disabled>Styk</option><option value="ml">Milliliter (ml)</option><option value="dl">Deciliter (dl)</option><option value="l">Liter (l)</option><option value="tsk">Teske (tsk)</option><option value="spsk">Spiseske (spsk)</option></select></div>
 </div>
 <div id="ingredientVolumeConversion" hidden>
 <label for="ingredientGramsPer100Ml">Gram pr. 100 ml af fødevaren</label>
 <input id="ingredientGramsPer100Ml" type="number" inputmode="decimal" min="0.1" max="1000" step="any">
-<p class="muted">Vej 1 dl, eller brug vægten pr. 100 ml fra pakken.</p>
+<p class="muted">Kendt væsketype udfyldes automatisk. Ret kun vægten, hvis du kender en mere præcis værdi.</p>
 </div>
 <p id="ingredientWeight" class="muted"></p>
-<details class="disclosure portal-help"><summary>Hvilken mængde skal jeg skrive?</summary><p>Skriv, hvor meget du spiste, fx <strong>150</strong> og <strong>Gram (g)</strong>. Hvis du vælger ml eller dl, skal du også angive, hvad 100 ml af varen vejer i gram.</p></details>
+<details class="disclosure portal-help"><summary>Hvilken mængde skal jeg skrive?</summary><p>Skriv, hvor meget du spiste, fx <strong>150</strong> og <strong>Gram (g)</strong>. Mælk og andre kendte væsker foreslås i dl eller ml og omregnes automatisk. Du kan vælge en anden enhed.</p></details>
 <button type="button" id="addIngredient">Tilføj ingrediens</button>
 <p id="ingredientStatus" class="muted" role="status"></p>
 <div id="mealIngredients"></div>
@@ -570,6 +590,12 @@ footer{color:#8e9db0}
 <div><label for="trainingDate">Træningsdato</label><input id="trainingDate" type="date" required></div>
 </div>
 </div>
+<div class="card" id="workoutCard">
+<div class="workout-head"><h3>Samlet træningstid</h3><strong id="workoutClock" role="timer">00:00:00</strong></div>
+<p id="workoutDetails" class="muted">Hele træningspasset</p>
+<div class="workout-actions"><button type="button" id="startWorkout" disabled>Start træning</button><button type="button" class="quiet" id="stopWorkout" hidden>Afslut træning</button></div>
+<button type="button" class="quiet" id="refreshWorkout">Opdatér træningstid</button>
+<p id="workoutStatus" class="muted" role="status"></p></div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <div class="meal-heading"><h2>Mit træningsprogram</h2><button type="button" class="quiet" id="refreshCoachProgram">Opdatér program</button></div><p id="refreshCoachProgramStatus" class="muted" role="status" aria-live="polite"></p>
 <details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Når coachen har angivet en pause, tæller en separat pausetimer automatisk ned efter et gemt sæt, hvis der er flere sæt tilbage. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li></ol></details>
@@ -606,7 +632,7 @@ footer{color:#8e9db0}
 <div id="trainingHistoryPanel" class="card" data-training-panel="history" hidden>
 <h2>Træningshistorik</h2>
 <details class="disclosure portal-help"><summary>Hjælp til historik</summary><p>Vælg en dato for at se de sæt, du gemte den dag. Åbn Seneste 3 træningsgange for at se de nyeste træningsdage.</p></details>
-<h3>Sæt på den valgte dato</h3>
+<h3>Start, slut og varighed</h3><div id="workoutHistoryList" class="muted"></div><h3>Sæt på den valgte dato</h3>
 <div id="trainingSetHistory"></div>
 <p id="trainingHistoryStatus" class="muted" role="status"></p>
 <button id="refreshTrainingSets" type="button">Opdatér træningslog</button>
@@ -984,9 +1010,55 @@ const nutritionText=get=>nutrients.map(([key,label,unit])=>
 const ingredientTotals=()=>Object.fromEntries(nutrients.map(([key])=>[
   key,roundAmount(mealIngredients.reduce((sum,item)=>sum+item[key],mealIngredientBase?.totals[key]??0))
 ]));
-const volumeInMl={ml:1,dl:100,l:1000,tsk:5,spsk:15};
-const ingredientLabel=item=>item.name+' · '+formatAmount.format(item.amount)+' '+item.unit+
-  (item.unit!=='g'&&Number.isFinite(item.grams)?' (ca. '+formatAmount.format(item.grams)+' g)':'');
+// Food catalog is per 100 g. Default densities are estimates; package-specific
+// grams per 100 ml can always override them. No nutrition is invented.
+const measureMl={ml:1,dl:100,l:1000,tsk:5,spsk:15};
+const measureFormat=new Intl.NumberFormat('da-DK',{maximumFractionDigits:3});
+function liquidMeasure(name){
+ const s=String(name??'').toLocaleLowerCase('da-DK').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/æ/g,'ae').replace(/ø/g,'o');
+ // Do not mistake foods containing milk or water as an ingredient for drinks.
+ if(/\bchokolade\b/.test(s)||/pulver|ost\b|chokoladebar|chokoladekiks|brod|kiks|iscreme|maelkebolle|maelkepulver|kondenseret|kage|gryn|grod|med maelk|yoghurt|skyr|cremefraiche|smoer|smor/.test(s))return null;
+ if(/\b(?:olivenolie|rapsolie|solsikkeolie|sesamolie|jordnoddeolie|kokosolie|vegetabilsk olie|olie)\b/.test(s))return {unit:'ml',density:92};
+ if(/\b(?:floe?de|flode|piskeflode|madlavningsflode|kaffeflode)\b/.test(s))return {unit:'ml',density:100};
+ if(/\b(?:havre|soja|mandel|ris|aerte)(?:drik|maelk)\b/.test(s)||/\b(?:havre|soja|mandel|ris|aerte)[ -]drik\b/.test(s))return {unit:'dl',density:103};
+ if(/\b(?:(?:mini|let|skummet|sod|soed|kaerne|kakao|chokolade|laktosefri|ko|gede)maelk|maelk|koldskaal|maelkedrik)\b/.test(s))return {unit:'dl',density:103};
+ if(/\b(?:juice|saft|nektar|appelsinjuice|aeblejuice|multijuice)\b/.test(s)&&!/koncentrat|sirup/.test(s))return {unit:'dl',density:104};
+ if(/^(?:vand|mineralvand|danskvand|postevand|kaffe|te)(?:\b|,)/.test(s))return {unit:'dl',density:100};
+ return null;
+}
+function measureGrams(amount,unit,density,piece){
+ if(!Number.isFinite(amount)||amount<=0)return NaN;
+ if(measureMl[unit])return Number.isFinite(density)&&density>0?amount*measureMl[unit]*density/100:NaN;
+ if(unit==='stk')return Number.isFinite(piece)&&piece>0?amount*piece:NaN;
+ return unit==='g'?amount:NaN;
+}
+function measureNutrition(values,basis,density,keys){
+ if(basis!=='ml')return values;
+ if(!Number.isFinite(density)||density<=0)return null;
+ return {...values,...Object.fromEntries(keys.map(k=>[k,values[k]*100/density]))};
+}
+// Older package ingredients were stored only in g. Convert known liquids
+// for presentation/editing, without changing nutrition or the mass.
+function preferredIngredient(item){
+ const profile=liquidMeasure(item?.name);
+ if(!profile||item?.unit!=='g'||item.measureExplicit)return item;
+ const grams=Number(item.grams??item.amount);
+ if(!(grams>0))return item;
+ return {...item,grams,unit:profile.unit,amount:grams*100/(profile.density*measureMl[profile.unit])};
+}
+function amountLabel(item){
+ const p=preferredIngredient(item);
+ return p.name+' · '+measureFormat.format(Number(p.amount))+' '+p.unit+(p.unit==='stk'&&Number.isFinite(Number(p.grams))?' (ca. '+measureFormat.format(Number(p.grams))+' g)':'');
+}
+function scaledIngredient(item,grams,keys){
+ const p=preferredIngredient(item),old=Number(item.grams||item.amount);
+ const actual=grams/old;
+ const unit=p.unit||'g';
+ return {...p,grams,unit,amount:unit==='g'?grams:Number(p.amount)*actual,...Object.fromEntries(keys.map(k=>[k,Number(item[k])*actual]))};
+}
+
+const volumeInMl=measureMl;
+const ingredientLabel=amountLabel;
 
 for(const [key,label,unit] of nutrients){
   const field=document.createElement('div');
@@ -1004,17 +1076,30 @@ for(const [key,label,unit] of nutrients){
   $('customNutrients').appendChild(field);
 }
 
+
+let lastIngredientMeasure='';
 function showIngredientFields(){
-  const food=$('ingredientFood').value;
-  $('customNutrition').classList.toggle('hidden',food!=='custom');
-  const byPiece=Boolean(selectedFoods.get(food)?.pieceGrams);
-  const unit=$('ingredientUnit');
+  const food=$('ingredientFood').value,custom=food==='custom';
+  const chosen=custom?{name:$('ingredientName').value}:selectedFoods.get(food);
+  const profile=liquidMeasure(chosen?.name);
+  const basis=custom?$('ingredientNutritionBasis').value:'g';
+  $('customNutrition').classList.toggle('hidden',!custom);
+  const unit=$('ingredientUnit'),density=$('ingredientGramsPer100Ml');
+  const byPiece=Boolean(chosen?.pieceGrams);
   unit.querySelector('[value=stk]').disabled=!byPiece;
+  const key=food+':'+(profile?.unit??'')+':'+(profile?.density??'')+':'+basis;
+  if(key!==lastIngredientMeasure){
+    lastIngredientMeasure=key;
+    density.value=profile?.density??(basis==='ml'?100:'');
+    unit.value=profile?.unit??(basis==='ml'?'dl':'g');
+  }
   if(!byPiece&&unit.value==='stk')unit.value='g';
-  $('ingredientVolumeConversion').hidden=!volumeInMl[unit.value];
-  $('ingredientWeight').textContent=$('ingredientUnit').value==='stk'
-    ?'Stykvægt er anslået. Du kan vælge gram, hvis du har vejet mandlerne.':'';
+  $('ingredientVolumeConversion').hidden=!(volumeInMl[unit.value]||basis==='ml');
+  $('ingredientWeight').textContent=unit.value==='stk'?'Stykvægt er anslået.':
+    (profile&&(volumeInMl[unit.value]||basis==='ml')?'Automatisk omregning · ca. '+density.value+' g pr. 100 ml':basis==='ml'?'Vægt pr. 100 ml er et skøn, hvis den ikke er angivet på pakken.':'');
 }
+$('ingredientName').oninput=showIngredientFields;
+$('ingredientNutritionBasis').onchange=showIngredientFields;
 
 function renderIngredients(){
   const list=$('mealIngredients');
@@ -1048,6 +1133,7 @@ function renderIngredients(){
     const entry=document.createElement('div');
     entry.className='entry meal-entry';
     const name=document.createElement('div');
+    Object.assign(item,preferredIngredient(item));
     name.textContent=ingredientLabel(item);
     const remove=document.createElement('button');
     remove.type='button';
@@ -1065,7 +1151,7 @@ function renderIngredients(){
       label.textContent='Mængde ('+item.unit+')';
       amount.type='number';
       amount.inputMode='decimal';
-      amount.min='0.1';
+      amount.min='0.001';
       amount.max='10000';
       amount.step='any';
       amount.value=item.amount;
@@ -1097,6 +1183,7 @@ function renderIngredients(){
 
 function clearIngredientFields(){
   for(const id of ['ingredientFood','ingredientAmount','ingredientName','ingredientGramsPer100Ml',...nutrients.map(([key])=>'custom-'+key)])$(id).value='';
+  $('ingredientNutritionBasis').value='g';lastIngredientMeasure='';
   $('ingredientUnit').value='g';
   $('foodSearch').value='';
   $('ownFoodStatus').textContent='';
@@ -1127,7 +1214,7 @@ function customFoodValues(){
   const name=$('ingredientName').value.trim();
   const values=Object.fromEntries(nutrients.map(([key])=>[key,$('custom-'+key).valueAsNumber]));
   if(!name||name.length>120||nutrients.some(([key])=>!Number.isFinite(values[key])||!$('custom-'+key).checkValidity()))return null;
-  return {name,...values};
+  return measureNutrition({name,...values},$('ingredientNutritionBasis').value,$('ingredientGramsPer100Ml').valueAsNumber,nutrients.map(([key])=>key));
 }
 
 $('saveOwnFood').onclick=async()=>{
@@ -1135,7 +1222,7 @@ $('saveOwnFood').onclick=async()=>{
   const values=customFoodValues();
   const status=$('ownFoodStatus');
   if(!values){
-    status.textContent='Udfyld navn og alle værdier pr. 100 g.';
+    status.textContent='Udfyld navn, næringsværdier og eventuel vægt pr. 100 ml.';
     return;
   }
   const client=userId;
@@ -1166,7 +1253,7 @@ $('saveOwnFood').onclick=async()=>{
 };
 
 $('foodSearch').oninput=()=>{
-  activeBarcode='';
+  activeBarcode='';lastIngredientMeasure='';
   $('ingredientGramsPer100Ml').value='';
   showFoodResults('');
 };
@@ -1178,7 +1265,8 @@ $('foodSearch').onkeydown=event=>{
 };
 $('mealMode').onchange=setMealMode;
 $('ingredientFood').onchange=()=>{
-  activeBarcode='';
+  activeBarcode='';lastIngredientMeasure='';
+  $('ingredientNutritionBasis').value='g';
   $('ingredientGramsPer100Ml').value='';
   showIngredientFields();
 };
@@ -1206,14 +1294,13 @@ $('addIngredient').onclick=()=>{
     conversion.focus();
     return;
   }
-  const grams=volumeInMl[unit]?amount*volumeInMl[unit]*conversion.valueAsNumber/100:
-    unit==='stk'?amount*values.pieceGrams:amount;
-  if(grams>10000){
+  const grams=measureGrams(amount,unit,conversion.valueAsNumber,values.pieceGrams);
+  if(!Number.isFinite(grams)||grams>10000||grams<.001){
     status.textContent='Vælg en mængde på højst 10 kg pr. ingrediens.';
     return;
   }
   const amounts=Object.fromEntries(nutrients.map(([key])=>[key,values[key]*grams/100]));
-  mealIngredients.push({name:values.name,amount,unit,grams:roundAmount(grams),...amounts});
+  mealIngredients.push({name:values.name,amount,unit,grams,measureExplicit:true,...amounts});
   clearIngredientFields();
   renderIngredients();
   status.textContent='';
@@ -1477,6 +1564,7 @@ function fillBarcodeFood(code,food,selection){
   $('ownFoodStatus').textContent='';
   $('ingredientAmount').value='';
   $('ingredientGramsPer100Ml').value='';
+  $('ingredientNutritionBasis').value='g';lastIngredientMeasure='';
   $('ingredientUnit').value='g';
   $('ingredientName').value=food.name;
   for(const [key] of nutrients)$('custom-'+key).value=food[key];
@@ -2223,6 +2311,7 @@ document.addEventListener('visibilitychange',()=>{
 
 function openTrainingPanel(name){
   if(name!=='program')closeTrainingVideos();
+  if(name==='history'&&userId&&!workoutBusy)void loadWorkouts();
   $('trainingDateCard').hidden=name==='add';
   for(const panel of document.querySelectorAll('[data-training-panel]')){
     panel.hidden=panel.dataset.trainingPanel!==name;
@@ -2248,6 +2337,108 @@ let savingClientDayName=false;
 let selectedTrainingDay=null;
 const trainingDayCards=new Map();
 const trainingDayName=day=>clientTrainingDayNames.get(day)||(day||'Øvelser uden fast dag');
+// The timestamp is persisted in Supabase, independent of set logging and the
+// rest countdown. One active workout per client, also after reopening the app.
+const sessionFields='id,training_date,training_day,started_at,ended_at';
+let activeWorkout=null,workoutRows=[],workoutBusy=false,workoutReady=false,workoutRequest=0,workoutTick=null;
+const workoutClock=ms=>{
+ const seconds=Math.max(0,Math.floor(ms/1000));
+ return [Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+};
+const workoutTime=iso=>new Date(iso).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+const workoutDate=()=>new Date().toLocaleDateString('sv-SE');
+function workoutDescription(row){
+ const end=row.ended_at;
+ return (row.training_day?row.training_day+' · ':'')+'Start '+workoutTime(row.started_at)+(end?' · Slut '+workoutTime(end)+' · '+workoutClock(Date.parse(end)-Date.parse(row.started_at)):' · I gang');
+}
+function renderWorkout(){
+ const selected=$('trainingDate').value;
+ const latest=workoutRows[0];
+ const row=activeWorkout||latest;
+ const running=Boolean(activeWorkout);
+ $('workoutCard').classList.toggle('workout-running',running);
+ $('portal').classList.toggle('workout-running',running);
+ $('refreshWorkout').hidden=running&&workoutReady;
+ $('workoutClock').textContent=row?workoutClock((running?Date.now():Date.parse(row.ended_at))-Date.parse(row.started_at)):'00:00:00';
+ $('workoutDetails').textContent=row?workoutDescription(row)+(running&&row.training_date!==selected?' · '+row.training_date:''):'Hele træningspasset';
+ $('startWorkout').hidden=running;
+ $('stopWorkout').hidden=!running;
+ $('startWorkout').disabled=workoutBusy||!workoutReady||!userId||selected!==workoutDate();
+ $('stopWorkout').disabled=workoutBusy||!workoutReady||!userId;
+ if(workoutTick===null&&running)workoutTick=setInterval(renderWorkout,1000);
+ if(!running&&workoutTick!==null){clearInterval(workoutTick);workoutTick=null;}
+}
+function renderWorkoutHistory(){
+ const list=$('workoutHistoryList');
+ list.replaceChildren();
+ for(const row of workoutRows){
+  const line=document.createElement('div');line.className='entry';line.textContent=workoutDescription(row);list.append(line);
+ }
+ if(!workoutRows.length)list.textContent='Ingen registreret start- eller sluttid på denne dato.';
+}
+async function loadWorkouts(){
+ if(!userId||!trainingEnabled)return;
+ const uid=userId,date=$('trainingDate').value,stamp=++workoutRequest;
+ try{
+  const [open,days]=await Promise.all([
+   api.from('client_training_sessions').select(sessionFields).eq('client_id',uid).is('ended_at',null).maybeSingle(),
+   api.from('client_training_sessions').select(sessionFields).eq('client_id',uid).eq('training_date',date).order('started_at',{ascending:false}).limit(100)
+  ]);
+  if(stamp!==workoutRequest||userId!==uid)return;
+  if(open.error||days.error)throw open.error||days.error;
+  activeWorkout=open.data||null;
+  workoutRows=(days.data||[]).filter(r=>r.ended_at);
+  workoutReady=true;
+  $('workoutStatus').textContent='';
+  renderWorkoutHistory();
+ }catch{
+  if(stamp!==workoutRequest||userId!==uid)return;
+  workoutReady=false;
+  $('workoutStatus').textContent='Træningstiden kunne ikke hentes. Tryk Opdatér træningstid; kontakt din coach hvis fejlen fortsætter.';
+ }finally{if(stamp===workoutRequest&&userId===uid)renderWorkout();}
+}
+async function startWorkout(){
+ if(!userId||workoutBusy||!workoutReady||activeWorkout||$('trainingDate').value!==workoutDate())return;
+ workoutBusy=true;renderWorkout();
+ const uid=userId,date=workoutDate();
+ try{
+  const day=selectedTrainingDay?trainingDayName(selectedTrainingDay):'';
+  const {data,error}=await api.from('client_training_sessions').insert({client_id:uid,training_date:date,training_day:day.slice(0,120),started_at:new Date().toISOString()}).select(sessionFields).single();
+  if(error||!data)throw error||Error('Start ikke registreret');
+  if(userId!==uid)return;
+  activeWorkout=data;renderWorkout();
+  await loadWorkouts();
+ }catch{
+  if(userId===uid){await loadWorkouts();if(!activeWorkout)$('workoutStatus').textContent='Træningen kunne ikke startes. Prøv igen efter opdatering.';}
+ }finally{if(userId===uid){workoutBusy=false;renderWorkout();}}
+}
+async function stopWorkout(){
+ if(!userId||!activeWorkout||workoutBusy||!workoutReady)return;
+ const uid=userId,row=activeWorkout;
+ workoutBusy=true;renderWorkout();
+ try{
+  const endedAt=new Date(Math.max(Date.now(),Date.parse(row.started_at))).toISOString();
+  const {data,error}=await api.from('client_training_sessions').update({ended_at:endedAt}).eq('id',row.id).eq('client_id',uid).is('ended_at',null).select(sessionFields).maybeSingle();
+  if(error)throw error;
+  if(userId!==uid)return;
+  activeWorkout=null;stopRestCountdown();
+  if(data&&data.training_date===$('trainingDate').value)workoutRows=[data,...workoutRows.filter(r=>r.id!==data.id)];
+  renderWorkout();renderWorkoutHistory();
+  await loadWorkouts();
+ }catch{
+  if(userId===uid){await loadWorkouts();if(activeWorkout)$('workoutStatus').textContent='Sluttiden kunne ikke gemmes. Prøv igen; passet kører fortsat.';}
+ }finally{if(userId===uid){workoutBusy=false;renderWorkout();}}
+}
+$('startWorkout').onclick=startWorkout;
+$('stopWorkout').onclick=stopWorkout;
+$('refreshWorkout').onclick=()=>{if(!workoutBusy)void loadWorkouts()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&userId&&trainingEnabled&&!workoutBusy){renderWorkout();void loadWorkouts();}});
+window.addEventListener('pageshow',()=>{if(userId&&trainingEnabled&&!workoutBusy){renderWorkout();void loadWorkouts();}});
+if(typeof ResizeObserver==='function'){
+ const sizeObserver=new ResizeObserver(()=>{$('portal').style.setProperty('--workout-sticky-height',Math.ceil($('workoutCard').getBoundingClientRect().height+8)+'px')});
+ sizeObserver.observe($('workoutCard'));
+}
+
 
 function showClientDayNameField(){
   const day=selectedTrainingDay;
@@ -2717,8 +2908,8 @@ function renderSetRows(card){
   const {item,key,draft,grid,status,previous}=card;
   const saved=setsForTrainingDate.get(key)??[];
   const rowCount=Math.max(draft.count,saved.length);
-  if(saved.length){
-    draft.timed=saved[saved.length-1].reps==null;
+  if(card.forcedTimed||saved.length){
+    draft.timed=card.forcedTimed||saved[saved.length-1].reps==null;
     card.unit.value=draft.timed?'duration':'reps';
   }
   grid.replaceChildren();
@@ -2744,7 +2935,7 @@ function renderSetRows(card){
       done.className='set-grid-done';
       done.setAttribute('aria-label','Sæt '+number+' gemt');
       grid.append(numberCell,prior,trainingElement('span',logged.weight_kg==null?'–':trainingWeightFormat.format(logged.weight_kg)),
-        trainingElement('span',logged.reps??logged.duration_seconds+' s'),remove??done);
+        trainingElement('span',logged.reps!=null?(draft.timed?logged.reps+' reps':logged.reps):logged.duration_seconds+' s'),remove??done);
       continue;
     }
     const values=draft.rows[index]??(draft.rows[index]={weight:'',amount:''});
@@ -2786,7 +2977,7 @@ function renderSetRows(card){
     };
     grid.append(numberCell,prior,weight,amount,remove??save);
   }
-  card.unit.disabled=changingTraining||saved.length>0;
+  card.unit.disabled=card.forcedTimed||changingTraining||saved.length>0;
   syncProgramUnit(card);
   card.add.disabled=changingTraining||rowCount>=100;
   card.removeMode.disabled=changingTraining||rowCount===0;
@@ -2860,15 +3051,24 @@ async function saveProgramSet(card,weight,amount){
   }
 }
 
+
+function isPrescribedTime(item){
+ const value=String(item?.reps??'').trim();
+ return item?.unit==='duration'||item?.timed===true||
+  /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(value)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(value);
+}
+
 function createProgramCard(item,source){
   const key=source+':'+item.id;
   const date=$('trainingDate').value;
   const draftKey=JSON.stringify([date,key]);
   const planned=Number(item.sets);
+  const forcedTimed=isPrescribedTime(item);
   const draft=trainingDrafts.get(draftKey)??{
     count:Number.isInteger(planned)&&planned>0?Math.min(planned,100):1,
-    timed:/\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?)\.?$/i.test(String(item.reps??'').trim()),rows:[]
+    timed:forcedTimed,rows:[]
   };
+  if(forcedTimed&&!draft.timed){draft.timed=true;for(const values of draft.rows)if(values){values.amount='';values.startedAt=null;}}
   trainingDrafts.set(draftKey,draft);
   const row=trainingElement('article');
   row.className='program-exercise';
@@ -2894,7 +3094,7 @@ function createProgramCard(item,source){
   if(target){
     const plan=trainingElement('div');
     plan.className='program-plan';
-    for(const [name,value] of [['Sæt',item.sets??'–'],[/\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?)\.?$/i.test(String(item.reps).trim())?'Planlagt tid':'Gentagelser',item.reps]]){
+    for(const [name,value] of [['Sæt',item.sets??'–'],[forcedTimed?'Planlagt tid':'Gentagelser',item.reps]]){
       const tile=trainingElement('div');
       tile.append(trainingElement('strong',String(value)),trainingElement('small',name));
       plan.appendChild(tile);
@@ -2916,14 +3116,16 @@ function createProgramCard(item,source){
 
   const unit=trainingElement('select');
   unit.setAttribute('aria-label','Registrér gentagelser eller tid for '+item.name);
-  unit.append(new Option('Gentagelser','reps'),new Option('Tid i sekunder','duration'));
+  if(!forcedTimed)unit.append(new Option('Gentagelser','reps'));
+  unit.append(new Option('Tid i sekunder','duration'));
   unit.value=draft.timed?'duration':'reps';
   unit.hidden=true;
   const unitSwitch=trainingElement('div');
   unitSwitch.className='program-unit-switch';
   unitSwitch.setAttribute('role','group');
   unitSwitch.setAttribute('aria-label','Registreringsform for '+item.name);
-  const unitButtons=[['reps','Gentagelser'],['duration','Tid / stopur']].map(([value,label])=>{
+  unitSwitch.hidden=forcedTimed;
+  const unitButtons=(forcedTimed?[]:[['reps','Gentagelser'],['duration','Tid / stopur']]).map(([value,label])=>{
     const button=trainingElement('button',label);
     button.type='button';
     button.dataset.unit=value;
@@ -2952,7 +3154,7 @@ function createProgramCard(item,source){
   actions.className='program-set-actions';
   actions.append(add,removeMode);
   const itemWithSource={...item,source};
-  const card={row,item:itemWithSource,key,draft,grid,unit,unitButtons,add,removeMode,removeHint,status,stopwatch,previous:[]};
+  const card={row,item:itemWithSource,key,draft,forcedTimed,grid,unit,unitButtons,add,removeMode,removeHint,status,stopwatch,previous:[]};
   removeMode.onclick=()=>{
     setProgramRemoveMode(card,!card.removingSets);
     if(card.removingSets)grid.querySelector('.set-grid-remove:not(:disabled)')?.focus();
@@ -2977,6 +3179,7 @@ function createProgramCard(item,source){
     });
   };
   unit.onchange=()=>{
+    if(forcedTimed){draft.timed=true;unit.value='duration';return;}
     draft.timed=unit.value==='duration';
     for(const values of draft.rows)if(values){
       values.amount='';
@@ -3097,6 +3300,7 @@ async function setupTraining(plan,dayAssignments){
   if(coachExercises.some(item=>item.trainingDay))await loadClientTrainingDayNames(client);
   if(userId!==client)return;
   $('trainingDate').value=new Date().toLocaleDateString('sv-SE');
+  void loadWorkouts();
   setTrainingDayOptions();
   renderTrainingExercises();
   updateActiveTrainingDay();
@@ -3466,7 +3670,7 @@ function setTrainingBusy(busy){
   for(const card of trainingCards.values()){
     const saved=(setsForTrainingDate.get(card.key)??[]).length;
     card.grid.querySelectorAll('.set-grid-save').forEach((button,index)=>{button.disabled=busy||index!==0||loadedTrainingDate!==$('trainingDate').value;});
-    card.unit.disabled=busy||saved>0;
+    card.unit.disabled=card.forcedTimed||busy||saved>0;
     syncProgramUnit(card);
     card.add.disabled=busy||Math.max(saved,card.draft.count)>=100;
     card.removeMode.disabled=busy||Math.max(saved,card.draft.count)===0;
@@ -3551,6 +3755,7 @@ $('renameClientTrainingDayForm').onsubmit=async event=>{
   }
 };
 $('trainingDate').onchange=()=>{
+  workoutRows=[];renderWorkout();void loadWorkouts();
   stopRestCountdown();
   updateActiveTrainingDay();
   setsForTrainingDate=new Map();
@@ -3559,7 +3764,7 @@ $('trainingDate').onchange=()=>{
   void loadTrainingSets();
 };
 
-$('refreshTrainingSets').onclick=refreshTraining;
+$('refreshTrainingSets').onclick=()=>{void loadWorkouts();return refreshTraining()};
 let refreshingCoachProgram=false;
 function hasPendingTrainingDraft(){
   const date=$('trainingDate').value;
@@ -3715,6 +3920,7 @@ $('save').disabled=false;
 $('refresh').onclick=history;
 
 $('logout').onclick=async()=>{
+workoutRequest++;if(workoutTick!==null)clearInterval(workoutTick);workoutTick=null;activeWorkout=null;workoutRows=[];workoutReady=false;
 stopRestCountdown();
 resetMealPhoto();
 followupRequest++;ownFollowups=[];coachFollowups=[];ownFollowupsLoaded=false;

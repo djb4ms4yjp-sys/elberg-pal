@@ -1,4 +1,5 @@
-<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
+<!doctype html><html lang="da"><head>
+<!-- ELBERG release 2027-01-01: workout sessions, prescribed time, liquid portions --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
 :root{--accent:#e6b65e;--edge:#343434}
 header{padding:18px 12px}
 main{max-width:900px;padding-inline:clamp(12px,4vw,24px)}
@@ -227,7 +228,7 @@ a{color:var(--accent)}
   <input id="coachTrainingDate" type="date">
   <button id="refreshCoachTraining" type="button" class="secondary">Opdatér træningslog</button>
   <p id="coachTrainingStatus" class="muted" role="status"></p>
-  <div id="coachTrainingLog"></div>
+  <h3>Start, slut og samlet træningstid</h3><div id="coachSessionLog" class="muted"></div><h3>Registrerede sæt</h3><div id="coachTrainingLog"></div>
 </div>
 </div><div id="profile-training-menu-progress" data-sub-panel="profile-training-menu:progress" hidden><details class="stat" id="coachTrainingProgress">
   <summary>Første og seneste 3 træningspas</summary>
@@ -306,7 +307,7 @@ a{color:var(--accent)}
 </details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
 <input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
 <datalist id="coachTrainingDays"></datalist>
-<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label>Gentagelser</label><input id="reps" value="8-12"></div></div><label for="exerciseRest">Pause mellem sæt (sekunder)</label><input id="exerciseRest" type="number" inputmode="numeric" min="0" max="1800" step="1" placeholder="F.eks. 90"><p class="muted">0 eller tomt felt = ingen fast pause. Klientens pausetimer starter automatisk efter hvert gemt sæt, når der er flere sæt tilbage.</p><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div>
+<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label id="coachRepsLabel" for="reps">Gentagelser</label><input id="reps" value="8-12"></div></div><label for="coachExerciseUnit">Registreringsform</label><select id="coachExerciseUnit"><option value="reps">Gentagelser</option><option value="duration">Tid / stopur</option></select><label for="exerciseRest">Pause mellem sæt (sekunder)</label><input id="exerciseRest" type="number" inputmode="numeric" min="0" max="1800" step="1" placeholder="F.eks. 90"><p class="muted">0 eller tomt felt = ingen fast pause. Klientens pausetimer starter automatisk efter hvert gemt sæt, når der er flere sæt tilbage.</p><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div>
 <div id="training-menu-library" data-sub-panel="training-menu:library" hidden>
 <div class="card"><h3>Mine træningsprogrammer</h3><label for="libraryProgramSearch">Søg program</label><input id="libraryProgramSearch" type="search" placeholder="F.eks. Full body">
 <label for="libraryProgramPick">Vælg gemt program</label><select id="libraryProgramPick"></select>
@@ -394,13 +395,14 @@ a{color:var(--accent)}
 <p id="coachFoodStatus" class="muted" role="status"></p>
 <div id="coachCustomNutrition" class="hidden">
 <label for="coachCustomName">Fødevarens navn</label><input id="coachCustomName" maxlength="120">
-<p class="muted">Værdier pr. 100 g fra varedeklarationen</p>
+<label for="coachNutritionBasis">Varedeklaration pr.</label><select id="coachNutritionBasis"><option value="g">100 g</option><option value="ml">100 ml</option></select>
 <div class="grid" id="coachCustomNutrients"></div>
 </div>
 <div class="grid">
-<div><label for="coachIngredientAmount">Mængde</label><input id="coachIngredientAmount" type="number" min="0.1" max="10000" step="0.1" inputmode="decimal"></div>
-<div><label for="coachIngredientUnit">Enhed</label><select id="coachIngredientUnit"><option value="g">Gram</option><option value="stk" disabled>Styk</option></select></div>
+<div><label for="coachIngredientAmount">Mængde</label><input id="coachIngredientAmount" type="number" min="0.001" max="10000" step="any" inputmode="decimal"></div>
+<div><label for="coachIngredientUnit">Enhed</label><select id="coachIngredientUnit"><option value="g">Gram (g)</option><option value="stk" disabled>Styk</option><option value="ml">Milliliter (ml)</option><option value="dl">Deciliter (dl)</option><option value="l">Liter (l)</option><option value="tsk">Teske (tsk)</option><option value="spsk">Spiseske (spsk)</option></select></div>
 </div>
+<div id="coachVolumeConversion" hidden><label for="coachGramsPer100Ml">Gram pr. 100 ml</label><input id="coachGramsPer100Ml" type="number" min="0.1" max="1000" step="any" inputmode="decimal"><p class="muted">Kendt væsketype udfyldes automatisk. Ret kun, hvis du kender en mere præcis værdi.</p></div>
 <p id="coachIngredientWeight" class="muted"></p>
 <button type="button" class="secondary" id="addCoachIngredient">Tilføj ingrediens</button>
 <p id="coachIngredientStatus" class="muted" role="status"></p>
@@ -459,8 +461,54 @@ const wordsFor=value=>catalogNormalize(value).split(/[^a-z0-9]+/).filter(Boolean
 const formatPlanNutrients=get=>planNutrients.filter(([key])=>get(key)!=null).map(([key,label,unit])=>
   (key==='kcal'?'':label+' ')+planNumber.format(Number(get(key)))+' '+unit
 ).join(' · ');
-const planIngredientLabel=item=>item.name+' · '+planNumber.format(Number(item.amount))+' '+item.unit+
-  (item.unit==='stk'?' (ca. '+planNumber.format(Number(item.grams))+' g)':'');
+// Food catalog is per 100 g. Default densities are estimates; package-specific
+// grams per 100 ml can always override them. No nutrition is invented.
+const measureMl={ml:1,dl:100,l:1000,tsk:5,spsk:15};
+const measureFormat=new Intl.NumberFormat('da-DK',{maximumFractionDigits:3});
+function liquidMeasure(name){
+ const s=String(name??'').toLocaleLowerCase('da-DK').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/æ/g,'ae').replace(/ø/g,'o');
+ // Do not mistake foods containing milk or water as an ingredient for drinks.
+ if(/\bchokolade\b/.test(s)||/pulver|ost\b|chokoladebar|chokoladekiks|brod|kiks|iscreme|maelkebolle|maelkepulver|kondenseret|kage|gryn|grod|med maelk|yoghurt|skyr|cremefraiche|smoer|smor/.test(s))return null;
+ if(/\b(?:olivenolie|rapsolie|solsikkeolie|sesamolie|jordnoddeolie|kokosolie|vegetabilsk olie|olie)\b/.test(s))return {unit:'ml',density:92};
+ if(/\b(?:floe?de|flode|piskeflode|madlavningsflode|kaffeflode)\b/.test(s))return {unit:'ml',density:100};
+ if(/\b(?:havre|soja|mandel|ris|aerte)(?:drik|maelk)\b/.test(s)||/\b(?:havre|soja|mandel|ris|aerte)[ -]drik\b/.test(s))return {unit:'dl',density:103};
+ if(/\b(?:(?:mini|let|skummet|sod|soed|kaerne|kakao|chokolade|laktosefri|ko|gede)maelk|maelk|koldskaal|maelkedrik)\b/.test(s))return {unit:'dl',density:103};
+ if(/\b(?:juice|saft|nektar|appelsinjuice|aeblejuice|multijuice)\b/.test(s)&&!/koncentrat|sirup/.test(s))return {unit:'dl',density:104};
+ if(/^(?:vand|mineralvand|danskvand|postevand|kaffe|te)(?:\b|,)/.test(s))return {unit:'dl',density:100};
+ return null;
+}
+function measureGrams(amount,unit,density,piece){
+ if(!Number.isFinite(amount)||amount<=0)return NaN;
+ if(measureMl[unit])return Number.isFinite(density)&&density>0?amount*measureMl[unit]*density/100:NaN;
+ if(unit==='stk')return Number.isFinite(piece)&&piece>0?amount*piece:NaN;
+ return unit==='g'?amount:NaN;
+}
+function measureNutrition(values,basis,density,keys){
+ if(basis!=='ml')return values;
+ if(!Number.isFinite(density)||density<=0)return null;
+ return {...values,...Object.fromEntries(keys.map(k=>[k,values[k]*100/density]))};
+}
+// Older package ingredients were stored only in g. Convert known liquids
+// for presentation/editing, without changing nutrition or the mass.
+function preferredIngredient(item){
+ const profile=liquidMeasure(item?.name);
+ if(!profile||item?.unit!=='g'||item.measureExplicit)return item;
+ const grams=Number(item.grams??item.amount);
+ if(!(grams>0))return item;
+ return {...item,grams,unit:profile.unit,amount:grams*100/(profile.density*measureMl[profile.unit])};
+}
+function amountLabel(item){
+ const p=preferredIngredient(item);
+ return p.name+' · '+measureFormat.format(Number(p.amount))+' '+p.unit+(p.unit==='stk'&&Number.isFinite(Number(p.grams))?' (ca. '+measureFormat.format(Number(p.grams))+' g)':'');
+}
+function scaledIngredient(item,grams,keys){
+ const p=preferredIngredient(item),old=Number(item.grams||item.amount);
+ const actual=grams/old;
+ const unit=p.unit||'g';
+ return {...p,grams,unit,amount:unit==='g'?grams:Number(p.amount)*actual,...Object.fromEntries(keys.map(k=>[k,Number(item[k])*actual]))};
+}
+
+const planIngredientLabel=amountLabel;
 
 function renderPlanMeal(meal){
   const ingredients=Array.isArray(meal.ingredients)
@@ -630,13 +678,31 @@ function restNote(note,seconds){
  return seconds===null?body:'Pause mellem sæt: '+seconds+' sek.'+(body?'\n'+body:'');
 }
 
+
+function isPrescribedTime(item){
+ const value=String(item?.reps??'').trim();
+ return item?.unit==='duration'||item?.timed===true||
+  /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(value)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(value);
+}
+
+function showCoachExerciseUnit(){
+ const timed=v('coachExerciseUnit')==='duration';
+ text('coachRepsLabel',timed?'Tid pr. sæt (sekunder)':'Gentagelser');
+ $('reps').placeholder=timed?'F.eks. 30 eller 30-45':'F.eks. 8-12';
+}
+$('coachExerciseUnit').onchange=()=>{
+ const timed=v('coachExerciseUnit')==='duration';
+ if(!timed&&isPrescribedTime({reps:v('reps')}))$('reps').value='8-12';
+ if(timed&&v('reps')==='8-12')$('reps').value='30';
+ showCoachExerciseUnit();
+};
 function resetCoachExercise(){
   editingExercise='';
   pickedExercise=null;
   $('coachTrainingDay').value='';
   for(const id of ['exercise','exerciseNote','coachExerciseSearch'])$(id).value='';
   $('sets').value='3';
-  $('reps').value='8-12';
+  $('reps').value='8-12';$('coachExerciseUnit').value='reps';showCoachExerciseUnit();
   $('exerciseRest').value='';
   renderCoachExercises();
   text('coachExerciseDescription','');
@@ -653,7 +719,7 @@ function editCoachExercise(id){
   $('exercise').value=item.name;
   $('coachTrainingDay').value=item.trainingDay??'';
   $('sets').value=item.sets;
-  $('reps').value=item.reps;
+  $('reps').value=item.reps;$('coachExerciseUnit').value=isPrescribedTime(item)?'duration':'reps';showCoachExerciseUnit();
   $('exerciseNote').value=restNoteWithoutCanonical(item.note);
   $('exerciseRest').value=restSecondsOf(item)??'';
   $('coachExerciseSearch').value='';
@@ -683,7 +749,11 @@ $('exercise').oninput=()=>{
 };
 $('cancelExerciseEdit').onclick=()=>{resetCoachExercise();setCoachSubpanel('training-menu','program')};
 $('saveExercise').onclick=()=>{
-  const name=v('exercise').trim(),sets=n('sets'),reps=v('reps').trim();
+  const name=v('exercise').trim(),sets=n('sets');let reps=v('reps').trim();
+  if(v('coachExerciseUnit')==='duration'&&reps&&!isPrescribedTime({reps})){
+   if(!/^\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?$/.test(reps))return alert('Indtast tid i sekunder, fx 30 eller 30-45.');
+   reps+=' sek.';
+  }
   const restText=v('exerciseRest').trim();
   const rest=restText===''?restSecondsOf({note:v('exerciseNote')}):Number(restText);
   if(rest!==null&&(!Number.isInteger(rest)||rest<0||rest>1800))return alert('Indtast pause i hele sekunder (0–1800).');
@@ -725,14 +795,28 @@ for(const [key,label,unit] of planNutrients){
   $('coachCustomNutrients').appendChild(field);
 }
 
+
+let lastCoachMeasure='';
 function showCoachFoodFields(){
-  const item=coachFoodResults.get(v('coachFoodPick'));
+  const food=v('coachFoodPick'),custom=food==='custom';
+  const item=custom?{name:v('coachCustomName')}:coachFoodResults.get(food);
+  const profile=liquidMeasure(item?.name);
+  const basis=custom?v('coachNutritionBasis'):'g';
   const byPiece=Boolean(item?.pieceGrams);
-  $('coachCustomNutrition').classList.toggle('hidden',v('coachFoodPick')!=='custom');
-  $('coachIngredientUnit').options[1].disabled=!byPiece;
-  if(!byPiece)$('coachIngredientUnit').value='g';
-  text('coachIngredientWeight',v('coachIngredientUnit')==='stk'?'Stykvægt er anslået. Vælg gram, hvis varen er vejet.':'');
+  const unit=$('coachIngredientUnit'),density=$('coachGramsPer100Ml');
+  $('coachCustomNutrition').classList.toggle('hidden',!custom);
+  unit.options[1].disabled=!byPiece;
+  const key=food+':'+(profile?.unit??'')+':'+(profile?.density??'')+':'+basis;
+  if(key!==lastCoachMeasure){
+    lastCoachMeasure=key;density.value=profile?.density??(basis==='ml'?100:'');
+    unit.value=profile?.unit??(basis==='ml'?'dl':'g');
+  }
+  if(!byPiece&&unit.value==='stk')unit.value='g';
+  $('coachVolumeConversion').hidden=!(measureMl[unit.value]||basis==='ml');
+  text('coachIngredientWeight',unit.value==='stk'?'Stykvægt er anslået.':profile&&(measureMl[unit.value]||basis==='ml')?'Automatisk omregning · ca. '+density.value+' g pr. 100 ml':basis==='ml'?'Vægt pr. 100 ml er et skøn, hvis den ikke er angivet på pakken.':'');
 }
+$('coachCustomName').oninput=showCoachFoodFields;
+$('coachNutritionBasis').onchange=showCoachFoodFields;
 
 function renderCoachFoodChoices(){
   const words=wordsFor(v('coachFoodSearch'));
@@ -773,6 +857,7 @@ function renderCoachIngredients(){
     const row=document.createElement('div');
     row.className='entry';
     const name=document.createElement('span');
+    Object.assign(item,preferredIngredient(item));
     name.textContent=planIngredientLabel(item);
     const remove=document.createElement('button');
     remove.type='button';
@@ -791,6 +876,7 @@ function renderCoachIngredients(){
 function clearCoachIngredientFields(){
   for(const id of ['coachFoodSearch','coachFoodPick','coachIngredientAmount','coachCustomName',
     ...planNutrients.map(([key])=>'coach-custom-'+key)])$(id).value='';
+  $('coachNutritionBasis').value='g';lastCoachMeasure='';$('coachGramsPer100Ml').value='';
   $('coachIngredientUnit').value='g';
   text('coachIngredientStatus','');
   renderCoachFoodChoices();
@@ -839,14 +925,14 @@ function editCoachMeal(id){
 }
 
 $('coachFoodSearch').oninput=renderCoachFoodChoices;
-$('coachFoodPick').onchange=showCoachFoodFields;
+$('coachFoodPick').onchange=()=>{lastCoachMeasure='';$('coachNutritionBasis').value='g';showCoachFoodFields()};
 $('coachIngredientUnit').onchange=showCoachFoodFields;
 $('coachMealMode').onchange=setCoachMealMode;
 $('cancelMealEdit').onclick=()=>{const template=Boolean(recipeEditContext);resetCoachMeal();setCoachSubpanel('nutrition-menu',template?'library':'plan')};
 $('addCoachIngredient').onclick=()=>{
   const selected=v('coachFoodPick'),custom=selected==='custom';
   const unit=v('coachIngredientUnit'),amount=$('coachIngredientAmount').valueAsNumber;
-  const item=custom?{
+  let item=custom?{
     name:v('coachCustomName').trim(),
     ...Object.fromEntries(planNutrients.map(([key])=>[key,$('coach-custom-'+key).valueAsNumber]))
   }:coachFoodResults.get(selected);
@@ -856,8 +942,12 @@ $('addCoachIngredient').onclick=()=>{
     (custom&&planNutrients.some(([key])=>!Number.isFinite(item[key])||!$('coach-custom-'+key).checkValidity()))){
     return text('coachIngredientStatus','Vælg fødevare og mængde, og udfyld eventuelle værdier pr. 100 g.');
   }
-  const grams=unit==='stk'?amount*item.pieceGrams:amount;
-  planIngredients.push({name:item.name,amount,unit,grams:roundPlan(grams),
+  const density=$('coachGramsPer100Ml');
+  if((measureMl[unit]||custom&&v('coachNutritionBasis')==='ml')&&(!density.checkValidity()||!Number.isFinite(density.valueAsNumber)||density.valueAsNumber<=0))return text('coachIngredientStatus','Indtast vægt pr. 100 ml.');
+  if(custom)item=measureNutrition(item,v('coachNutritionBasis'),density.valueAsNumber,planNutrients.map(([key])=>key));
+  const grams=measureGrams(amount,unit,density.valueAsNumber,item?.pieceGrams);
+  if(!item||!Number.isFinite(grams)||grams>10000||grams<.001)return text('coachIngredientStatus','Vælg en mængde på højst 10 kg.');
+  planIngredients.push({name:item.name,amount,unit,grams,measureExplicit:true,
     ...Object.fromEntries(planNutrients.map(([key])=>[key,item[key]*grams/100]))});
   clearCoachIngredientFields();
   renderCoachIngredients();
@@ -1533,6 +1623,34 @@ $('coachAddedExercises').addEventListener('toggle',()=>{
 $('refreshCoachAddedExercises').onclick=loadCoachAddedExercises;
 
 let coachTrainingRequest=0;
+const coachSessionFields='id,training_date,training_day,started_at,ended_at';
+const coachSessionClock=ms=>{
+ const s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');
+};
+function coachSessionText(row){
+ const time=iso=>new Date(iso).toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+ return (row.training_day?row.training_day+' · ':'')+'Start '+time(row.started_at)+(row.ended_at?' · Slut '+time(row.ended_at)+' · '+coachSessionClock(Date.parse(row.ended_at)-Date.parse(row.started_at)):' · I gang');
+}
+async function coachSessions(ids,dates){
+ let query=api.from('client_training_sessions').select(coachSessionFields).in('client_id',ids);
+ if(dates?.length)query=query.in('training_date',dates);
+ const {data,error}=await query.order('started_at',{ascending:false}).limit(100);
+ if(error)throw error;
+ return data||[];
+}
+async function renderCoachSessionLog(ids,date,requestId){
+ const element=$('coachSessionLog');
+ try{
+  const data=await coachSessions(ids,[date]);
+  if(requestId!==coachTrainingRequest)return;
+  element.replaceChildren();
+  for(const row of data){const e=document.createElement('div');e.className='entry';e.textContent=coachSessionText(row);element.appendChild(e);}
+  if(!data.length)element.textContent='Ingen registreret start- eller sluttid på denne dato.';
+ }catch{
+  if(requestId===coachTrainingRequest)element.textContent='Træningstiderne kunne ikke hentes. Sætloggen virker uændret.';
+ }
+}
+
 const trainingWeightFormat=new Intl.NumberFormat('da-DK',{maximumFractionDigits:2});
 
 async function loadCoachTraining(){
@@ -1540,7 +1658,7 @@ async function loadCoachTraining(){
   const client=profileId;
   const date=v('coachTrainingDate');
   const log=$('coachTrainingLog');
-  log.replaceChildren();
+  log.replaceChildren();$('coachSessionLog').textContent='';
   if(!account||!client||!date){
     text('coachTrainingStatus','Vælg en dato.');
     return;
@@ -1556,6 +1674,7 @@ async function loadCoachTraining(){
       return;
     }
     const ids=links.map(link=>link.client_id);
+    void renderCoachSessionLog(ids,date,requestId);
     const rows=[];
     for(let start=0;;start+=100){
       const {data,error}=await api.from('client_training_sets')
@@ -1593,7 +1712,7 @@ $('refreshCoachTraining').onclick=loadCoachTraining;
 
 let coachTrainingProgressRequest=0;
 
-function renderCoachTrainingProgress(list,days,first,recent){
+function renderCoachTrainingProgress(list,days,first,recent,sessions=[]){
   const formatDate=date=>coachCheckinDate.format(new Date(date+'T12:00:00Z'));
   const exercisesFor=rows=>{
     const groups=new Map();
@@ -1641,9 +1760,9 @@ function renderCoachTrainingProgress(list,days,first,recent){
     const volume=sumVolume(rows);
     const duration=rows.reduce((sum,row)=>sum+(Number(row.duration_seconds)||0),0);
     const totals=[rows.length+' sæt',reps?number(reps)+' gentagelser':'',
-      volume?number(volume)+' kg samlet (kg × reps)':'',duration?number(duration)+' sek. i alt':''].filter(Boolean);
+      volume?number(volume)+' kg samlet (kg × reps)':'',duration?number(duration)+' sek. i tidsøvelser':''].filter(Boolean);
     return `<details class="stat"><summary>${label} · ${formatDate(date)} · ${exercises.size} øvelser</summary>
-      <p class="muted">${totals.join(' · ')}</p>${[...exercises.values()].map(({name,source,sets})=>
+      <p class="muted">${totals.join(' · ')}</p>${sessions.filter(r=>r.training_date===date).map(r=>'<p class="muted">'+esc(coachSessionText(r))+'</p>').join('')}${[...exercises.values()].map(({name,source,sets})=>
         `<div class="entry"><strong>${esc(name)}</strong>${source==='coach'?'':' <span class="muted">· Klientens egen øvelse</span>'}
           <div>${sets.map((row,index)=>{
             const weight=row.weight_kg==null?'':number(row.weight_kg)+' kg × ';
@@ -1699,7 +1818,9 @@ async function loadCoachTrainingProgress(){
       for(const row of result.data)days.get(row.training_date)?.push(row);
       if(result.data.length<100)break;
     }
-    renderCoachTrainingProgress(list,days,first,recent);
+    let sessions=[];try{sessions=await coachSessions(ids,[...days.keys()]);}catch{}
+    if(!current())return;
+    renderCoachTrainingProgress(list,days,first,recent,sessions);
     status.textContent='';
   }catch{
     if(current())status.textContent='Træningspassene kunne ikke hentes. Prøv at opdatere.';
@@ -1996,8 +2117,7 @@ function kcalRecipe(r,target,useMacros){
  const adjusted=ingredients.map((i,j)=>{
    const grams0=Number(i.grams||i.amount);
    const grams=Math.max(.1,recipeRound(grams0*fs[j]));
-   const actual=grams/grams0;
-   return {name:i.name,amount:grams,unit:'g',grams,...Object.fromEntries(recipeKeys.map(k=>[k,Number(i[k])*actual]))};
+   return scaledIngredient(i,grams,recipeKeys);
  });
  const totals=recipeTotals(adjusted);
  const nutrition=Object.fromEntries(recipeKeys.map(k=>[k,recipeRound(totals[k])]));
