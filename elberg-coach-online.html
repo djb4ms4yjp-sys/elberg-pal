@@ -1,5 +1,5 @@
 <!doctype html><html lang="da"><head>
-<!-- ELBERG release 2027-01-01b: legacy timed exercise lock --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
+<!-- ELBERG release 2027-01-01d: locked registration form and confirmed finish --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><title>ELBERG HUMAN PERFORMANCE · Coach</title><style>:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101010;color:#f3f3f3}header{text-align:center;padding:25px;border-bottom:1px solid #333}header strong{font-size:22px;letter-spacing:3px}header small{display:block;color:#aaa;letter-spacing:2px}main{max-width:780px;margin:auto;padding:16px 16px 95px}.card,.stat{background:#1d1d1d;border:1px solid #343434;border-radius:14px;padding:18px;margin:12px 0}.stat{background:#111;padding:12px}h3,b.gold,.result{color:#e6b65e}label{display:block;color:#ccc;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;background:#111;border:1px solid #505050;color:#fff;border-radius:9px;padding:12px;font-size:16px}button{background:#e6b65e;color:#111;border:0;border-radius:9px;padding:12px;font-size:15px;font-weight:700;margin:8px 5px 0 0}button.secondary{background:#343434;color:#fff}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:#aaa;font-size:13px}.entry{padding:12px 0;border-top:1px solid #333}.hidden,section:not(.active){display:none!important}nav{position:fixed;bottom:0;left:0;right:0;background:#191919;display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;color:#aaa;font-size:12px;padding:13px 2px;margin:0}nav button.active{color:white;border-top:3px solid #e6b65e}.result{font-size:23px;font-weight:bold}
 :root{--accent:#e6b65e;--edge:#343434}
 header{padding:18px 12px}
 main{max-width:900px;padding-inline:clamp(12px,4vw,24px)}
@@ -307,7 +307,7 @@ a{color:var(--accent)}
 </details><label for="coachTrainingDay">Træningsdag (valgfri)</label>
 <input id="coachTrainingDay" list="coachTrainingDays" maxlength="60" placeholder="F.eks. Dag 1 · Overkrop">
 <datalist id="coachTrainingDays"></datalist>
-<label for="exercise">Øvelsens navn</label><input id="exercise"><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label id="coachRepsLabel" for="reps">Gentagelser</label><input id="reps" value="8-12"></div></div><label for="coachExerciseUnit">Registreringsform</label><select id="coachExerciseUnit"><option value="reps">Gentagelser</option><option value="duration">Tid / stopur</option></select><label for="exerciseRest">Pause mellem sæt (sekunder)</label><input id="exerciseRest" type="number" inputmode="numeric" min="0" max="1800" step="1" placeholder="F.eks. 90"><p class="muted">0 eller tomt felt = ingen fast pause. Klientens pausetimer starter automatisk efter hvert gemt sæt, når der er flere sæt tilbage.</p><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div>
+<label for="exercise">Øvelsens navn</label><input id="exercise"><label for="coachExerciseUnit">Registreringsform for klienten</label><select id="coachExerciseUnit"><option value="reps">Gentagelser</option><option value="duration">Tid / stopur</option></select><p class="muted">Klienten ser kun den valgte registreringsform i træningsprogrammet.</p><div class="grid"><div><label>Sæt</label><input id="sets" type="number" value="3"></div><div><label id="coachRepsLabel" for="reps">Gentagelser</label><input id="reps" value="8-12"></div></div><label for="exerciseRest">Pause mellem sæt (sekunder)</label><input id="exerciseRest" type="number" inputmode="numeric" min="0" max="1800" step="1" placeholder="F.eks. 90"><p class="muted">0 eller tomt felt = ingen fast pause. Klientens pausetimer starter automatisk efter hvert gemt sæt, når der er flere sæt tilbage.</p><label>Bemærkning / progression</label><input id="exerciseNote"><button id="saveExercise">Tilføj øvelse</button><p class="muted" id="coachExerciseDraftStatus" role="status"></p><button type="button" class="secondary hidden" id="cancelExerciseEdit">Annuller redigering</button></div></div>
 <div id="training-menu-library" data-sub-panel="training-menu:library" hidden>
 <div class="card"><h3>Mine træningsprogrammer</h3><label for="libraryProgramSearch">Søg program</label><input id="libraryProgramSearch" type="search" placeholder="F.eks. Full body">
 <label for="libraryProgramPick">Vælg gemt program</label><select id="libraryProgramPick"></select>
@@ -671,7 +671,7 @@ function restSecondsOf(item){
  return Number.isInteger(seconds)&&seconds>=0&&seconds<=1800?seconds:null;
 }
 function restNoteWithoutCanonical(note){
- return String(note??'').replace(/(?:^|\n)Pause mellem sæt:\s*\d+\s*sek\.?[ \t]*(?=\n|$)/gi,'').trim();
+ return String(note??'').replace(/(?:^|\n)Pause mellem sæt:\s*\d+\s*sek\.?[ \t]*(?=\n|$)/gi,'').replace(/(?:^|\n)Registreringsform:[ \t]*(?:tid|gentagelser)[ \t]*(?=\n|$)/gi,'').trim();
 }
 function restNote(note,seconds){
  const body=restNoteWithoutCanonical(note);
@@ -698,8 +698,19 @@ function isExplicitTimeTarget(value){
  return /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(target)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(target)||
   /^(?:max|maks)\.?\s*(?:tid|time|sek(?:under)?\.?|s|sec\.?|min(?:utter)?\.?)$/i.test(target);
 }
+function explicitRegistrationUnit(item){
+ const mode=item?.registrationUnit??item?.registration_unit??item?.unit;
+ if(mode==='reps'||mode==='duration')return mode;
+ const note=String(item?.note??'').match(/(?:^|\n)Registreringsform:\s*(tid|gentagelser)\s*(?=\n|$)/i);
+ if(note)return note[1].toLowerCase()==='tid'?'duration':'reps';
+ return null;
+}
 function isPrescribedTime(item){
- return item?.unit==='duration'||item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+ const mode=explicitRegistrationUnit(item);
+ return mode?mode==='duration':item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+}
+function exerciseRegistrationUnit(item){
+ return isPrescribedTime(item)?'duration':'reps';
 }
 function canonicalTimedTarget(value){
  const target=String(value??'').trim();
@@ -715,26 +726,36 @@ function timeTargetText(item){
  return canonicalTimedTarget(value)??value;
 }
 
+function exercisePrescriptionNote(note,seconds,mode){
+ const body=restNote(note,seconds);
+ return 'Registreringsform: '+(mode==='duration'?'tid':'gentagelser')+(body?'\n'+body:'');
+}
+let coachModeTouched=false;
 function showCoachExerciseUnit(){
- const forced=isStaticTimeExercise({name:v('exercise'),animationId:pickedExercise?.animationId,catalogId:pickedExercise?.id});
- const select=$('coachExerciseUnit');
- if(forced&&select.value!=='duration'){
-  select.value='duration';
-  if(!v('reps').trim()||v('reps')==='8-12')$('reps').value='max';
- }
- select.disabled=forced;
- const timed=select.value==='duration';
+ const timed=v('coachExerciseUnit')==='duration';
  text('coachRepsLabel',timed?'Tid pr. sæt (sekunder)':'Gentagelser');
- $('reps').placeholder=timed?'F.eks. 30, 30-45 eller max':'F.eks. 8-12';
+ $('reps').placeholder=timed?'F.eks. 30, 30-45 eller max':'F.eks. 8-12 eller max';
+}
+function suggestCoachExerciseUnit(){
+ if(!coachModeTouched){
+  const next=exerciseRegistrationUnit({name:v('exercise'),animationId:pickedExercise?.animationId,catalogId:pickedExercise?.id});
+  if(next!==v('coachExerciseUnit')){
+   $('coachExerciseUnit').value=next;
+   $('reps').value=next==='duration'?'max':'8-12';
+  }
+ }
+ showCoachExerciseUnit();
 }
 $('coachExerciseUnit').onchange=()=>{
+ coachModeTouched=true;
  const timed=v('coachExerciseUnit')==='duration';
  if(!timed&&isExplicitTimeTarget(v('reps')))$('reps').value='8-12';
- if(timed&&v('reps')==='8-12')$('reps').value='30';
+ if(timed&&(v('reps')==='8-12'||!v('reps').trim()))$('reps').value='30';
  showCoachExerciseUnit();
 };
 function resetCoachExercise(){
   editingExercise='';
+  coachModeTouched=false;
   pickedExercise=null;
   $('coachTrainingDay').value='';
   for(const id of ['exercise','exerciseNote','coachExerciseSearch'])$(id).value='';
@@ -752,6 +773,7 @@ function editCoachExercise(id){
   const item=activeTrainingExercises().find(x=>x.id===id);
   if(!item)return;
   editingExercise=id;
+  coachModeTouched=true;
   pickedExercise=(item.description||item.animationId||item.catalogId)?{id:item.catalogId,description:item.description,animationId:item.animationId,name:item.name}:null;
   $('exercise').value=item.name;
   $('coachTrainingDay').value=item.trainingDay??'';
@@ -776,7 +798,7 @@ $('coachExercisePick').onchange=()=>{
   if(!item)return;
   pickedExercise=item;
   $('exercise').value=item.name;
-  showCoachExerciseUnit();
+  coachModeTouched=false;suggestCoachExerciseUnit();
   text('coachExerciseDescription',item.description);
 };
 $('exercise').oninput=()=>{
@@ -784,12 +806,14 @@ $('exercise').oninput=()=>{
   $('coachExercisePick').value='';
   renderCoachCatalogVideo();
   text('coachExerciseDescription','');
-  showCoachExerciseUnit();
+  suggestCoachExerciseUnit();
 };
 $('cancelExerciseEdit').onclick=()=>{resetCoachExercise();setCoachSubpanel('training-menu','program')};
 $('saveExercise').onclick=()=>{
   const name=v('exercise').trim(),sets=n('sets');let reps=v('reps').trim();
-  const timed=v('coachExerciseUnit')==='duration'||isStaticTimeExercise({name,animationId:pickedExercise?.animationId,catalogId:pickedExercise?.id})||isExplicitTimeTarget(reps);
+  const registrationUnit=v('coachExerciseUnit')==='duration'?'duration':'reps';
+  const timed=registrationUnit==='duration';
+  if(!timed&&isExplicitTimeTarget(reps))return alert('Vælg Tid / stopur, hvis øvelsen skal registreres i sekunder.');
   if(timed){
    reps=canonicalTimedTarget(reps);
    if(!reps)return alert('Indtast tid i sekunder, fx 30, 30-45 eller max.');
@@ -802,7 +826,7 @@ $('saveExercise').onclick=()=>{
   if(!account||(!activeTrainingTemplate()&&!db.clients.some(c=>c.id===draftTrainingClient)&&draftTrainingClient!=='general'))return;
   const priorDay=activeTrainingExercises().find(exercise=>
     exercise.trainingDay?.toLocaleLowerCase('da-DK')===day.toLocaleLowerCase('da-DK'));
-  const item={id:editingExercise||uid(),client:draftTrainingClient,name,sets,reps,restSeconds:rest,note:restNote(v('exerciseNote'),rest),
+  const item={id:editingExercise||uid(),client:draftTrainingClient,name,sets,reps,registrationUnit,restSeconds:rest,note:exercisePrescriptionNote(v('exerciseNote'),rest,registrationUnit),
     trainingDay:priorDay?.trainingDay??day,
     catalogId:pickedExercise?.id??null,animationId:coachLibraryAnimation(pickedExercise||{name})?.id??null,description:pickedExercise?.description??''};
   const wasEditing=Boolean(editingExercise);
@@ -1030,7 +1054,7 @@ function activeTrainingTemplate(){return programLibrary().find(p=>p.id===trainin
 function activeTrainingExercises(){return activeTrainingTemplate()?.exercises??rows('exercises',v('trainingClient')||'general')}
 function programExerciseCopy(item,id=uid()){
   // Preserve all actual prescription fields, not source client identity or training history.
-  const copy={id,name:String(item.name??''),sets:item.sets,reps:isPrescribedTime(item)?canonicalTimedTarget(item.reps)??item.reps:item.reps,trainingDay:item.trainingDay??'',note:restNote(item.note,restSecondsOf(item)),restSeconds:restSecondsOf(item),description:item.description??'',catalogId:item.catalogId??null,animationId:item.animationId??coachLibraryAnimation(item)?.id??null};
+  const copy={id,name:String(item.name??''),sets:item.sets,reps:isPrescribedTime(item)?canonicalTimedTarget(item.reps)??item.reps:item.reps,trainingDay:item.trainingDay??'',registrationUnit:exerciseRegistrationUnit(item),note:exercisePrescriptionNote(item.note,restSecondsOf(item),exerciseRegistrationUnit(item)),restSeconds:restSecondsOf(item),description:item.description??'',catalogId:item.catalogId??null,animationId:item.animationId??coachLibraryAnimation(item)?.id??null};
   if(item.video_url)copy.video_url=item.video_url;
   return copy;
 }

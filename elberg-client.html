@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="da">
 <head>
-<!-- ELBERG release 2027-01-01b: legacy timed exercise lock -->
+<!-- ELBERG release 2027-01-01d: locked registration form and confirmed finish -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>ELBERG | Klientportal</title>
@@ -342,6 +342,9 @@ footer{color:#8e9db0}
 #workoutCard.workout-running #workoutDetails{grid-column:1/-1;grid-row:2;margin:4px 0 0;line-height:1.2;font-size:.76rem}
 #workoutCard.workout-running .workout-actions{grid-column:2;grid-row:1}
 #workoutCard.workout-running #stopWorkout{font-size:.82rem;padding:8px 4px}
+#stopWorkout{background:var(--accent);color:#111;border-color:var(--accent);font-weight:800;min-height:44px}
+#workoutStatus[data-state="success"]{color:#8ce7ab;font-weight:650}
+#workoutStatus[data-state="error"]{color:#ffb1a3}
 #workoutCard.workout-running #refreshWorkout,#workoutCard.workout-running #workoutStatus{grid-column:1/-1}
 #portal.workout-running #activeTrainingDayBar:not([hidden]){top:calc(env(safe-area-inset-top,0px) + var(--workout-sticky-height,100px))}
 #portal.workout-running #training-program-panel .program-exercise :is(input,select,button){scroll-margin-top:calc(110px + var(--workout-sticky-height,100px))}
@@ -593,12 +596,12 @@ footer{color:#8e9db0}
 <div class="card" id="workoutCard">
 <div class="workout-head"><h3>Samlet træningstid</h3><strong id="workoutClock" role="timer">00:00:00</strong></div>
 <p id="workoutDetails" class="muted">Hele træningspasset</p>
-<div class="workout-actions"><button type="button" id="startWorkout" disabled>Start træning</button><button type="button" class="quiet" id="stopWorkout" hidden>Afslut træning</button></div>
+<div class="workout-actions"><button type="button" id="startWorkout" disabled>Start træning</button><button type="button" id="stopWorkout" hidden>Afslut træning</button></div>
 <button type="button" class="quiet" id="refreshWorkout">Opdatér træningstid</button>
 <p id="workoutStatus" class="muted" role="status"></p></div>
 <div id="training-program-panel" data-training-panel="program" class="card">
 <div class="meal-heading"><h2>Mit træningsprogram</h2><button type="button" class="quiet" id="refreshCoachProgram">Opdatér program</button></div><p id="refreshCoachProgramStatus" class="muted" role="status" aria-live="polite"></p>
-<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Når coachen har angivet en pause, tæller en separat pausetimer automatisk ned efter et gemt sæt, hvis der er flere sæt tilbage. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li></ol></details>
+<details class="disclosure portal-help"><summary>Hjælp til træning</summary><ol><li>Tryk på en træningsdag for at se alle dens øvelser. Registreringsfelterne er altid åbne.</li><li>Indtast kg og gentagelser eller tid direkte på rækken. Tryk på fluebenet for at gemme ét sæt ad gangen. Lad kg stå tomt ved kropsvægt. Ved tid kan du trykke Start og Stop på stopuret. Når coachen har angivet en pause, tæller en separat pausetimer automatisk ned efter et gemt sæt, hvis der er flere sæt tilbage. Brug Tilføj sæt eller Fjern sæt for at ændre antallet.</li><li>Tryk på øvelsens navn for at se dens demonstration og vejledning. Dine registreringsfelter forbliver åbne.</li><li>Start træningen ovenfor. Når du er færdig, tryk Afslut træning ved det samlede ur og bekræft. Start, sluttid og samlet varighed gemmes i Historik – også hvis du ikke har gennemført alle planlagte sæt.</li></ol></details>
 <p id="chooseTrainingDayHint" class="muted" hidden>Vælg den træningsdag, du vil bruge.</p>
 <div id="activeTrainingDayBar" hidden>
   <div>
@@ -627,6 +630,7 @@ footer{color:#8e9db0}
 <details class="disclosure portal-help"><summary>Hvor finder jeg de øvelser, jeg har tilføjet?</summary><p>Øvelser, du selv har tilføjet, ligger her. Brug sætrækkerne ved øvelsen til at logge dem, eller åbn <strong>Valg for</strong> ved en øvelse for at fjerne den fra listen.</p></details>
 <div id="extraExercises"></div>
 </details>
+
 
 </div>
 <div id="trainingHistoryPanel" class="card" data-training-panel="history" hidden>
@@ -657,7 +661,7 @@ footer{color:#8e9db0}
 <select id="catalogExercise"></select>
 <p id="catalogDescription" class="muted"></p>
 <a id="catalogExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a><p><a href="elberg-animation/index.html" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Se hele animationsbiblioteket (179 øvelser)</a></p>
-<button id="addTrainingExercise" type="button" disabled>Tilføj som egen øvelse</button>
+<label for="catalogRegistrationUnit">Registreringsform</label><select id="catalogRegistrationUnit"><option value="reps">Gentagelser</option><option value="duration">Tid / stopur</option></select><button id="addTrainingExercise" type="button" disabled>Tilføj som egen øvelse</button>
 <p id="catalogStatus" class="muted" role="status"></p>
 </details>
 <details class="disclosure">
@@ -669,7 +673,7 @@ footer{color:#8e9db0}
 <select id="homeExercise"></select>
 <p id="homeDescription" class="muted"></p>
 <a id="homeExerciseVideo" class="muted" target="_blank" rel="noopener noreferrer" hidden>Se video</a>
-<button id="addHomeExercise" type="button" disabled>Tilføj hjemmeøvelse</button>
+<label for="homeRegistrationUnit">Registreringsform</label><select id="homeRegistrationUnit"><option value="reps">Gentagelser</option><option value="duration">Tid / stopur</option></select><button id="addHomeExercise" type="button" disabled>Tilføj hjemmeøvelse</button>
 <p id="homeExerciseStatus" class="muted" role="status"></p>
 </details>
 <details class="disclosure">
@@ -678,7 +682,7 @@ footer{color:#8e9db0}
 <form id="customExerciseForm">
 <label for="customExerciseName">Øvelsens navn</label>
 <input id="customExerciseName" maxlength="160" required>
-<label for="customExerciseDescription">Beskrivelse (valgfri)</label>
+<label for="customRegistrationUnit">Registreringsform</label><select id="customRegistrationUnit"><option value="reps">Gentagelser</option><option value="duration">Tid / stopur</option></select><label for="customExerciseDescription">Beskrivelse (valgfri)</label>
 <textarea id="customExerciseDescription" maxlength="1000"></textarea>
 <label for="customExerciseVideo">Videolink (valgfrit)</label>
 <input id="customExerciseVideo" type="url" inputmode="url" maxlength="2048" placeholder="https://">
@@ -2328,6 +2332,47 @@ for(const button of document.querySelectorAll('[data-portal-go="training"]')){
 }
 
 const trainingCatalog=new Map();
+let ownRegistrationModes=new Map(),ownRegistrationServer=false;
+const ownModeKey=()=> 'elberg-exercise-registration-v1:'+userId;
+function loadLocalOwnModes(){
+ ownRegistrationModes=new Map();
+ try{for(const [id,mode] of Object.entries(JSON.parse(localStorage.getItem(ownModeKey())||'{}')))if(mode==='reps'||mode==='duration')ownRegistrationModes.set(id,mode);}catch{}
+}
+function loadOwnMode(item){
+ return ownRegistrationModes.get(String(item.id))??exerciseRegistrationUnit(item);
+}
+function storeOwnModes(){
+ try{localStorage.setItem(ownModeKey(),JSON.stringify(Object.fromEntries(ownRegistrationModes)));}catch{}
+}
+async function loadOwnRegistrationModes(client){
+ loadLocalOwnModes();ownRegistrationServer=false;
+ try{
+  const {data,error}=await api.from('client_exercise_registration').select('exercise_ref,registration_unit').eq('client_id',client);
+  if(client!==userId||error)return;
+  ownRegistrationServer=true;
+  for(const row of data??[])if(row.registration_unit==='reps'||row.registration_unit==='duration')ownRegistrationModes.set(row.exercise_ref,row.registration_unit);
+  storeOwnModes();
+ }catch{}
+}
+async function saveOwnMode(item,mode){
+ if(!userId)return false;
+ const client=userId;
+ ownRegistrationModes.set(String(item.id),mode);storeOwnModes();
+ if(!ownRegistrationServer)return false;
+ try{
+  const {error}=await api.from('client_exercise_registration').upsert({client_id:client,exercise_ref:String(item.id),registration_unit:mode},{onConflict:'client_id,exercise_ref'});
+  return !error&&client===userId;
+ }catch{return false;}
+}
+const withOwnMode=item=>({...item,registrationUnit:loadOwnMode(item)});
+function showOwnModePicker(id,item,added=false){
+ const select=$(id);const key=String(item?.id??'');
+ if(select.dataset.exercise!==key){
+  select.dataset.exercise=key;select.value=item?loadOwnMode(item):'reps';
+ }
+ select.disabled=addingExercise||!item;
+ return item&&added&&select.value!==loadOwnMode(item);
+}
 let clientExercises=[];
 let coachExercises=[];
 let setsForTrainingDate=new Map();
@@ -2351,6 +2396,11 @@ function workoutDescription(row){
  const end=row.ended_at;
  return (row.training_day?row.training_day+' · ':'')+'Start '+workoutTime(row.started_at)+(end?' · Slut '+workoutTime(end)+' · '+workoutClock(Date.parse(end)-Date.parse(row.started_at)):' · I gang');
 }
+function setWorkoutStatus(message='',state=''){
+ for(const id of ['workoutStatus']){
+  const element=$(id);element.textContent=message;element.dataset.state=state;
+ }
+}
 function renderWorkout(){
  const selected=$('trainingDate').value;
  const latest=workoutRows[0];
@@ -2360,11 +2410,14 @@ function renderWorkout(){
  $('portal').classList.toggle('workout-running',running);
  $('refreshWorkout').hidden=running&&workoutReady;
  $('workoutClock').textContent=row?workoutClock((running?Date.now():Date.parse(row.ended_at))-Date.parse(row.started_at)):'00:00:00';
- $('workoutDetails').textContent=row?workoutDescription(row)+(running&&row.training_date!==selected?' · '+row.training_date:''):'Hele træningspasset';
+ $('workoutDetails').textContent=row?(!running?'Træning afsluttet · ':'')+workoutDescription(row)+(running&&row.training_date!==selected?' · '+row.training_date:''):'Hele træningspasset';
  $('startWorkout').hidden=running;
  $('stopWorkout').hidden=!running;
  $('startWorkout').disabled=workoutBusy||!workoutReady||!userId||selected!==workoutDate();
- $('stopWorkout').disabled=workoutBusy||!workoutReady||!userId;
+ $('trainingDate').disabled=workoutBusy||changingTraining;
+ // An already known active pass can always be retried after a read failure.
+ $('stopWorkout').disabled=workoutBusy||!userId;
+ $('stopWorkout').textContent=running&&workoutBusy?'Gemmer…':'Afslut træning';
  if(workoutTick===null&&running)workoutTick=setInterval(renderWorkout,1000);
  if(!running&&workoutTick!==null){clearInterval(workoutTick);workoutTick=null;}
 }
@@ -2376,8 +2429,8 @@ function renderWorkoutHistory(){
  }
  if(!workoutRows.length)list.textContent='Ingen registreret start- eller sluttid på denne dato.';
 }
-async function loadWorkouts(){
- if(!userId||!trainingEnabled)return;
+async function loadWorkouts({duringSave=false}={}){
+ if(!userId||!trainingEnabled||(workoutBusy&&!duringSave))return;
  const uid=userId,date=$('trainingDate').value,stamp=++workoutRequest;
  try{
   const [open,days]=await Promise.all([
@@ -2389,17 +2442,17 @@ async function loadWorkouts(){
   activeWorkout=open.data||null;
   workoutRows=(days.data||[]).filter(r=>r.ended_at);
   workoutReady=true;
-  $('workoutStatus').textContent='';
+  if($('workoutStatus').dataset.state!=='success'||activeWorkout)setWorkoutStatus();
   renderWorkoutHistory();
  }catch{
   if(stamp!==workoutRequest||userId!==uid)return;
   workoutReady=false;
-  $('workoutStatus').textContent='Træningstiden kunne ikke hentes. Tryk Opdatér træningstid; kontakt din coach hvis fejlen fortsætter.';
+  setWorkoutStatus(activeWorkout?'Træningstiden kunne ikke opdateres. Du kan stadig forsøge at afslutte træningen.':'Træningstiden kunne ikke hentes. Tryk Opdatér træningstid; kontakt din coach hvis fejlen fortsætter.','error');
  }finally{if(stamp===workoutRequest&&userId===uid)renderWorkout();}
 }
 async function startWorkout(){
  if(!userId||workoutBusy||!workoutReady||activeWorkout||$('trainingDate').value!==workoutDate())return;
- workoutBusy=true;renderWorkout();
+ workoutRequest++;workoutBusy=true;setWorkoutStatus('Starter træning…');renderWorkout();
  const uid=userId,date=workoutDate();
  try{
   const day=selectedTrainingDay?trainingDayName(selectedTrainingDay):'';
@@ -2407,27 +2460,51 @@ async function startWorkout(){
   if(error||!data)throw error||Error('Start ikke registreret');
   if(userId!==uid)return;
   activeWorkout=data;renderWorkout();
-  await loadWorkouts();
+  await loadWorkouts({duringSave:true});
  }catch{
-  if(userId===uid){await loadWorkouts();if(!activeWorkout)$('workoutStatus').textContent='Træningen kunne ikke startes. Prøv igen efter opdatering.';}
+  if(userId===uid){await loadWorkouts({duringSave:true});if(!activeWorkout)setWorkoutStatus('Træningen kunne ikke startes. Prøv igen efter opdatering.','error');}
  }finally{if(userId===uid){workoutBusy=false;renderWorkout();}}
 }
 async function stopWorkout(){
- if(!userId||!activeWorkout||workoutBusy||!workoutReady)return;
+ if(!userId||!activeWorkout||workoutBusy)return;
+ if(!confirm('Er du sikker på, at du vil afslutte træningen?'))return;
  const uid=userId,row=activeWorkout;
- workoutBusy=true;renderWorkout();
+ workoutRequest++;workoutBusy=true;setWorkoutStatus('Gemmer sluttid…');renderWorkout();
+ const endedAt=new Date(Math.max(Date.now(),Date.parse(row.started_at))).toISOString();
  try{
-  const endedAt=new Date(Math.max(Date.now(),Date.parse(row.started_at))).toISOString();
-  const {data,error}=await api.from('client_training_sessions').update({ended_at:endedAt}).eq('id',row.id).eq('client_id',uid).is('ended_at',null).select(sessionFields).maybeSingle();
-  if(error)throw error;
+  // Never claim completion from a PATCH that returns no row. A concurrent
+  // finish (or lost response) is confirmed by reading this exact session.
+  let saved=null,updateError=null;
+  try{
+   const {data,error}=await api.from('client_training_sessions').update({ended_at:endedAt}).eq('id',row.id).eq('client_id',uid).is('ended_at',null).select(sessionFields).maybeSingle();
+   updateError=error;
+   if(!error&&data?.ended_at)saved=data;
+  }catch(error){updateError=error;}
+  if(userId!==uid)return;
+  if(!saved){
+   const {data,error}=await api.from('client_training_sessions').select(sessionFields).eq('id',row.id).eq('client_id',uid).maybeSingle();
+   if(error||!data?.ended_at)throw error||updateError||Error('Sluttid ikke bekræftet');
+   saved=data;
+  }
   if(userId!==uid)return;
   activeWorkout=null;stopRestCountdown();
-  if(data&&data.training_date===$('trainingDate').value)workoutRows=[data,...workoutRows.filter(r=>r.id!==data.id)];
+  if(saved.training_date===$('trainingDate').value){
+   workoutRows=[saved,...workoutRows.filter(r=>r.id!==saved.id)];
+  }
   renderWorkout();renderWorkoutHistory();
-  await loadWorkouts();
- }catch{
-  if(userId===uid){await loadWorkouts();if(activeWorkout)$('workoutStatus').textContent='Sluttiden kunne ikke gemmes. Prøv igen; passet kører fortsat.';}
- }finally{if(userId===uid){workoutBusy=false;renderWorkout();}}
+  setWorkoutStatus('Træning afsluttet og gemt · '+workoutClock(Date.parse(saved.ended_at)-Date.parse(saved.started_at)),'success');
+  // Do not make a confirmed finish wait for another history request. The
+  // recorded end time is authoritative; future refreshes load it normally.
+ }catch(error){
+  if(userId!==uid)return;
+  // Keep the original open session and enable both finish buttons for retry,
+  // even when a refresh or network request failed.
+  activeWorkout=row;
+  const code=typeof error?.code==='string'&&/^[A-Z0-9]{5,12}$/.test(error.code)?' ('+error.code+')':'';
+  setWorkoutStatus('Sluttiden kunne ikke bekræftes. Tryk Afslut træning igen.'+code,'error');
+ }finally{
+  if(userId===uid){workoutBusy=false;renderWorkout();}
+ }
 }
 $('startWorkout').onclick=startWorkout;
 $('stopWorkout').onclick=stopWorkout;
@@ -2741,7 +2818,7 @@ function restSecondsOf(item){
  return Number.isInteger(seconds)&&seconds>=0&&seconds<=1800?seconds:null;
 }
 function restNoteWithoutCanonical(note){
- return String(note??'').replace(/(?:^|\n)Pause mellem sæt:\s*\d+\s*sek\.?[ \t]*(?=\n|$)/gi,'').trim();
+ return String(note??'').replace(/(?:^|\n)Pause mellem sæt:\s*\d+\s*sek\.?[ \t]*(?=\n|$)/gi,'').replace(/(?:^|\n)Registreringsform:[ \t]*(?:tid|gentagelser)[ \t]*(?=\n|$)/gi,'').trim();
 }
 function restNote(note,seconds){
  const body=restNoteWithoutCanonical(note);
@@ -2898,20 +2975,13 @@ function renderProgramStopwatch(card){
   if(values.startedAt!=null)card.stopwatchInterval=setInterval(tick,200);
 }
 
-function syncProgramUnit(card){
-  for(const button of card.unitButtons){
-    button.disabled=card.unit.disabled;
-    button.setAttribute('aria-pressed',String(button.dataset.unit===card.unit.value));
-  }
-}
 function renderSetRows(card){
   const {item,key,draft,grid,status,previous}=card;
   const saved=setsForTrainingDate.get(key)??[];
   const rowCount=Math.max(draft.count,saved.length);
-  if(card.forcedTimed||saved.length){
-    draft.timed=card.forcedTimed||saved[saved.length-1].reps==null;
-    card.unit.value=draft.timed?'duration':'reps';
-  }
+  // The chosen registration form is fixed. Legacy saved sets remain
+  // readable in their original unit without changing the new input fields.
+  draft.timed=card.registrationUnit==='duration';
   grid.replaceChildren();
   card.nextDurationInput=null;
   for(const label of ['Sæt','Sidst','Kg',draft.timed?'Sek.':'Reps',card.removingSets?'Fjern':'Gem']){
@@ -2977,8 +3047,6 @@ function renderSetRows(card){
     };
     grid.append(numberCell,prior,weight,amount,remove??save);
   }
-  card.unit.disabled=card.forcedTimed||changingTraining||saved.length>0;
-  syncProgramUnit(card);
   card.add.disabled=changingTraining||rowCount>=100;
   card.removeMode.disabled=changingTraining||rowCount===0;
   renderProgramStopwatch(card);
@@ -3028,7 +3096,7 @@ async function saveProgramSet(card,weight,amount){
   const {item,draft,key}=card;
   const row={
     training_date:date,exercise_ref:item.id,exercise_name:item.name.slice(0,160),source:item.source,
-    weight_kg:weight,reps:(card.forcedTimed||draft.timed)?null:amount,duration_seconds:(card.forcedTimed||draft.timed)?amount:null
+    weight_kg:weight,reps:card.registrationUnit==='duration'?null:amount,duration_seconds:card.registrationUnit==='duration'?amount:null
   };
   const rest=beginRestForSet(card,(setsForTrainingDate.get(key)??[]).length,date);
   setTrainingBusy(true);
@@ -3071,8 +3139,19 @@ function isExplicitTimeTarget(value){
  return /\d\s*(?:s|sek(?:und(?:er)?)?|sec(?:ond(?:s)?)?|min(?:ut(?:ter)?)?|m|t(?:ime(?:r)?)?)\.?(?:\s|$|\/)/i.test(target)||/\b\d{1,3}:\d{2}(?::\d{2})?\b/.test(target)||
   /^(?:max|maks)\.?\s*(?:tid|time|sek(?:under)?\.?|s|sec\.?|min(?:utter)?\.?)$/i.test(target);
 }
+function explicitRegistrationUnit(item){
+ const mode=item?.registrationUnit??item?.registration_unit??item?.unit;
+ if(mode==='reps'||mode==='duration')return mode;
+ const note=String(item?.note??'').match(/(?:^|\n)Registreringsform:\s*(tid|gentagelser)\s*(?=\n|$)/i);
+ if(note)return note[1].toLowerCase()==='tid'?'duration':'reps';
+ return null;
+}
 function isPrescribedTime(item){
- return item?.unit==='duration'||item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+ const mode=explicitRegistrationUnit(item);
+ return mode?mode==='duration':item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+}
+function exerciseRegistrationUnit(item){
+ return isPrescribedTime(item)?'duration':'reps';
 }
 function canonicalTimedTarget(value){
  const target=String(value??'').trim();
@@ -3093,12 +3172,13 @@ function createProgramCard(item,source){
   const date=$('trainingDate').value;
   const draftKey=JSON.stringify([date,key]);
   const planned=Number(item.sets);
-  const forcedTimed=isPrescribedTime(item);
+  const registrationUnit=exerciseRegistrationUnit(item);
+  const forcedTimed=registrationUnit==='duration';
   const draft=trainingDrafts.get(draftKey)??{
     count:Number.isInteger(planned)&&planned>0?Math.min(planned,100):1,
     timed:forcedTimed,rows:[]
   };
-  if(forcedTimed&&!draft.timed){draft.timed=true;for(const values of draft.rows)if(values){values.amount='';values.startedAt=null;}}
+  if(forcedTimed!==draft.timed){draft.timed=forcedTimed;for(const values of draft.rows)if(values){values.amount='';values.startedAt=null;}}
   trainingDrafts.set(draftKey,draft);
   const row=trainingElement('article');
   row.className='program-exercise';
@@ -3144,25 +3224,6 @@ function createProgramCard(item,source){
     body.appendChild(note);
   }
 
-  const unit=trainingElement('select');
-  unit.setAttribute('aria-label',(forcedTimed?'Registrér tid for ':'Registrér gentagelser eller tid for ')+item.name);
-  if(!forcedTimed)unit.append(new Option('Gentagelser','reps'));
-  unit.append(new Option('Tid i sekunder','duration'));
-  unit.value=draft.timed?'duration':'reps';
-  unit.hidden=true;
-  const unitSwitch=trainingElement('div');
-  unitSwitch.className='program-unit-switch';
-  unitSwitch.setAttribute('role','group');
-  unitSwitch.setAttribute('aria-label','Registreringsform for '+item.name);
-  unitSwitch.hidden=forcedTimed;
-  const unitButtons=(forcedTimed?[]:[['reps','Gentagelser'],['duration','Tid / stopur']]).map(([value,label])=>{
-    const button=trainingElement('button',label);
-    button.type='button';
-    button.dataset.unit=value;
-    button.onclick=()=>{if(unit.disabled||unit.value===value)return;unit.value=value;unit.onchange();};
-    unitSwitch.appendChild(button);
-    return button;
-  });
   const grid=trainingElement('div');
   grid.className='program-set-grid';
   const stopwatch=trainingElement('div');
@@ -3184,7 +3245,7 @@ function createProgramCard(item,source){
   actions.className='program-set-actions';
   actions.append(add,removeMode);
   const itemWithSource={...item,source};
-  const card={row,item:itemWithSource,key,draft,forcedTimed,grid,unit,unitButtons,add,removeMode,removeHint,status,stopwatch,previous:[]};
+  const card={row,item:itemWithSource,key,draft,registrationUnit,forcedTimed,grid,add,removeMode,removeHint,status,stopwatch,previous:[]};
   removeMode.onclick=()=>{
     setProgramRemoveMode(card,!card.removingSets);
     if(card.removingSets)grid.querySelector('.set-grid-remove:not(:disabled)')?.focus();
@@ -3208,21 +3269,12 @@ function createProgramCard(item,source){
       cell.title=formatTrainingSet(last);
     });
   };
-  unit.onchange=()=>{
-    if(forcedTimed){draft.timed=true;unit.value='duration';return;}
-    draft.timed=unit.value==='duration';
-    for(const values of draft.rows)if(values){
-      values.amount='';
-      values.startedAt=null;
-    }
-    renderSetRows(card);
-  };
   add.onclick=()=>{
     draft.count=Math.max(draft.count,(setsForTrainingDate.get(key)??[]).length)+1;
     setProgramRemoveMode(card,false);
     status.textContent='En sætrække er tilføjet.';
   };
-  body.append(unit,unitSwitch,stopwatch,removeHint,grid,actions,status,history);
+  body.append(stopwatch,removeHint,grid,actions,status,history);
   if(source==='client'){
     const options=trainingElement('details');
     options.className='exercise-options';
@@ -3263,14 +3315,16 @@ function catalogSelection(){
   $('catalogDescription').textContent=exercise?.description??'';
   catalogAnimationLink('catalogExerciseVideo',exercise);
   const added=clientExercises.some(item=>item.id===exercise?.id||(exercise?.localAnimation&&libraryAnimation(item)?.id===exercise.animationId));
-  $('addTrainingExercise').textContent=added?'Øvelsen er tilføjet':'Tilføj som egen øvelse';
-  $('addTrainingExercise').disabled=addingExercise||!exercise||added||(exercise.localAnimation&&!customExercisesAvailable);
+  const change=showOwnModePicker('catalogRegistrationUnit',exercise,added);
+  $('addTrainingExercise').textContent=change?'Gem registreringsform':added?'Øvelsen er tilføjet':'Tilføj som egen øvelse';
+  $('addTrainingExercise').disabled=addingExercise||!exercise||(added&&!change)||(exercise.localAnimation&&!customExercisesAvailable);
   const home=trainingCatalog.get($('homeExercise').value);
   const homeAdded=clientExercises.some(item=>item.id===home?.id);
   $('homeDescription').textContent=home?.description??'';
   catalogAnimationLink('homeExerciseVideo',home);
-  $('addHomeExercise').textContent=homeAdded?'Øvelsen er tilføjet':'Tilføj hjemmeøvelse';
-  $('addHomeExercise').disabled=addingExercise||!home||homeAdded;
+  const changeHome=showOwnModePicker('homeRegistrationUnit',home,homeAdded);
+  $('addHomeExercise').textContent=changeHome?'Gem registreringsform':homeAdded?'Øvelsen er tilføjet':'Tilføj hjemmeøvelse';
+  $('addHomeExercise').disabled=addingExercise||!home||(homeAdded&&!changeHome);
   $('saveCustomExercise').disabled=addingExercise||!customExercisesAvailable;
 }
 
@@ -3322,12 +3376,15 @@ function normalizeCoachPlan(plan,dayAssignments={}){
 }
 async function setupTraining(plan,dayAssignments){
   clientExercises=[];
+  loadLocalOwnModes();
   customExercisesAvailable=false;
   catalogSelection();
   coachExercises=normalizeCoachPlan(plan,dayAssignments);
   const client=userId;
   clientTrainingDayNames=new Map();
   if(coachExercises.some(item=>item.trainingDay))await loadClientTrainingDayNames(client);
+  if(userId!==client)return;
+  await loadOwnRegistrationModes(client);
   if(userId!==client)return;
   $('trainingDate').value=new Date().toLocaleDateString('sv-SE');
   void loadWorkouts();
@@ -3344,13 +3401,13 @@ async function setupTraining(plan,dayAssignments){
     if(catalog.error||extras.error)throw catalog.error||extras.error;
     trainingCatalog.clear();
     for(const item of catalog.data)trainingCatalog.set(item.id,item);
-    clientExercises=extras.data.map(row=>trainingCatalog.get(row.exercise_id)).filter(Boolean);
+    clientExercises=extras.data.map(row=>trainingCatalog.get(row.exercise_id)).filter(Boolean).map(withOwnMode);
     customExercisesAvailable=!custom.error;
     if(customExercisesAvailable){
       for(const row of custom.data){
         const exercise=customExercise(row);
         trainingCatalog.set(exercise.id,exercise);
-        if(row.is_active)clientExercises.push(exercise);
+        if(row.is_active)clientExercises.push(withOwnMode(exercise));
       }
     }
     $('customExerciseStatus').textContent=custom.error?'Egne øvelser kunne ikke hentes.':'';
@@ -3378,12 +3435,29 @@ $('exerciseSearch').onkeydown=event=>{
 $('catalogExercise').onchange=catalogSelection;
 $('homeEquipment').onchange=renderHomeExercises;
 $('homeExercise').onchange=catalogSelection;
+$('catalogRegistrationUnit').onchange=catalogSelection;
+$('homeRegistrationUnit').onchange=catalogSelection;
+$('customExerciseName').oninput=()=>{const name=$('customExerciseName').value;const el=$('customRegistrationUnit');if(el.dataset.manual!=='true')el.value=exerciseRegistrationUnit({name});};
+$('customRegistrationUnit').onchange=()=>{$('customRegistrationUnit').dataset.manual='true';};
 $('addTrainingExercise').onclick=()=>addCatalogExercise('catalogExercise','catalogStatus');
 $('addHomeExercise').onclick=()=>addCatalogExercise('homeExercise','homeExerciseStatus');
 
 async function addCatalogExercise(selectId,statusId){
   const exercise=trainingCatalog.get($(selectId).value);
-  if(!userId||!exercise||changingTraining||addingExercise||clientExercises.some(item=>item.id===exercise.id||(exercise.localAnimation&&libraryAnimation(item)?.id===exercise.animationId)))return;
+  if(!userId||!exercise||changingTraining||addingExercise)return;
+  const mode=$(selectId==='catalogExercise'?'catalogRegistrationUnit':'homeRegistrationUnit').value;
+  const existing=clientExercises.find(item=>item.id===exercise.id||(exercise.localAnimation&&libraryAnimation(item)?.id===exercise.animationId));
+  if(existing){
+   if(mode===loadOwnMode(existing))return;
+   addingExercise=true;catalogSelection();
+   try{
+    const synced=await saveOwnMode(existing,mode);
+    clientExercises=clientExercises.map(item=>item.id===existing.id?withOwnMode(item):item);
+    renderTrainingExercises();
+    $(statusId).textContent='Registreringsform gemt.'+(!synced?' (På denne enhed.)':'');
+   }finally{addingExercise=false;catalogSelection();}
+   return;
+  }
   if(exercise.localAnimation&&!customExercisesAvailable)return;
   addingExercise=true;
   catalogSelection();
@@ -3400,10 +3474,11 @@ async function addCatalogExercise(selectId,statusId){
       const {error}=await api.from('client_extra_exercises').insert({exercise_id:exercise.id});
       if(error&&error.code!=='23505')throw error;
     }
-    clientExercises.push(added);
+    const synced=await saveOwnMode(added,mode);
+    clientExercises.push(withOwnMode(added));
     renderTrainingExercises();
     $('ownTrainingExercises').open=true;
-    $(statusId).textContent=exercise.name+' er tilføjet.';
+    $(statusId).textContent=exercise.name+' er tilføjet.'+(!synced?' Registreringsformen gemmes på denne enhed.':'');
   }catch{
     $(statusId).textContent='Øvelsen kunne ikke tilføjes. Prøv igen.';
   }finally{
@@ -3438,12 +3513,15 @@ $('customExerciseForm').onsubmit=async event=>{
     saved=true;
     const exercise=customExercise(data);
     trainingCatalog.set(exercise.id,exercise);
-    clientExercises.push(exercise);
+    const synced=await saveOwnMode(exercise,$('customRegistrationUnit').value);
+    if(client!==userId)return;
+    clientExercises.push(withOwnMode(exercise));
     renderTrainingExercises();
     $('ownTrainingExercises').open=true;
     event.target.reset();
+    $('customRegistrationUnit').dataset.manual='false';
     renderExerciseCatalog();
-    status.textContent=exercise.name+' er gemt i øvelseskataloget under Mine egne øvelser.';
+    status.textContent=exercise.name+' er gemt under Mine egne øvelser.'+(!synced?' Registreringsformen gemmes på denne enhed.':'');
   }catch(error){
     if(client!==userId)return;
     const messages={
@@ -3700,8 +3778,6 @@ function setTrainingBusy(busy){
   for(const card of trainingCards.values()){
     const saved=(setsForTrainingDate.get(card.key)??[]).length;
     card.grid.querySelectorAll('.set-grid-save').forEach((button,index)=>{button.disabled=busy||index!==0||loadedTrainingDate!==$('trainingDate').value;});
-    card.unit.disabled=card.forcedTimed||busy||saved>0;
-    syncProgramUnit(card);
     card.add.disabled=busy||Math.max(saved,card.draft.count)>=100;
     card.removeMode.disabled=busy||Math.max(saved,card.draft.count)===0;
     card.grid.querySelectorAll('.set-grid-remove').forEach(button=>{
