@@ -764,7 +764,7 @@ footer{color:#8e9db0}
 </dialog>
 
 <script src="elberg-foods.js"></script>
-<script src="elberg-animations.js?v=1"></script>
+<script src="elberg-animations.js?v=1"></script><script src="elberg-calisthenics.js?v=1"></script>
 <script src="elberg-chat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -3148,7 +3148,7 @@ function explicitRegistrationUnit(item){
 }
 function isPrescribedTime(item){
  const mode=explicitRegistrationUnit(item);
- return mode?mode==='duration':item?.timed===true||isExplicitTimeTarget(item?.reps)||isStaticTimeExercise(item);
+ return mode?mode==='duration':item?.timed===true||isExplicitTimeTarget(item?.reps)||(window.ElbergCalisthenics?.find(item)?.registrationUnit??(isStaticTimeExercise(item)?'duration':'reps'))==='duration';
 }
 function exerciseRegistrationUnit(item){
  return isPrescribedTime(item)?'duration':'reps';
@@ -3314,10 +3314,10 @@ function catalogSelection(){
   const exercise=trainingCatalog.get($('catalogExercise').value);
   $('catalogDescription').textContent=exercise?.description??'';
   catalogAnimationLink('catalogExerciseVideo',exercise);
-  const added=clientExercises.some(item=>item.id===exercise?.id||(exercise?.localAnimation&&libraryAnimation(item)?.id===exercise.animationId));
+  const added=clientExercises.some(item=>item.id===exercise?.id||(exercise?.localAnimation&&libraryAnimation(item)?.id===exercise.animationId)||(exercise?.localCalisthenics&&window.ElbergCalisthenics?.find(item)?.id===exercise.id));
   const change=showOwnModePicker('catalogRegistrationUnit',exercise,added);
   $('addTrainingExercise').textContent=change?'Gem registreringsform':added?'Øvelsen er tilføjet':'Tilføj som egen øvelse';
-  $('addTrainingExercise').disabled=addingExercise||!exercise||(added&&!change)||(exercise.localAnimation&&!customExercisesAvailable);
+  $('addTrainingExercise').disabled=addingExercise||!exercise||(added&&!change)||((exercise.localAnimation||exercise.localCalisthenics)&&!customExercisesAvailable);
   const home=trainingCatalog.get($('homeExercise').value);
   const homeAdded=clientExercises.some(item=>item.id===home?.id);
   $('homeDescription').textContent=home?.description??'';
@@ -3336,7 +3336,7 @@ function renderExerciseCatalog(){
   select.replaceChildren(new Option('Vælg øvelse',''));
   const groups=new Map();
   for(const item of trainingCatalog.values()){
-    const searchable=exerciseKey(item.name+' '+item.category+' '+(libraryAnimation(item)?.aliases||[]).join(' '));
+    const searchable=exerciseKey(item.name+' '+item.category+' '+(libraryAnimation(item)?.aliases||[]).join(' ')+' '+(window.ElbergCalisthenics?.searchable(item)||''));
     if(!query.every(word=>searchable.includes(word))||(videoOnly&&!hasExerciseMedia(item)))continue;
     if(!groups.has(item.category)){
       const group=document.createElement('optgroup');
@@ -3418,6 +3418,7 @@ async function setupTraining(plan,dayAssignments){
         const id='ehp-animation:'+a.id;trainingCatalog.set(id,{id,name:a.name,category:'Animation · '+a.category,description:'Animeret øvelsesdemonstration.',animationId:a.id,localAnimation:true});
       }
     }
+    window.ElbergCalisthenics?.merge(trainingCatalog,window.ElbergAnimations);
     renderExerciseCatalog();
     renderHomeExercises();
     renderTrainingExercises();
@@ -3446,7 +3447,7 @@ async function addCatalogExercise(selectId,statusId){
   const exercise=trainingCatalog.get($(selectId).value);
   if(!userId||!exercise||changingTraining||addingExercise)return;
   const mode=$(selectId==='catalogExercise'?'catalogRegistrationUnit':'homeRegistrationUnit').value;
-  const existing=clientExercises.find(item=>item.id===exercise.id||(exercise.localAnimation&&libraryAnimation(item)?.id===exercise.animationId));
+  const existing=clientExercises.find(item=>item.id===exercise.id||(exercise.localAnimation&&libraryAnimation(item)?.id===exercise.animationId)||(exercise.localCalisthenics&&window.ElbergCalisthenics?.find(item)?.id===exercise.id));
   if(existing){
    if(mode===loadOwnMode(existing))return;
    addingExercise=true;catalogSelection();
@@ -3458,14 +3459,14 @@ async function addCatalogExercise(selectId,statusId){
    }finally{addingExercise=false;catalogSelection();}
    return;
   }
-  if(exercise.localAnimation&&!customExercisesAvailable)return;
+  if((exercise.localAnimation||exercise.localCalisthenics)&&!customExercisesAvailable)return;
   addingExercise=true;
   catalogSelection();
   try{
     let added=exercise;
-    if(exercise.localAnimation){
+    if(exercise.localAnimation||exercise.localCalisthenics){
       const client=userId;
-      const {data,error}=await api.from('client_custom_exercises').insert({client_id:client,name:exercise.name,description:exercise.description,video_url:window.ElbergAnimations.viewer(libraryAnimation(exercise))}).select('id,name,description,video_url').single();
+      const {data,error}=await api.from('client_custom_exercises').insert({client_id:client,name:exercise.name,description:exercise.description,video_url:libraryAnimation(exercise)?window.ElbergAnimations.viewer(libraryAnimation(exercise)):null}).select('id,name,description,video_url').single();
       if(error)throw error;if(client!==userId)return;
       added=customExercise(data);trainingCatalog.set(added.id,added);trainingCatalog.delete(exercise.id);renderExerciseCatalog();
     }else if(exercise.customId){
